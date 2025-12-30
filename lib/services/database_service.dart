@@ -1,4 +1,4 @@
-// lib/services/database_service.dart - VERSIONE CORRETTA
+// lib/services/database_service.dart - VERSIONE CORRETTA CON UTF-8 FIX
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -1176,24 +1176,39 @@ class DatabaseService with ChangeNotifier {
 
   // ============================ METODI ESPORTAZIONE ============================
 
-  String _escapeCsvField(String field) {
-    if (field.isEmpty) {
-      return '';
-    }
+  // 🔥 METODI HELPER PER CSV CON UTF-8
+  IOSink _createCsvSink(String filePath) {
+    final file = File(filePath);
+    final sink = file.openWrite(encoding: utf8);
+    // Aggiungi BOM UTF-8 per Excel/Windows
+    sink.add([0xEF, 0xBB, 0xBF]);
+    return sink;
+  }
 
-    // Trim il campo
+  bool _containsNonAscii(String text) {
+    for (int i = 0; i < text.length; i++) {
+      if (text.codeUnitAt(i) > 127) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  String _escapeCsvField(String field) {
+    if (field.isEmpty) return '';
+
     field = field.trim();
 
-    // Se contiene punto e virgola, virgolette o a capo, metti tra virgolette
+    // Se contiene caratteri speciali o non ASCII, metti tra virgolette
     if (field.contains(';') ||
         field.contains('"') ||
         field.contains('\n') ||
         field.contains('\r') ||
         field.contains(',') ||
         field.startsWith(' ') ||
-        field.endsWith(' ')) {
+        field.endsWith(' ') ||
+        _containsNonAscii(field)) {
 
-      // Sostituisci le virgolette doppie con doppie virgolette
       field = field.replaceAll('"', '""');
       return '"$field"';
     }
@@ -1220,8 +1235,8 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'catalogo_completo_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      final file = File(filePath);
-      final sink = file.openWrite(encoding: latin1);
+      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
+      final sink = _createCsvSink(filePath);
 
       // HEADER con nomi colonne CORRETTI
       final headers = [
@@ -1280,8 +1295,8 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'volume_${safeName}_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      final file = File(filePath);
-      final sink = file.openWrite(encoding: latin1);
+      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
+      final sink = _createCsvSink(filePath);
 
       // HEADER
       final headers = [
@@ -1334,8 +1349,8 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'archivio_${safeName}_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      final file = File(filePath);
-      final sink = file.openWrite(encoding: latin1);
+      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
+      final sink = _createCsvSink(filePath);
 
       final headers = [
         'IdBra', 'TipoMulti', 'TipoDocu', 'titolo', 'autore',
@@ -1386,8 +1401,8 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'autore_${safeName}_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      final file = File(filePath);
-      final sink = file.openWrite(encoding: latin1);
+      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
+      final sink = _createCsvSink(filePath);
 
       final headers = [
         'IdBra', 'TipoMulti', 'TipoDocu', 'titolo', 'autore',
@@ -1438,8 +1453,8 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'strumento_${safeName}_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      final file = File(filePath);
-      final sink = file.openWrite(encoding: latin1);
+      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
+      final sink = _createCsvSink(filePath);
 
       final headers = [
         'IdBra', 'TipoMulti', 'TipoDocu', 'titolo', 'autore',
@@ -1489,8 +1504,8 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'id_volume_${idVolume}_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      final file = File(filePath);
-      final sink = file.openWrite(encoding: latin1);
+      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
+      final sink = _createCsvSink(filePath);
 
       final headers = [
         'IdBra', 'TipoMulti', 'TipoDocu', 'titolo', 'autore',
@@ -1540,8 +1555,8 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'solo_record_volume_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      final file = File(filePath);
-      final sink = file.openWrite(encoding: latin1);
+      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
+      final sink = _createCsvSink(filePath);
 
       final headers = [
         'IdBra', 'TipoMulti', 'TipoDocu', 'titolo', 'autore',
@@ -1591,8 +1606,8 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'solo_record_brani_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      final file = File(filePath);
-      final sink = file.openWrite(encoding: latin1);
+      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
+      final sink = _createCsvSink(filePath);
 
       final headers = [
         'IdBra', 'TipoMulti', 'TipoDocu', 'titolo', 'autore',
@@ -1642,8 +1657,8 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'statistiche_catalogo_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      final file = File(filePath);
-      final sink = file.openWrite(encoding: latin1);
+      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
+      final sink = _createCsvSink(filePath);
 
       // Scrivi statistiche di base
       _writeCsvRow(sink, ['Statistica', 'Valore']);
