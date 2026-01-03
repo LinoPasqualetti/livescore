@@ -193,23 +193,85 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (showHeader)
-              Container(padding: const EdgeInsets.all(8), color: Colors.indigo[800], child: Text(titolo.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+              Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  color: Colors.indigo[800],
+                  child: Text(
+                    titolo.toUpperCase(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  )
+              ),
             InkWell(
               onTap: () => _openPdfFromRow(row),
               child: Container(
-                padding: const EdgeInsets.all(12),
-                color: index.isEven ? Colors.white : Colors.grey[100],
-                child: Text.rich(
-                  TextSpan(
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 0.5)),
+                  color: index.isEven ? Colors.white : Colors.grey.shade50,
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: RichText(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  text: TextSpan(
                     style: const TextStyle(fontSize: 13, color: Colors.black87),
                     children: [
-                      TextSpan(text: row['strumento'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
-                      const TextSpan(text: ' - '),
-                      TextSpan(text: row['autore'] ?? '', style: const TextStyle(fontStyle: FontStyle.italic)),
-                      const TextSpan(text: ' a Pag: '),
-                      TextSpan(text: row['NumPag']?.toString() ?? '', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.bold)),
-                      const TextSpan(text: ' Vol: '),
-                      TextSpan(text: row['volume'] ?? '', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                      TextSpan(
+                          text: row['strumento'] ?? '',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blue,
+                            fontSize: 13,
+                          )
+                      ),
+                      TextSpan(
+                          text: ' - ',
+                          style: const TextStyle(fontSize: 11)
+                      ),
+                      TextSpan(
+                          text: row['autore'] ?? '',
+                          style: const TextStyle(
+                            fontStyle: FontStyle.italic,
+                            fontSize: 11,
+                          )
+                      ),
+                      TextSpan(
+                          text: ' Pag: ',
+                          style: const TextStyle(fontSize: 11)
+                      ),
+                      TextSpan(
+                          text: row['NumPag']?.toString() ?? '',
+                          style: const TextStyle(
+                            color: Colors.teal,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          )
+                      ),
+                      TextSpan(
+                          text: ' Vol: ',
+                          style: const TextStyle(fontSize: 11)
+                      ),
+                      TextSpan(
+                          text: row['volume'] ?? '',
+                          style: TextStyle(
+                            color: Colors.red,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          )
+                      ),
+                      // Aggiungi archivio se presente
+                      if (row['ArchivioProvenienza'] != null && row['ArchivioProvenienza'].toString().isNotEmpty)
+                        TextSpan(
+                            text: ' Arch: ${row['ArchivioProvenienza']}',
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 10,
+                            )
+                        ),
                     ],
                   ),
                 ),

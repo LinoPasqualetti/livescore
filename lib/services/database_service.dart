@@ -1,4 +1,4 @@
-// lib/services/database_service.dart - VERSIONE CORRETTA CON UTF-8 FIX
+// lib/services/database_service.dart - VERSIONE COMPLETA CON IMPORT AVANZATO
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -71,7 +71,6 @@ class DatabaseService with ChangeNotifier {
       )
     ''');
 
-    // 🔥 SCHEMA CORRETTO BASATO SULLA STRUTTURA FORNITA
     await db.execute('''
       CREATE TABLE IF NOT EXISTS elenco_cataloghi (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -95,7 +94,6 @@ class DatabaseService with ChangeNotifier {
         ? '/storage/emulated/0/'
         : r'C:\';
 
-    // Inserisci configurazione sistema
     await db.insert('DatiSistremaApp', {
       'SistemaOperativo': Platform.isAndroid ? 'Android' : 'Windows',
       'PercorsoPdf': defaultPath,
@@ -103,7 +101,6 @@ class DatabaseService with ChangeNotifier {
       'id_catalogo_attivo': 1
     });
 
-    // 🔥 INSERISCI CORRETTAMENTE IL CATALOGO PRINCIPALE
     await db.insert('elenco_cataloghi', {
       'nome_catalogo': 'Catalogo Principale',
       'nome_file_db': _vecchioDbName,
@@ -119,17 +116,14 @@ class DatabaseService with ChangeNotifier {
 
   Future<void> _verificaMigrazioneSchema(Database db) async {
     try {
-      // Verifica DatiSistremaApp
       final resDati = await db.rawQuery("PRAGMA table_info('DatiSistremaApp')");
       final colDati = resDati.map((e) => e['name'] as String).toList();
       if (!colDati.contains('PercorsoPdf')) await db.execute('ALTER TABLE DatiSistremaApp ADD COLUMN PercorsoPdf TEXT');
       if (!colDati.contains('id_catalogo_attivo')) await db.execute('ALTER TABLE DatiSistremaApp ADD COLUMN id_catalogo_attivo INTEGER DEFAULT 1');
 
-      // Verifica elenco_cataloghi - AGGIORNAMENTO PER SCHEMA CORRETTO
       final resCat = await db.rawQuery("PRAGMA table_info('elenco_cataloghi')");
       final colCat = resCat.map((e) => e['name'] as String).toList();
 
-      // Aggiungi colonne mancanti secondo lo schema fornito
       if (!colCat.contains('nome_file_db')) await db.execute('ALTER TABLE elenco_cataloghi ADD COLUMN nome_file_db TEXT NOT NULL UNIQUE');
       if (!colCat.contains('FilesPath')) await db.execute('ALTER TABLE elenco_cataloghi ADD COLUMN FilesPath TEXT');
       if (!colCat.contains('AppPath')) await db.execute('ALTER TABLE elenco_cataloghi ADD COLUMN AppPath TEXT');
@@ -139,7 +133,6 @@ class DatabaseService with ChangeNotifier {
       if (!colCat.contains('conteggio_brani')) await db.execute('ALTER TABLE elenco_cataloghi ADD COLUMN conteggio_brani INTEGER DEFAULT 0');
       if (!colCat.contains('icona_catalogo')) await db.execute('ALTER TABLE elenco_cataloghi ADD COLUMN icona_catalogo TEXT');
 
-      // Se manca UNIQUE constraint su nome_catalogo
       if (colCat.contains('nome_catalogo')) {
         try {
           await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_nome_catalogo_unique ON elenco_cataloghi(nome_catalogo)');
@@ -157,7 +150,6 @@ class DatabaseService with ChangeNotifier {
     try {
       final config = await _dbGlobale!.query('DatiSistremaApp', limit: 1);
 
-      // Default di emergenza basato su piattaforma
       String fallbackPath = Platform.isAndroid
           ? '/storage/emulated/0/'
           : r'C:\';
@@ -192,7 +184,6 @@ class DatabaseService with ChangeNotifier {
         _dbCatalogoAttivo = await openDatabase(dbPath);
         debugPrint('🎯 Catalogo attivo caricato: $_activeCatalogDbName');
 
-        // Esegui diagnostica immediata
         await _diagnosticaImmediataDatabase();
       }
     } catch (e) {
@@ -207,7 +198,6 @@ class DatabaseService with ChangeNotifier {
       debugPrint('\n🔍 DIAGNOSTICA IMMEDIATA DATABASE');
       debugPrint('==================================');
 
-      // 1. Verifica tabelle esistenti
       final tables = await _dbCatalogoAttivo!.rawQuery(
           "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
       );
@@ -217,7 +207,6 @@ class DatabaseService with ChangeNotifier {
         debugPrint('   - ${table['name']}');
       }
 
-      // 2. Conta record nelle tabelle principali
       final countSpartiti = await _dbCatalogoAttivo!.rawQuery('SELECT COUNT(*) as count FROM spartiti');
       final countFTS = await _dbCatalogoAttivo!.rawQuery('SELECT COUNT(*) as count FROM spartiti_fts');
 
@@ -228,7 +217,6 @@ class DatabaseService with ChangeNotifier {
       debugPrint('   - spartiti: $numSpartiti');
       debugPrint('   - spartiti_fts: $numFTS');
 
-      // 3. Verifica struttura tabella spartiti
       if (numSpartiti > 0) {
         final primaRiga = await _dbCatalogoAttivo!.rawQuery('SELECT * FROM spartiti LIMIT 1');
         if (primaRiga.isNotEmpty) {
@@ -239,7 +227,6 @@ class DatabaseService with ChangeNotifier {
         }
       }
 
-      // 4. Test ricerca semplice
       debugPrint('\n🧪 TEST RICERCA BASE:');
       final testResults = await _dbCatalogoAttivo!.rawQuery('''
         SELECT titolo, autore FROM spartiti 
@@ -254,7 +241,6 @@ class DatabaseService with ChangeNotifier {
         }
       }
 
-      // 5. Test ricerca FTS
       debugPrint('\n🧪 TEST RICERCA FTS:');
       try {
         final testFTS = await _dbCatalogoAttivo!.rawQuery('''
@@ -304,7 +290,6 @@ class DatabaseService with ChangeNotifier {
 
   Future<bool> switchVolume(String dbName) async {
     try {
-      // 🔥 AGGIORNATO: usa nome_file_db invece di nome_file_dbCatalogoAttivo
       final res = await _dbGlobale!.query('elenco_cataloghi',
           where: 'nome_file_db = ?',
           whereArgs: [dbName],
@@ -362,7 +347,6 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // 🔥 NUOVO METODO: Ottieni tutti i file CSV dalla cartella temporanea
   Future<List<Map<String, dynamic>>> getTempCsvFiles() async {
     try {
       final tempDir = await getTemporaryDirectory();
@@ -394,7 +378,6 @@ class DatabaseService with ChangeNotifier {
         }
       }
 
-      // Ordina per data di modifica (più recenti prima)
       csvFiles.sort((a, b) => b['modified'].compareTo(a['modified']));
 
       return csvFiles;
@@ -417,14 +400,11 @@ class DatabaseService with ChangeNotifier {
       debugPrint('\n🚀 CREAZIONE DATABASE CON TRIGGER ATTIVI');
       debugPrint('=========================================');
 
-      // 1. Crea schema con trigger FTS
       debugPrint('1️⃣  Creazione schema con trigger FTS...');
       await createCatalogoDatabase(dbName);
 
-      // 2. Apri database (con trigger già attivi)
       final db = await openDatabase(dbPath);
 
-      // 3. Copia dati dall'asset
       debugPrint('2️⃣  Copia dati con indicizzazione automatica...');
       await _copiaDatiDaAssetConIndicizzazioneAutomatica(db, dbName);
 
@@ -439,7 +419,7 @@ class DatabaseService with ChangeNotifier {
   }
 
   Future<void> _copiaDatiDaAssetConIndicizzazioneAutomatica(Database db, String dbName) async {
-    int copiedCount = 0; // 🔥 DICHIARATO QUI
+    int copiedCount = 0;
     try {
       debugPrint('📥 Caricamento asset...');
 
@@ -487,7 +467,6 @@ class DatabaseService with ChangeNotifier {
         }
       }
 
-      // Verifica
       final countSpartiti = await db.rawQuery('SELECT COUNT(*) as count FROM spartiti');
       final countFTS = await db.rawQuery('SELECT COUNT(*) as count FROM spartiti_fts');
 
@@ -501,7 +480,6 @@ class DatabaseService with ChangeNotifier {
         debugPrint('⚠️  Discrepanza! Trigger FTS potrebbero non funzionare');
       }
 
-      // 🔥 AGGIUNTO: Aggiorna conteggio nel catalogo
       await _updateCatalogCount(dbName, numSpartiti);
 
       await tempDb.close();
@@ -661,15 +639,12 @@ class DatabaseService with ChangeNotifier {
       final dbPath = p.join(_databasePath, _activeCatalogDbName);
       final db = await openDatabase(dbPath);
 
-      // Disabilita trigger
       await db.execute('DROP TRIGGER IF EXISTS spartiti_ai');
       await db.execute('DROP TRIGGER IF EXISTS spartiti_au');
       await db.execute('DROP TRIGGER IF EXISTS spartiti_ad');
 
-      // Pulisci FTS
       await db.execute('DELETE FROM spartiti_fts');
 
-      // Conta record totali
       final countResult = await db.rawQuery('SELECT COUNT(*) as count FROM spartiti');
       final total = countResult.first['count'] as int? ?? 0;
 
@@ -705,10 +680,8 @@ class DatabaseService with ChangeNotifier {
         }
       });
 
-      // 🔥 AGGIUNTO: Aggiorna conteggio_brani nel catalogo
       await _updateCatalogCount(_activeCatalogDbName, total);
 
-      // Riattiva trigger
       await _creaTriggerFTS(db);
 
       await db.close();
@@ -723,7 +696,7 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // ============================ METODI DI RICERCA CON LOGGING ============================
+  // ============================ METODI DI RICERCA ============================
 
   Future<List<Map<String, dynamic>>> searchFTS(String query) async {
     if (_dbCatalogoAttivo == null) {
@@ -741,7 +714,6 @@ class DatabaseService with ChangeNotifier {
       debugPrint('Query: "$query"');
       debugPrint('Database attivo: $_activeCatalogDbName');
 
-      // PRIMA: verifica stato database
       final countSpartiti = await _dbCatalogoAttivo!.rawQuery('SELECT COUNT(*) as count FROM spartiti');
       final countFTS = await _dbCatalogoAttivo!.rawQuery('SELECT COUNT(*) as count FROM spartiti_fts');
 
@@ -763,7 +735,6 @@ class DatabaseService with ChangeNotifier {
         return await _searchFallback(query);
       }
 
-      // COSTRUISCI QUERY FTS
       final ftsQuery = '''
         SELECT s.* 
         FROM spartiti s
@@ -793,8 +764,6 @@ class DatabaseService with ChangeNotifier {
       } else {
         debugPrint('😞 Nessun risultato trovato');
 
-        // Test query alternativa
-        debugPrint('\n🧪 TEST QUERY ALTERNATIVA (senza JOIN):');
         try {
           final testQuery = '''
             SELECT rowid, titolo, autore 
@@ -903,14 +872,13 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // ============================ METODI DI IMPORT CSV ============================
+  // ============================ METODI DI IMPORT CSV BASE ============================
 
   Future<int> importFromCsv(String csvPath, String targetDbName) async {
-    debugPrint('\n📥📥📥 INIZIO IMPORT CSV 📥📥📥');
+    debugPrint('\n📥📥📥 INIZIO IMPORT CSV BASE 📥📥📥');
     debugPrint('Percorso CSV: $csvPath');
     debugPrint('Database destinazione: $targetDbName');
 
-    // ⚠️ PROTEZIONE: Impedisci import su VecchioDb.db
     if (targetDbName == _vecchioDbName) {
       throw Exception('Importazione su VecchioDb.db non permessa. Crea un nuovo catalogo.');
     }
@@ -919,7 +887,6 @@ class DatabaseService with ChangeNotifier {
       final dbPath = p.join(_databasePath, targetDbName);
       final db = await openDatabase(dbPath);
 
-      // Verifica schema
       await _verifyTableStructure(db);
 
       final csvFile = File(csvPath);
@@ -929,7 +896,6 @@ class DatabaseService with ChangeNotifier {
         return 0;
       }
 
-      // Leggi file
       String csvContent;
       try {
         csvContent = await csvFile.readAsString(encoding: utf8);
@@ -937,12 +903,10 @@ class DatabaseService with ChangeNotifier {
         csvContent = await csvFile.readAsString(encoding: latin1);
       }
 
-      // Rimuovi BOM se presente
       if (csvContent.startsWith('\uFEFF')) {
         csvContent = csvContent.substring(1);
       }
 
-      // 🔥 DICHIARA QUI le variabili
       final lines = csvContent
           .replaceAll('\r\n', '\n')
           .replaceAll('\r', '\n')
@@ -958,12 +922,10 @@ class DatabaseService with ChangeNotifier {
 
       debugPrint('📄 Righe CSV trovate: ${lines.length}');
 
-      // DETERMINA separatore
       final firstLine = lines[0];
       final separator = firstLine.contains(';') ? ';' : ',';
       debugPrint('🔤 Separatore rilevato: "$separator"');
 
-      // Processa intestazioni
       List<String> headers = _parseCsvLine(firstLine, separator);
       headers = headers.map((h) => h.trim().replaceAll('"', '')).toList();
 
@@ -972,7 +934,6 @@ class DatabaseService with ChangeNotifier {
         debugPrint('   $i. "${headers[i]}"');
       }
 
-      // Mappa delle colonne OBBLIGATORIE
       final requiredFields = {
         'titolo': ['titolo', 'Titolo', 'TITOLO', 'Title', 'Nome'],
         'volume': ['volume', 'Volume', 'VOLUME', 'Tomo'],
@@ -980,7 +941,6 @@ class DatabaseService with ChangeNotifier {
         'PercResto': ['PercResto', 'Percorso', 'percorso', 'Path', 'PATH', 'File', 'NomeFile']
       };
 
-      // Trova indici delle colonne obbligatorie
       final columnIndices = <String, int>{};
       for (final entry in requiredFields.entries) {
         final dbColumn = entry.key;
@@ -1002,12 +962,10 @@ class DatabaseService with ChangeNotifier {
         }
       }
 
-      // Verifica che tutte le colonne obbligatorie siano presenti
       if (columnIndices.length < requiredFields.length) {
         debugPrint('⚠️ Mancano alcune colonne obbligatorie. Verrà usato un valore di default.');
       }
 
-      // Mappa delle colonne OPZIONALI
       final optionalFields = {
         'IdBra': ['IdBra', 'ID', 'id', 'Codice'],
         'autore': ['autore', 'Autore', 'AUTORE', 'Author', 'Compositore'],
@@ -1036,11 +994,9 @@ class DatabaseService with ChangeNotifier {
         }
       }
 
-      // Disabilita trigger per performance
       await _disableTriggers(db);
       await db.execute('DELETE FROM spartiti_fts');
 
-      // 🔥 DICHIARA QUI le variabili per le statistiche
       int importedCount = 0;
       int errorCount = 0;
       const int batchSize = 500;
@@ -1053,11 +1009,9 @@ class DatabaseService with ChangeNotifier {
         if (line.isEmpty) continue;
 
         try {
-          // Parsa la riga
           List<String> values = _parseCsvLine(line, separator);
           values = values.map((v) => v.trim().replaceAll('"', '')).toList();
 
-          // Salta se non ha abbastanza valori
           if (values.length < headers.length) {
             if (errorCount < 5) {
               debugPrint('⚠️ Riga $i: Troppo pochi valori (${values.length} vs ${headers.length})');
@@ -1066,7 +1020,6 @@ class DatabaseService with ChangeNotifier {
             continue;
           }
 
-          // Crea record con valori di default
           final record = <String, dynamic>{
             'titolo': 'Senza titolo',
             'volume': 'Senza volume',
@@ -1074,7 +1027,6 @@ class DatabaseService with ChangeNotifier {
             'PercResto': ''
           };
 
-          // Imposta valori OBBLIGATORI
           if (columnIndices.containsKey('titolo') &&
               columnIndices['titolo']! < values.length &&
               values[columnIndices['titolo']!].isNotEmpty) {
@@ -1099,7 +1051,6 @@ class DatabaseService with ChangeNotifier {
             record['PercResto'] = values[columnIndices['PercResto']!];
           }
 
-          // Imposta valori OPZIONALI
           for (final entry in optionalIndices.entries) {
             final dbColumn = entry.key;
             final colIndex = entry.value;
@@ -1113,19 +1064,15 @@ class DatabaseService with ChangeNotifier {
             }
           }
 
-          // Aggiungi al batch
           batch.insert('spartiti', record, conflictAlgorithm: ConflictAlgorithm.replace);
           importedCount++;
 
-          // Commit batch ogni batchSize record
           if (importedCount % batchSize == 0) {
             debugPrint('📦 Commit batch di $batchSize record...');
             await batch.commit(noResult: true);
-            // Reset batch
             batch = db.batch();
           }
 
-          // Log progresso ogni 1000 record
           if (importedCount % 1000 == 0) {
             debugPrint('   Importati $importedCount record...');
           }
@@ -1139,15 +1086,12 @@ class DatabaseService with ChangeNotifier {
         }
       }
 
-      // Commit batch finale
       debugPrint('📦 Commit batch finale...');
       await batch.commit(noResult: true);
 
-      // Riattiva trigger e ricostruisci FTS
       await _enableTriggers(db);
       await _rebuildFTS(db);
 
-      // Statistiche finali
       final countAfter = await db.rawQuery('SELECT COUNT(*) as count FROM spartiti');
       final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
@@ -1161,7 +1105,6 @@ class DatabaseService with ChangeNotifier {
       debugPrint('   - Errori: $errorCount');
       debugPrint('   - Successo: ${lines.length > 1 ? (importedCount / (lines.length - 1) * 100).toStringAsFixed(1) : 0}%');
 
-      // 🔥 MODIFICATO: Aggiorna conteggio nel catalogo
       await _updateCatalogCount(targetDbName, recordsAfter);
 
       return importedCount;
@@ -1174,13 +1117,11 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // ============================ METODI ESPORTAZIONE ============================
+  // ============================ METODI ESPORTAZIONE CSV ============================
 
-  // 🔥 METODI HELPER PER CSV CON UTF-8
   IOSink _createCsvSink(String filePath) {
     final file = File(filePath);
     final sink = file.openWrite(encoding: utf8);
-    // Aggiungi BOM UTF-8 per Excel/Windows
     sink.add([0xEF, 0xBB, 0xBF]);
     return sink;
   }
@@ -1199,7 +1140,6 @@ class DatabaseService with ChangeNotifier {
 
     field = field.trim();
 
-    // Se contiene caratteri speciali o non ASCII, metti tra virgolette
     if (field.contains(';') ||
         field.contains('"') ||
         field.contains('\n') ||
@@ -1222,7 +1162,6 @@ class DatabaseService with ChangeNotifier {
     sink.write('\n');
   }
 
-  // 1. ESPORTAZIONE CATALOGO COMPLETO
   Future<String?> exportFullCatalogToCsv() async {
     try {
       if (_dbCatalogoAttivo == null) {
@@ -1235,20 +1174,16 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'catalogo_completo_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
       final sink = _createCsvSink(filePath);
 
-      // HEADER con nomi colonne CORRETTI
       final headers = [
         'IdBra', 'TipoMulti', 'TipoDocu', 'titolo', 'autore',
         'strumento', 'ArchivioProvenienza', 'volume', 'NumPag',
         'NumOrig', 'PrimoLink', 'IdVolume', 'PercRadice', 'PercResto'
       ];
 
-      // Scrivi header
       _writeCsvRow(sink, headers);
 
-      // Query tutti i record
       final results = await _dbCatalogoAttivo!.rawQuery('''
       SELECT * FROM spartiti 
       ORDER BY LOWER(titolo), LOWER(autore), LOWER(volume), LOWER(strumento)
@@ -1264,7 +1199,6 @@ class DatabaseService with ChangeNotifier {
         _writeCsvRow(sink, csvRow);
         count++;
 
-        // Progress ogni 100 record
         if (count % 100 == 0) {
           print('📊 Esportati $count record...');
         }
@@ -1281,7 +1215,6 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // 2. ESPORTAZIONE PER VOLUME
   Future<String?> exportVolumeToCsv(String volume) async {
     try {
       if (_dbCatalogoAttivo == null) {
@@ -1295,10 +1228,8 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'volume_${safeName}_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
       final sink = _createCsvSink(filePath);
 
-      // HEADER
       final headers = [
         'IdBra', 'TipoMulti', 'TipoDocu', 'titolo', 'autore',
         'strumento', 'ArchivioProvenienza', 'volume', 'NumPag',
@@ -1307,7 +1238,6 @@ class DatabaseService with ChangeNotifier {
 
       _writeCsvRow(sink, headers);
 
-      // Query con parametro
       final results = await _dbCatalogoAttivo!.rawQuery('''
       SELECT * FROM spartiti 
       WHERE volume LIKE ? 
@@ -1335,7 +1265,6 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // 3. ESPORTAZIONE PER ARCHIVIO
   Future<String?> exportArchiveToCsv(String archivio) async {
     try {
       if (_dbCatalogoAttivo == null) {
@@ -1349,7 +1278,6 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'archivio_${safeName}_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
       final sink = _createCsvSink(filePath);
 
       final headers = [
@@ -1387,7 +1315,6 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // 4. ESPORTAZIONE PER AUTORE
   Future<String?> exportAuthorToCsv(String autore) async {
     try {
       if (_dbCatalogoAttivo == null) {
@@ -1401,7 +1328,6 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'autore_${safeName}_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
       final sink = _createCsvSink(filePath);
 
       final headers = [
@@ -1439,7 +1365,6 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // 5. ESPORTAZIONE PER STRUMENTO
   Future<String?> exportInstrumentToCsv(String strumento) async {
     try {
       if (_dbCatalogoAttivo == null) {
@@ -1453,7 +1378,6 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'strumento_${safeName}_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
       final sink = _createCsvSink(filePath);
 
       final headers = [
@@ -1491,7 +1415,6 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // 6. ESPORTAZIONE PER ID VOLUME
   Future<String?> exportByVolumeId(String idVolume) async {
     try {
       if (_dbCatalogoAttivo == null) {
@@ -1504,7 +1427,6 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'id_volume_${idVolume}_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
       final sink = _createCsvSink(filePath);
 
       final headers = [
@@ -1542,7 +1464,6 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // 7. ESPORTAZIONE SOLO RECORD VOLUME
   Future<String?> exportVolumeRecordsToCsv() async {
     try {
       if (_dbCatalogoAttivo == null) {
@@ -1555,7 +1476,6 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'solo_record_volume_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
       final sink = _createCsvSink(filePath);
 
       final headers = [
@@ -1593,7 +1513,6 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // 8. ESPORTAZIONE SOLO RECORD BRANI
   Future<String?> exportPieceRecordsToCsv() async {
     try {
       if (_dbCatalogoAttivo == null) {
@@ -1606,7 +1525,6 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'solo_record_brani_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
       final sink = _createCsvSink(filePath);
 
       final headers = [
@@ -1644,7 +1562,6 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // 9. ESPORTAZIONE STATISTICHE
   Future<String?> exportCatalogStatsToCsv() async {
     try {
       if (_dbCatalogoAttivo == null) {
@@ -1657,20 +1574,16 @@ class DatabaseService with ChangeNotifier {
       final fileName = 'statistiche_catalogo_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
 
-      // 🔥 CORRETTO: usa il metodo helper per UTF-8 e BOM
       final sink = _createCsvSink(filePath);
 
-      // Scrivi statistiche di base
       _writeCsvRow(sink, ['Statistica', 'Valore']);
       _writeCsvRow(sink, ['Data generazione', DateTime.now().toString()]);
       _writeCsvRow(sink, ['Catalogo', _activeCatalogDbName]);
 
-      // Conta totale record
       final totalResult = await _dbCatalogoAttivo!.rawQuery('SELECT COUNT(*) as count FROM spartiti');
       final totalCount = totalResult.first['count'] as int;
       _writeCsvRow(sink, ['Record totali', totalCount.toString()]);
 
-      // Conta record per tipo
       final volumeResult = await _dbCatalogoAttivo!.rawQuery('SELECT COUNT(*) as count FROM spartiti WHERE TipoDocu = "volume"');
       final volumeCount = volumeResult.first['count'] as int;
       _writeCsvRow(sink, ['Record volume', volumeCount.toString()]);
@@ -1679,12 +1592,10 @@ class DatabaseService with ChangeNotifier {
       final braniCount = braniResult.first['count'] as int;
       _writeCsvRow(sink, ['Record brani', braniCount.toString()]);
 
-      // Statistiche volumi distinti
       final volumiResult = await _dbCatalogoAttivo!.rawQuery('SELECT COUNT(DISTINCT volume) as count FROM spartiti WHERE volume IS NOT NULL AND volume != ""');
       final volumiCount = volumiResult.first['count'] as int;
       _writeCsvRow(sink, ['Volumi distinti', volumiCount.toString()]);
 
-      // Statistiche autori distinti
       final autoriResult = await _dbCatalogoAttivo!.rawQuery('SELECT COUNT(DISTINCT autore) as count FROM spartiti WHERE autore IS NOT NULL AND autore != ""');
       final autoriCount = autoriResult.first['count'] as int;
       _writeCsvRow(sink, ['Autori distinti', autoriCount.toString()]);
@@ -1724,11 +1635,9 @@ class DatabaseService with ChangeNotifier {
 
       if (char == '"') {
         if (i + 1 < line.length && line[i + 1] == '"') {
-          // Doppie virgolette (escape)
           buffer.write('"');
           i++;
         } else {
-          // Virgoletta singola
           inQuotes = !inQuotes;
         }
       } else if (char == separator && !inQuotes) {
@@ -1739,7 +1648,6 @@ class DatabaseService with ChangeNotifier {
       }
     }
 
-    // Aggiungi ultimo campo
     result.add(buffer.toString());
     return result;
   }
@@ -1768,7 +1676,6 @@ class DatabaseService with ChangeNotifier {
     try {
       debugPrint('🔄 Ricostruzione indice FTS...');
 
-      // Conta record totali prima di ricostruire
       final countResult = await db.rawQuery('SELECT COUNT(*) as count FROM spartiti');
       final total = countResult.first['count'] as int? ?? 0;
 
@@ -1784,12 +1691,10 @@ class DatabaseService with ChangeNotifier {
 
       debugPrint('✅ Indice FTS ricostruito ($total record)');
 
-      // 🔥 MODIFICATO: Il chiamante dovrà ottenere il conteggio separatamente
       return;
 
     } catch (e) {
       debugPrint('❌ Errore ricostruzione FTS: $e');
-      // Tentativo alternativo
       try {
         await db.execute('INSERT INTO spartiti_fts(spartiti_fts) VALUES(\'rebuild\')');
         debugPrint('✅ Indice FTS ricostruito con comando REBUILD');
@@ -1802,7 +1707,6 @@ class DatabaseService with ChangeNotifier {
   Future<void> _updateCatalogCount(String dbName, int count) async {
     try {
       if (_dbGlobale != null) {
-        // Verifica se il catalogo esiste
         final catalogo = await _dbGlobale!.query(
             'elenco_cataloghi',
             where: 'nome_file_db = ?',
@@ -1832,14 +1736,12 @@ class DatabaseService with ChangeNotifier {
     }
   }
 
-  // METODO PER SANITIZZARE NOMI FILE
   String _sanitizeFileName(String name) {
     return name.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_')
         .replaceAll(RegExp(r'\s+'), '_')
         .trim();
   }
 
-  // METODI PER OTTENERE VALORI DISTINTI
   Future<List<String>> getDistinctVolumes() async {
     if (_dbCatalogoAttivo == null) return [];
 
@@ -1884,10 +1786,10 @@ class DatabaseService with ChangeNotifier {
     );
   }
 
-  // Verifica se il database è caricato
   bool get isDatabaseLoaded => _dbCatalogoAttivo != null;
 
-  // METODI DIAGNOSTICI
+  // ============================ METODI DIAGNOSTICI ============================
+
   Future<int> populateCatalogFromMaster(String targetDbName) async {
     debugPrint('📚 Popolazione catalogo $targetDbName da master');
 
@@ -1952,7 +1854,6 @@ class DatabaseService with ChangeNotifier {
         debugPrint('  - Sincronizzato: ${ftsStatus['synced']}');
         debugPrint('  - Messaggio: ${ftsStatus['message']}');
 
-        // Test ricerca rapido
         debugPrint('\n🧪 TEST RICERCA RAPIDO "a":');
         final testResults = await searchFTS('a');
         debugPrint('  - Risultati: ${testResults.length}');
@@ -1974,7 +1875,6 @@ class DatabaseService with ChangeNotifier {
 
     debugPrint('🧪 Test completato: $result record importati');
 
-    // Pulisci
     final tempPath = p.join(_databasePath, tempDbName);
     try {
       await File(tempPath).delete();
@@ -2030,7 +1930,7 @@ class DatabaseService with ChangeNotifier {
     } catch (_) {}
   }
 
-  // ============================ NUOVI METODI PER GESTIONE CATALOGHI ============================
+  // ============================ METODI PER GESTIONE CATALOGHI ============================
 
   Future<bool> createNewCatalog(String nomeCatalogo, String nomeFileDb, String descrizione) async {
     try {
@@ -2038,7 +1938,6 @@ class DatabaseService with ChangeNotifier {
 
       final ora = DateTime.now().toIso8601String();
 
-      // Inserisci nuovo catalogo
       final id = await _dbGlobale!.insert('elenco_cataloghi', {
         'nome_catalogo': nomeCatalogo,
         'nome_file_db': nomeFileDb,
@@ -2050,7 +1949,6 @@ class DatabaseService with ChangeNotifier {
       });
 
       if (id > 0) {
-        // Crea il database fisico
         await createCatalogoDatabase(nomeFileDb);
         debugPrint('✅ Catalogo creato: $nomeCatalogo ($nomeFileDb)');
         return true;
@@ -2065,13 +1963,11 @@ class DatabaseService with ChangeNotifier {
     try {
       if (_dbGlobale == null) return false;
 
-      // Non permettere di eliminare il catalogo attivo
       if (dbName == _activeCatalogDbName) {
         debugPrint('⚠️ Non puoi eliminare il catalogo attivo');
         return false;
       }
 
-      // Elimina dalla tabella
       final result = await _dbGlobale!.delete(
           'elenco_cataloghi',
           where: 'nome_file_db = ?',
@@ -2079,7 +1975,6 @@ class DatabaseService with ChangeNotifier {
       );
 
       if (result > 0) {
-        // Elimina file fisico
         final dbPath = p.join(_databasePath, dbName);
         try {
           await File(dbPath).delete();
@@ -2124,5 +2019,567 @@ class DatabaseService with ChangeNotifier {
       debugPrint('❌ Errore conteggio record: $e');
     }
     return 0;
+  }
+
+  // ============================ METODI IMPORT AVANZATI CSV ============================
+
+  Future<Map<String, dynamic>> advancedCsvImport(
+      String csvPath,
+      String targetDbName,
+      {
+        required Map<String, String> columnMapping,
+        bool deduplicate = true,
+        bool createMissingVolumes = true,
+        bool preserveExisting = true,
+        String duplicateResolution = 'keep_latest',
+        Function(int current, int total)? onProgress,
+      }
+      ) async {
+    final stopwatch = Stopwatch()..start();
+
+    try {
+      debugPrint('\n🎯 IMPORT AVANZATO CSV');
+      debugPrint('======================');
+      debugPrint('📁 File: $csvPath');
+      debugPrint('📊 Catalogo: $targetDbName');
+      debugPrint('⚙️ Opzioni: deduplica=$deduplicate, strategia=$duplicateResolution');
+
+      final dbPath = p.join(_databasePath, targetDbName);
+      final db = await openDatabase(dbPath);
+
+      final preImportStats = await _getDatabaseStats(db);
+
+      final importedCount = await _importFromCsvWithVolumeLogic(
+        csvPath,
+        db,
+        columnMapping,
+        createMissingVolumes: createMissingVolumes,
+        preserveExisting: preserveExisting,
+        onProgress: onProgress,
+      );
+
+      if (deduplicate) {
+        await _deduplicateVolumes(db, strategy: duplicateResolution);
+      }
+
+      await _rebuildFTS(db);
+
+      final postImportStats = await _getDatabaseStats(db);
+
+      await db.close();
+
+      final duration = stopwatch.elapsedMilliseconds;
+
+      await _updateCatalogCount(targetDbName, postImportStats['total_records'] ?? 0);
+
+      debugPrint('\n📊 REPORT IMPORT COMPLETO');
+      debugPrint('========================');
+      debugPrint('⏱️ Durata: ${duration}ms');
+      debugPrint('📥 Record importati: $importedCount');
+      debugPrint('📈 Record totali pre-import: ${preImportStats['total_records']}');
+      debugPrint('📈 Record totali post-import: ${postImportStats['total_records']}');
+      debugPrint('📚 Volumi pre-import: ${preImportStats['volume_count']}');
+      debugPrint('📚 Volumi post-import: ${postImportStats['volume_count']}');
+      debugPrint('🎵 Brani pre-import: ${preImportStats['piece_count']}');
+      debugPrint('🎵 Brani post-import: ${postImportStats['piece_count']}');
+
+      return {
+        'success': true,
+        'imported_count': importedCount,
+        'duration_ms': duration,
+        'pre_import_stats': preImportStats,
+        'post_import_stats': postImportStats,
+        'message': 'Importazione completata con successo'
+      };
+
+    } catch (e, stackTrace) {
+      debugPrint('❌ ERRORE IMPORT AVANZATO: $e');
+      debugPrint('Stack trace: $stackTrace');
+
+      return {
+        'success': false,
+        'imported_count': 0,
+        'error': e.toString(),
+        'message': 'Importazione fallita'
+      };
+    }
+  }
+
+  Future<int> _importFromCsvWithVolumeLogic(
+      String csvPath,
+      Database db,
+      Map<String, String> columnMapping,
+      {
+        bool createMissingVolumes = true,
+        bool preserveExisting = true,
+        Function(int current, int total)? onProgress,
+      }
+      ) async {
+    debugPrint('📥 Lettura e parsing CSV...');
+
+    final csvData = await _readAndParseCsv(csvPath);
+    if (csvData.isEmpty) return 0;
+
+    final Map<String, List<Map<String, dynamic>>> recordsByVolume = {};
+
+    for (final record in csvData) {
+      final volume = record[columnMapping['volume']]?.toString().trim() ?? '';
+      if (volume.isNotEmpty) {
+        if (!recordsByVolume.containsKey(volume)) {
+          recordsByVolume[volume] = [];
+        }
+        recordsByVolume[volume]!.add(record);
+      }
+    }
+
+    debugPrint('📚 Volumi trovati: ${recordsByVolume.keys.length}');
+
+    int totalImported = 0;
+    int currentRecord = 0;
+    final totalRecords = csvData.length;
+
+    await _disableTriggers(db);
+
+    try {
+      for (final volume in recordsByVolume.keys) {
+        final volumeRecords = recordsByVolume[volume]!;
+
+        volumeRecords.sort((a, b) {
+          final tipoA = a[columnMapping['TipoDocu']]?.toString() ?? '';
+          final tipoB = b[columnMapping['TipoDocu']]?.toString() ?? '';
+
+          if (tipoA == 'V' && tipoB != 'V') return -1;
+          if (tipoA != 'V' && tipoB == 'V') return 1;
+
+          final numPagA = int.tryParse(a[columnMapping['NumPag']]?.toString() ?? '0') ?? 0;
+          final numPagB = int.tryParse(b[columnMapping['NumPag']]?.toString() ?? '0') ?? 0;
+
+          return numPagA.compareTo(numPagB);
+        });
+
+        final imported = await _importVolumeRecords(
+          db,
+          volume,
+          volumeRecords,
+          columnMapping,
+          createMissingVolumes: createMissingVolumes,
+          preserveExisting: preserveExisting,
+        );
+
+        totalImported += imported;
+        currentRecord += volumeRecords.length;
+
+        if (onProgress != null) {
+          onProgress(currentRecord, totalRecords);
+        }
+      }
+
+      await _enableTriggers(db);
+
+      debugPrint('✅ Importazione completata: $totalImported record');
+      return totalImported;
+
+    } catch (e) {
+      await _enableTriggers(db);
+      rethrow;
+    }
+  }
+
+  Future<int> _importVolumeRecords(
+      Database db,
+      String volumeName,
+      List<Map<String, dynamic>> records,
+      Map<String, String> columnMapping,
+      {
+        bool createMissingVolumes = true,
+        bool preserveExisting = true,
+      }
+      ) async {
+    int importedCount = 0;
+    int? volumeIdBra = null;
+    int? currentVolumeId = null;
+
+    debugPrint('📖 Importazione volume: "$volumeName" (${records.length} record)');
+
+    try {
+      for (int i = 0; i < records.length; i++) {
+        final record = records[i];
+        final tipoDocu = record[columnMapping['TipoDocu']]?.toString() ?? '';
+
+        final dbRecord = <String, dynamic>{};
+
+        for (final entry in columnMapping.entries) {
+          final dbColumn = entry.key;
+          final csvColumn = entry.value;
+
+          if (csvColumn.isNotEmpty && record.containsKey(csvColumn)) {
+            final value = record[csvColumn];
+
+            if (dbColumn == 'NumPag' || dbColumn == 'NumOrig') {
+              dbRecord[dbColumn] = int.tryParse(value?.toString() ?? '0') ?? 0;
+            } else {
+              dbRecord[dbColumn] = value?.toString() ?? '';
+            }
+          }
+        }
+
+        if (!dbRecord.containsKey('volume') || dbRecord['volume'] == null) {
+          dbRecord['volume'] = volumeName;
+        }
+
+        if (tipoDocu == 'V') {
+          if (preserveExisting) {
+            final existingVolumes = await db.query(
+                'spartiti',
+                where: 'volume = ? AND TipoDocu = ? AND (IdBra = IdVolume OR IdVolume IS NULL)',
+                whereArgs: [volumeName, 'V']
+            );
+
+            if (existingVolumes.isNotEmpty) {
+              volumeIdBra = existingVolumes.first['IdBra'] as int?;
+              currentVolumeId = volumeIdBra;
+              debugPrint('   ⚠️ Volume "$volumeName" già esistente (ID: $volumeIdBra)');
+              continue;
+            }
+          }
+
+          final insertedId = await db.insert('spartiti', dbRecord);
+          volumeIdBra = insertedId;
+          currentVolumeId = insertedId;
+
+          await db.update(
+              'spartiti',
+              {'IdVolume': insertedId.toString()},
+              where: 'IdBra = ?',
+              whereArgs: [insertedId]
+          );
+
+          debugPrint('   ✅ Creato record volume (ID: $insertedId)');
+          importedCount++;
+
+        } else {
+          if (currentVolumeId == null && createMissingVolumes) {
+            final implicitVolumeId = await _createImplicitVolume(db, volumeName);
+            currentVolumeId = implicitVolumeId;
+            volumeIdBra = implicitVolumeId;
+          }
+
+          if (currentVolumeId != null) {
+            dbRecord['IdVolume'] = currentVolumeId.toString();
+          }
+
+          if (preserveExisting) {
+            final existingPieces = await db.query(
+                'spartiti',
+                where: 'titolo = ? AND volume = ? AND TipoDocu = ?',
+                whereArgs: [dbRecord['titolo'], volumeName, 'brano']
+            );
+
+            if (existingPieces.isNotEmpty) {
+              debugPrint('   ⚠️ Brano "${dbRecord['titolo']}" già esiste, salto');
+              continue;
+            }
+          }
+
+          final insertedId = await db.insert('spartiti', dbRecord);
+          importedCount++;
+        }
+      }
+
+      debugPrint('   ✅ Volume "$volumeName": $importedCount record importati');
+      return importedCount;
+
+    } catch (e) {
+      debugPrint('❌ Errore importazione volume "$volumeName": $e');
+      return 0;
+    }
+  }
+
+  Future<int> _createImplicitVolume(Database db, String volumeName) async {
+    debugPrint('   📘 Creazione volume implicito per: "$volumeName"');
+
+    final volumeRecord = {
+      'titolo': volumeName,
+      'autore': '',
+      'strumento': '',
+      'volume': volumeName,
+      'PercRadice': '',
+      'PercResto': '',
+      'PrimoLink': '',
+      'TipoMulti': '',
+      'TipoDocu': 'V',
+      'ArchivioProvenienza': '',
+      'NumPag': 0,
+      'NumOrig': 0,
+      'IdAutore': '',
+    };
+
+    final volumeId = await db.insert('spartiti', volumeRecord);
+
+    await db.update(
+        'spartiti',
+        {'IdVolume': volumeId.toString()},
+        where: 'IdBra = ?',
+        whereArgs: [volumeId]
+    );
+
+    debugPrint('     Volume implicito creato (ID: $volumeId)');
+    return volumeId;
+  }
+
+  Future<void> _deduplicateVolumes(Database db, {String strategy = 'keep_latest'}) async {
+    debugPrint('🔍 Ricerca volumi duplicati con strategia: $strategy');
+
+    final volumeRecords = await db.query(
+        'spartiti',
+        where: 'TipoDocu = ?',
+        whereArgs: ['V']
+    );
+
+    final Map<String, List<Map<String, dynamic>>> volumesByName = {};
+
+    for (final record in volumeRecords) {
+      final volumeName = record['volume']?.toString() ?? '';
+      if (volumeName.isNotEmpty) {
+        if (!volumesByName.containsKey(volumeName)) {
+          volumesByName[volumeName] = [];
+        }
+        volumesByName[volumeName]!.add(Map<String, dynamic>.from(record));
+      }
+    }
+
+    int duplicatesFixed = 0;
+
+    for (final entry in volumesByName.entries) {
+      final volumeName = entry.key;
+      final volumes = entry.value;
+
+      if (volumes.length > 1) {
+        debugPrint('⚠️ Volume duplicato: "$volumeName" (${volumes.length} occorrenze)');
+
+        int mainVolumeIndex = 0;
+
+        if (strategy == 'keep_latest') {
+          volumes.sort((a, b) {
+            final aId = a['IdBra'] as int? ?? 0;
+            final bId = b['IdBra'] as int? ?? 0;
+            return bId.compareTo(aId);
+          });
+          mainVolumeIndex = 0;
+
+        } else if (strategy == 'keep_most_complete') {
+          volumes.sort((a, b) {
+            final aScore = _calculateRecordCompleteness(a);
+            final bScore = _calculateRecordCompleteness(b);
+            return bScore.compareTo(aScore);
+          });
+          mainVolumeIndex = 0;
+
+        } else if (strategy == 'merge') {
+          volumes.sort((a, b) {
+            final aScore = _calculateRecordCompleteness(a);
+            final bScore = _calculateRecordCompleteness(b);
+            if (aScore != bScore) return bScore.compareTo(aScore);
+
+            final aId = a['IdBra'] as int? ?? 0;
+            final bId = b['IdBra'] as int? ?? 0;
+            return bId.compareTo(aId);
+          });
+          mainVolumeIndex = 0;
+        }
+
+        final mainVolume = volumes[mainVolumeIndex];
+        final mainVolumeId = mainVolume['IdBra'] as int?;
+
+        if (mainVolumeId == null) continue;
+
+        debugPrint('   ✅ Volume principale selezionato (ID $mainVolumeId)');
+
+        for (int i = 0; i < volumes.length; i++) {
+          if (i == mainVolumeIndex) continue;
+
+          final duplicate = volumes[i];
+          final duplicateId = duplicate['IdBra'] as int?;
+
+          if (duplicateId == null) continue;
+
+          await db.update(
+              'spartiti',
+              {'IdVolume': mainVolumeId.toString()},
+              where: 'IdVolume = ? AND IdBra != IdVolume',
+              whereArgs: [duplicateId.toString()]
+          );
+
+          if (strategy == 'merge') {
+            await _mergeVolumeData(db, mainVolumeId, duplicate);
+          }
+
+          await db.delete(
+              'spartiti',
+              where: 'IdBra = ?',
+              whereArgs: [duplicateId]
+          );
+
+          duplicatesFixed++;
+        }
+      }
+    }
+
+    debugPrint(duplicatesFixed > 0
+        ? '✅ Risolti $duplicatesFixed duplicati volume'
+        : '✅ Nessun duplicato trovato');
+  }
+
+  int _calculateRecordCompleteness(Map<String, dynamic> record) {
+    int score = 0;
+
+    final importantFields = ['titolo', 'autore', 'strumento', 'ArchivioProvenienza', 'PercResto'];
+
+    for (final field in importantFields) {
+      final value = record[field]?.toString() ?? '';
+      if (value.trim().isNotEmpty) {
+        score += 10;
+      }
+    }
+
+    final numPag = int.tryParse(record['NumPag']?.toString() ?? '0') ?? 0;
+    if (numPag > 0) score += 5;
+
+    if ((record['PrimoLink']?.toString() ?? '').isNotEmpty) score += 5;
+
+    return score;
+  }
+
+  Future<void> _mergeVolumeData(Database db, int mainVolumeId, Map<String, dynamic> duplicate) async {
+    try {
+      final mainVolume = await db.query(
+          'spartiti',
+          where: 'IdBra = ?',
+          whereArgs: [mainVolumeId],
+          limit: 1
+      );
+
+      if (mainVolume.isEmpty) return;
+
+      final main = mainVolume.first;
+      final updates = <String, dynamic>{};
+
+      final fieldsToCheck = [
+        'autore', 'strumento', 'ArchivioProvenienza', 'PercRadice',
+        'PrimoLink', 'TipoMulti', 'NumOrig', 'IdAutore'
+      ];
+
+      for (final field in fieldsToCheck) {
+        final mainValue = main[field]?.toString() ?? '';
+        final dupValue = duplicate[field]?.toString() ?? '';
+
+        if (mainValue.isEmpty && dupValue.isNotEmpty) {
+          updates[field] = dupValue;
+          debugPrint('      📝 Copiato $field: "$dupValue"');
+        }
+      }
+
+      final mainNumPag = int.tryParse(main['NumPag']?.toString() ?? '0') ?? 0;
+      final dupNumPag = int.tryParse(duplicate['NumPag']?.toString() ?? '0') ?? 0;
+
+      if (dupNumPag > mainNumPag) {
+        updates['NumPag'] = dupNumPag;
+        debugPrint('      📝 Aggiornato NumPag: $dupNumPag (era $mainNumPag)');
+      }
+
+      if (updates.isNotEmpty) {
+        await db.update(
+            'spartiti',
+            updates,
+            where: 'IdBra = ?',
+            whereArgs: [mainVolumeId]
+        );
+        debugPrint('      ✅ Dati uniti nel volume principale');
+      }
+    } catch (e) {
+      debugPrint('⚠️ Errore unione dati volume: $e');
+    }
+  }
+
+  Future<Map<String, dynamic>> _getDatabaseStats(Database db) async {
+    final totalResult = await db.rawQuery('SELECT COUNT(*) as count FROM spartiti');
+    final volumeResult = await db.rawQuery(
+        'SELECT COUNT(*) as count FROM spartiti WHERE TipoDocu = ?',
+        ['V']
+    );
+    final pieceResult = await db.rawQuery(
+        'SELECT COUNT(*) as count FROM spartiti WHERE TipoDocu = ?',
+        ['brano']
+    );
+
+    return {
+      'total_records': totalResult.first['count'] as int? ?? 0,
+      'volume_count': volumeResult.first['count'] as int? ?? 0,
+      'piece_count': pieceResult.first['count'] as int? ?? 0,
+    };
+  }
+
+  Future<List<Map<String, dynamic>>> _readAndParseCsv(String csvPath) async {
+    final file = File(csvPath);
+    if (!await file.exists()) {
+      throw Exception('File CSV non trovato');
+    }
+
+    String csvContent;
+    try {
+      csvContent = await file.readAsString(encoding: utf8);
+    } catch (_) {
+      csvContent = await file.readAsString(encoding: latin1);
+    }
+
+    if (csvContent.startsWith('\uFEFF')) {
+      csvContent = csvContent.substring(1);
+    }
+
+    final lines = csvContent
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n')
+        .split('\n')
+        .where((line) => line.trim().isNotEmpty)
+        .toList();
+
+    if (lines.isEmpty) {
+      return [];
+    }
+
+    final firstLine = lines[0];
+    final separator = firstLine.contains(';') ? ';' : ',';
+
+    final headers = _parseCsvLine(firstLine, separator)
+        .map((h) => h.trim().replaceAll('"', ''))
+        .toList();
+
+    debugPrint('📋 Colonne CSV: ${headers.length}');
+
+    final List<Map<String, dynamic>> records = [];
+
+    for (int i = 1; i < lines.length; i++) {
+      final line = lines[i].trim();
+      if (line.isEmpty) continue;
+
+      try {
+        final values = _parseCsvLine(line, separator)
+            .map((v) => v.trim().replaceAll('"', ''))
+            .toList();
+
+        if (values.length >= headers.length) {
+          final record = <String, dynamic>{};
+          for (int j = 0; j < headers.length; j++) {
+            record[headers[j]] = values[j];
+          }
+          records.add(record);
+        }
+      } catch (e) {
+        debugPrint('⚠️ Errore parsing riga $i: $e');
+      }
+    }
+
+    debugPrint('📄 Righe CSV lette: ${records.length}');
+    return records;
   }
 }

@@ -1,9 +1,28 @@
-﻿analyzer:
-  errors:
-    # Ignora warning file_picker
-    undefined_class: ignore
-    invalid_annotation_target: ignore
-    
-  exclude:
-    - "**/*.g.dart"
-    - "**/*.freezed.dart"
+﻿  yaml:C:/LiveScore/analysis_options.yaml
+  include: package:flutter_lints/flutter.yaml
+
+  analyzer:
+    errors:
+      # Mantiene le tue impostazioni attuali
+      undefined_class: ignore
+      invalid_annotation_target: ignore
+
+      # Opzionale: trasforma i warning di codice inutilizzato in segnalazioni visibili
+      unused_element: warning
+      unused_import: warning
+      unused_local_variable: warning
+      unused_field: warning
+
+    exclude:
+      - "**/*.g.dart"
+      - "**/*.freezed.dart"
+
+  linter:
+    rules:
+      - unused_element
+      - unused_import
+      - unused_local_variable
+      - unused_field
+      # Altre regole utili per la pulizia
+      - avoid_print
+      - prefer_const_constructors

@@ -1,3 +1,4 @@
+///////// lista_spartiti_catalogo.dart
 import 'package:flutter/material.dart';
 import 'package:livescore/main.dart';
 import 'package:livescore/utils/file_opener.dart';
@@ -6,7 +7,7 @@ class ListaSpartitiCatalogoScreen extends StatefulWidget {
   final int catalogoId;
   final String nomeCatalogo;
   final String dbName;
-  final String? filtroVolume; 
+  final String? filtroVolume;
   final String? idVolumeFiltro;
 
   const ListaSpartitiCatalogoScreen({
@@ -28,8 +29,8 @@ class _ListaSpartitiCatalogoScreenState extends State<ListaSpartitiCatalogoScree
   bool _hasMoreData = true;
   String? _error;
   List<Map<String, dynamic>> _spartiti = [];
-  
-  final int _limit = 100; 
+
+  final int _limit = 100;
   int _offset = 0;
   final ScrollController _scrollController = ScrollController();
 
@@ -71,13 +72,13 @@ class _ListaSpartitiCatalogoScreenState extends State<ListaSpartitiCatalogoScree
   Future<void> _loadMoreSpartiti() async {
     if (_isFetchingMore) return;
     setState(() => _isFetchingMore = true);
-    
+
     try {
       if (databaseService.dbCatalogoAttivo == null) return;
 
       String sql = "SELECT * FROM spartiti WHERE tipodocu != 'V'";
       List<dynamic> args = [];
-      
+
       if (widget.filtroVolume != null) {
         sql += " AND idvolume IN (SELECT b.idbra FROM spartiti AS b WHERE b.volume LIKE ?)";
         args.add(widget.filtroVolume);
@@ -131,7 +132,7 @@ class _ListaSpartitiCatalogoScreenState extends State<ListaSpartitiCatalogoScree
         final item = _spartiti[index];
         final String pag = item['NumPag']?.toString() ?? '-';
         final String orig = item['NumOrig']?.toString() ?? '';
-        
+
         return InkWell(
           onTap: () => _openPdf(item),
           child: Container(
@@ -139,7 +140,7 @@ class _ListaSpartitiCatalogoScreenState extends State<ListaSpartitiCatalogoScree
               border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 0.5)),
               color: index.isEven ? Colors.white : Colors.grey.shade50,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), 
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Row(
               children: [
                 SizedBox(
@@ -165,11 +166,13 @@ class _ListaSpartitiCatalogoScreenState extends State<ListaSpartitiCatalogoScree
                       children: [
                         TextSpan(text: "${item['titolo'] ?? '---'}  ", style: const TextStyle(fontWeight: FontWeight.bold)),
                         if (item['autore'] != null && item['autore'].toString().isNotEmpty)
-                          TextSpan(text: "??${item['autore']}  ", style: const TextStyle(color: Colors.blue, fontSize: 11)),
+                          TextSpan(text: "👤 ${item['autore']}  ", style: const TextStyle(color: Colors.blue, fontSize: 11)),
                         if (item['strumento'] != null && item['strumento'].toString().isNotEmpty)
-                          TextSpan(text: "??${item['strumento']}  ", style: const TextStyle(color: Colors.deepOrange, fontSize: 11)),
+                          TextSpan(text: "🎵 ${item['strumento']}  ", style: const TextStyle(color: Colors.deepOrange, fontSize: 11)),
                         if (item['ArchivioProvenienza'] != null)
-                          TextSpan(text: "??${item['ArchivioProvenienza']}", style: TextStyle(color: Colors.grey.shade500, fontSize: 10)),
+                          TextSpan(text: "Archivio: ${item['ArchivioProvenienza']}",
+                          //TextSpan(text: "📁 ${item['ArchivioProvenienza']}",
+                              style: TextStyle(color: Colors.grey.shade500, fontSize: 10)),
                       ],
                     ),
                   ),

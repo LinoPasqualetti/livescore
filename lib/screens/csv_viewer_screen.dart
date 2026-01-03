@@ -706,22 +706,18 @@ class _CsvViewerScreenState extends State<CsvViewerScreen>
           }
         }
 
-        final Color rowBackgroundColor = index.isEven
-            ? Colors.white
-            : const Color(0xFFF0F4F8);
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (showTitleHeader)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
                 color: Colors.indigo,
                 child: Text(
                   titolo.toUpperCase(),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                    fontSize: 12,
                     color: Colors.white,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -738,102 +734,114 @@ class _CsvViewerScreenState extends State<CsvViewerScreen>
                 _openFileFromRow(rowData);
               },
               child: Container(
-                color: rowBackgroundColor,
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-                child: Text.rich(
-                  TextSpan(
-                    style: const TextStyle(fontSize: 12.0),
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 0.5)),
+                  color: index.isEven ? Colors.white : Colors.grey.shade50,
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: RichText(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  text: TextSpan(
+                    style: const TextStyle(fontSize: 13, color: Colors.black87),
                     children: <TextSpan>[
                       TextSpan(
-                          text: strumento,
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: coloreStrumento
-                          )
+                        text: strumento,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: coloreStrumento,
+                        ),
                       ),
                       if (autore.isNotEmpty && autore != 'N/D') ...[
-                        const TextSpan(
-                            text: ' - ',
-                            style: TextStyle(color: coloreDettagliSecondari)
+                        TextSpan(
+                          text: ' - ',
+                          style: TextStyle(color: Colors.grey.shade600),
                         ),
                         TextSpan(
-                            text: autore,
-                            style: const TextStyle(
-                                fontStyle: FontStyle.italic,
-                                color: coloreDettagliSecondari
-                            )
+                          text: autore,
+                          style: const TextStyle(
+                            fontStyle: FontStyle.italic,
+                            fontSize: 11,
+                            color: Colors.blue,
+                          ),
                         ),
                       ],
                       if (numPag.isNotEmpty && numPag != 'N/D') ...[
-                        const TextSpan(
-                            text: ' a Pag: ',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w500,
-                                color: coloreDettagliSecondari
-                            )
+                        TextSpan(
+                          text: ' a Pag: ',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w500,
+                            color: Colors.grey.shade600,
+                            fontSize: 11,
+                          ),
                         ),
                         TextSpan(
-                            text: numPag,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.normal,
-                                color: coloreDettagliPrimari
-                            )
+                          text: numPag,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.teal,
+                            fontSize: 13,
+                          ),
                         ),
                       ],
                       if (volume.isNotEmpty && volume != 'N/D') ...[
-                        const TextSpan(
-                            text: ' del Volume: ',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w500,
-                                color: coloreDettagliSecondari
-                            )
+                        TextSpan(
+                          text: ' Vol: ',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w500,
+                            color: Colors.grey.shade600,
+                            fontSize: 11,
+                          ),
                         ),
                         TextSpan(
-                            text: volume,
-                            style: TextStyle(
-                                fontWeight: FontWeight.normal,
-                                color: coloreVolume
-                            )
+                          text: volume,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: coloreVolume,
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                       if (provenienza.isNotEmpty && provenienza != 'N/D') ...[
-                        const TextSpan(
-                            text: ' Prov: ',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w500,
-                                color: coloreDettagliSecondari
-                            )
+                        TextSpan(
+                          text: ' Prov: ',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w500,
+                            color: Colors.grey.shade600,
+                            fontSize: 10,
+                          ),
                         ),
                         TextSpan(
-                            text: provenienza,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                                color: Colors.black87
-                            )
+                          text: provenienza,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.normal,
+                            fontSize: 11,
+                            color: Colors.black87,
+                          ),
                         ),
                       ],
-                      const TextSpan(
-                          text: ' Mat: ',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w500,
-                              color: coloreDettagliSecondari
-                          )
+                      TextSpan(
+                        text: ' Mat: ',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: Colors.grey.shade600,
+                          fontSize: 10,
+                        ),
                       ),
                       TextSpan(
-                          text: tipoMulti.isNotEmpty ? tipoMulti : "N/D",
-                          style: const TextStyle(
-                              fontWeight: FontWeight.normal,
-                              color: coloreDettagliPrimari
-                          )
+                        text: tipoMulti.isNotEmpty ? tipoMulti : "N/D",
+                        style: const TextStyle(
+                          fontWeight: FontWeight.normal,
+                          color: Colors.teal,
+                          fontSize: 11,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
             ),
-            const Divider(height: 1, thickness: 1.0, color: Colors.black12),
           ],
         );
       },
