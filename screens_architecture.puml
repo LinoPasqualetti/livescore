@@ -1,0 +1,28 @@
+﻿@startuml
+title LiveScore - Screens Architecture
+skinparam class {
+    BackgroundColor<<Screen>> #FFEBCD
+    BackgroundColor<<State>> #F5F5DC
+    BackgroundColor<<Service>> #FFF0F5
+    BackgroundColor<<Model>> #F0FFF0
+    BorderColor #333333
+    ArrowColor #666666
+}
+
+package "Screens" {}
+
+package "State Classes" {}
+
+package "Services" {}
+
+package "Models" {}
+
+' Relazioni principali
+"CsvViewerScreen" --> "_CsvViewerScreenState"
+"MainScreen" --> "_MainScreenState"
+
+' Dipendenze
+"DatabaseService" --> "DatabaseHelper"
+"CsvViewerScreen" --> "DatabaseService"
+
+@enduml

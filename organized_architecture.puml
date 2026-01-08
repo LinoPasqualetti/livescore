@@ -1,0 +1,138 @@
+﻿@startuml
+!define RECTANGLE(x) rectangle x
+!define COMPONENT(x) component x
+
+title LiveScore - Complete Architecture Overview
+skinparam package {
+    BackgroundColor White
+    BorderColor DarkGray
+    FontSize 12
+}
+skinparam component {
+    BackgroundColor #F5F5F5
+    BorderColor #666666
+}
+skinparam arrow {
+    Color #666666
+    Thickness 1
+}
+skinparam note {
+    BackgroundColor #FFFFCC
+    BorderColor #FF9900
+}
+package "Core Application" {
+  [MainScreen] as MAIN
+  [DashboardScreen] as DASH
+  [CsvViewerScreen] as CSV
+}
+
+package "Data Management" <<Data>> {
+  [GestioneVariazioniScreen] as GEST_VAR
+  [GestioneDatiGlobaliScreen] as GEST_DATI
+  [VariazioneDatiGeneraliScreen] as VAR_DATI
+}
+
+package "Catalog Management" <<Catalog>> {
+  [ElencoVolumiCatalogoScreen] as VOLUMI
+  [ListaSpartitiCatalogoScreen] as SPARTITI
+  [PopolaCataloghiScreen] as POPOLA
+  [VariaCatalogoScreen] as VAR_CAT
+}
+
+package "Import/Export" <<IO>> {
+  [EsportaCatalogoCsvScreen] as EXPORT_CSV
+  [PdfImportScreen] as IMPORT_PDF
+  [ImportSettingsScreen] as IMP_SETT
+  [ProduciSommarioPdfScreen] as SOMMARIO
+}
+
+package "Tools & Utilities" <<Tools>> {
+  [GeneraIndiciFtsScreen] as INDICI_FTS
+  [ProduzioneIndiciFileScreen] as INDICI_FILE
+  [InserisciNuoviIndiciScreen] as INS_INDICI
+  [VariabiliAmbienteScreen] as VAR_AMB
+}
+
+package "Music Features" <<Music>> {
+  [JamListScreen] as JAM
+  [AddBranoScreen] as ADD_BRANO
+}
+rectangle "Services Layer" <<Services>> {
+  component "DatabaseService" as DB_SERVICE
+  component "PdfExtractorService" as PDF_SERVICE
+  component "PdfCatalogService" as PDF_CAT_SERVICE
+  
+  DB_SERVICE -[hidden]-> PDF_SERVICE
+  PDF_SERVICE -[hidden]-> PDF_CAT_SERVICE
+}
+
+database "SQLite Database" as DB
+database "File System" as FS
+' ========== MAIN DATA FLOW ==========
+User --> MAIN : starts app
+User --> CSV : views data
+User --> DASH : monitors
+
+MAIN --> DB_SERVICE : manages all
+CSV --> DB_SERVICE : queries data
+DASH --> DB_SERVICE : gets stats
+
+' ========== CATALOG OPERATIONS ==========
+VOLUMI --> DB_SERVICE : browses volumes
+SPARTITI --> DB_SERVICE : lists scores
+POPOLA --> DB_SERVICE : populates
+VAR_CAT --> DB_SERVICE : modifies
+
+' ========== IMPORT/EXPORT FLOW ==========
+EXPORT_CSV --> DB_SERVICE : exports
+IMPORT_PDF --> PDF_SERVICE : extracts
+IMPORT_PDF --> DB_SERVICE : stores
+SOMMARIO --> PDF_SERVICE : generates
+
+' ========== TOOLS & UTILITIES ==========
+INDICI_FTS --> DB_SERVICE : creates indices
+INDICI_FILE --> DB_SERVICE : processes
+VAR_AMB --> MAIN : configures
+
+' ========== MUSIC FEATURES ==========
+JAM --> DB_SERVICE : manages sessions
+ADD_BRANO --> DB_SERVICE : adds scores
+
+' ========== SERVICE DEPENDENCIES ==========
+DB_SERVICE --> DB : SQL operations
+PDF_SERVICE --> FS : file access
+PDF_CAT_SERVICE --> DB_SERVICE : uses
+
+' ========== LEGEND ==========
+legend right
+  <b>Package Colors:</b>
+  <color:#FFEBCD>■</color> Core Application
+  <color:#E6E6FA>■</color> Data Management  
+  <color:#F0FFF0>■</color> Catalog Management
+  <color:#FFF0F5>■</color> Import/Export
+  <color:#F5F5F5>■</color> Tools & Utilities
+  <color:#E8F4FD>■</color> Music Features
+  <color:#E0E0E0>■</color> Services Layer
+  --> : interaction/dependency
+endlegend
+
+note right of DB_SERVICE
+  <b>DatabaseService</b>
+  Central hub for all
+  database operations:
+  • CRUD operations
+  • Query execution
+  • Transaction management
+  • Data synchronization
+end note
+
+note bottom of CSV
+  <b>CsvViewerScreen</b>
+  Main CSV viewing interface:
+  • Loads CSV files
+  • Filters and searches
+  • Displays tabular data
+  • Links to PDF files
+end note
+
+@enduml

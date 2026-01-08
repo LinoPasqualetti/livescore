@@ -148,9 +148,30 @@ class _VariaCatalogoScreenState extends State<VariaCatalogoScreen> {
 
     try {
       final db = databaseService.dbGlobale!;
+
+      // ✅ 1. VALIDAZIONE NOME FILE
       String fileName = _controllers['nome_file_db']!.text.trim();
+      if (fileName.isEmpty) {
+        throw Exception('Il nome del file database è obbligatorio');
+      }
       if (!fileName.endsWith('.db')) fileName = '$fileName.db';
 
+      // ✅ 2. CONTROLLO NOME UNIVOCO
+      final existingCatalog = await db.query(
+          'elenco_cataloghi',
+          where: 'nome_catalogo = ? OR nome_file_db = ?',
+          whereArgs: [
+            _controllers['nome_catalogo']!.text,
+            fileName
+          ],
+          limit: 1
+      );
+
+      if (_isNewRecord && existingCatalog.isNotEmpty) {
+        throw Exception('Nome catalogo o file database già esistente');
+      }
+
+      // ✅ 3. PREPARAZIONE DATI
       Map<String, dynamic> dataToSave = {
         'nome_catalogo': _controllers['nome_catalogo']!.text,
         'nome_file_db': fileName,
@@ -159,28 +180,66 @@ class _VariaCatalogoScreenState extends State<VariaCatalogoScreen> {
       };
 
       if (_isNewRecord) {
+        // ✅ 4. CREAZIONE DATABASE PRIMA
+        debugPrint('Creazione database: $fileName');
+        await databaseService.createCatalogoDatabase(fileName);
+
+        // ✅ 5. INSERIMENTO NEL CATALOGO GLOBALE
         dataToSave['data_creazione'] = _controllers['data_creazione']!.text;
         dataToSave['conteggio_brani'] = 0;
+
         final newId = await db.insert('elenco_cataloghi', dataToSave);
-        await databaseService.createCatalogoDatabase(fileName);
-        
+        debugPrint('Catalogo creato con ID: $newId');
+
+        // ✅ 6. SE È IL PRIMO CATALOGO, LO ATTIVA
         if (widget.totalCataloghi == 0) {
-          await db.update('DatiSistremaApp', {'id_catalogo_attivo': newId}, where: 'id = 1');
+          await db.update(
+              'DatiSistremaApp',
+              {'id_catalogo_attivo': newId},
+              where: 'id = 1'
+          );
           await databaseService.reloadConfig();
           gActiveCatalogDbName = databaseService.activeCatalogDbName;
+          debugPrint('Primo catalogo attivato: $fileName');
         }
       } else {
-        await db.update('elenco_cataloghi', dataToSave, where: 'id = ?', whereArgs: [_controllers['id']!.text]);
+        // ✅ 7. AGGIORNAMENTO CATALOGO ESISTENTE
+        await db.update(
+            'elenco_cataloghi',
+            dataToSave,
+            where: 'id = ?',
+            whereArgs: [_controllers['id']!.text]
+        );
       }
 
+      // ✅ 8. SINCRO
       await databaseService.synchronizeCatalogs();
+      await databaseService.syncAllCatalogCounts();
 
       if(mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Dati salvati!'), backgroundColor: Colors.green));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Catalogo salvato con successo!'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+
+        // ✅ 9. AGGIORNA INTERFACCIA
         Navigator.of(context).pop(true);
       }
     } catch (e) {
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Errore: $e'), backgroundColor: Colors.red));
+      debugPrint('❌ Errore salvataggio catalogo: $e');
+
+      if(mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Errore: ${e.toString()}'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

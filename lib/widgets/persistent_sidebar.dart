@@ -1,13 +1,13 @@
-/////// lib/widgets/persistent_sidebar.dart - VERSIONE ADATTIVA
+// lib/widgets/persistent_sidebar.dart - VERSIONE AGGIORNATA
 import 'package:flutter/material.dart';
-// Importa tutti gli screen necessari
-import '../screens/elenco_volumi_catalogo_screen.dart';
-import '../screens/gestione_dati_globali_screen.dart';
-import '../screens/dichiarazione_file_volume_screen.dart';
-import '../screens/popola_cataloghi_screen.dart';
-import '../screens/gestione_indici_screen.dart';
-import '../screens/esporta_catalogo_csv_screen.dart';
+import 'package:livescore/screens/elenco_volumi_catalogo_screen.dart';
+import 'package:livescore/screens/gestione_dati_globali_screen.dart';
+import 'package:livescore/screens/dichiarazione_file_volume_screen.dart';
+import 'package:livescore/screens/popola_cataloghi_screen.dart';
+import 'package:livescore/screens/gestione_indici_screen.dart';
+import 'package:livescore/screens/esporta_catalogo_csv_screen.dart';
 
+// ENUM per la posizione della sidebar
 enum SidebarPosition {
   left,     // Verticale a sinistra
   top,      // Orizzontale sotto l'appbar
@@ -15,24 +15,24 @@ enum SidebarPosition {
 
 class PersistentSidebar extends StatefulWidget {
   final Widget child;
-  final String currentAppBarTitle;
-  final String currentDatabaseStatus;
-  final bool isLoading;
+  final SidebarPosition position;
+  final double sidebarSize;
   final VoidCallback onRefresh;
   final VoidCallback onClearLog;
-  final SidebarPosition position;
-  final double sidebarSize; // Larghezza per left, altezza per top
+  final VoidCallback? onOpenDbTools;
+  final VoidCallback? onOpenPdfTools;
+  final VoidCallback? onOverwriteOldDb; // NUOVO: callback per sovrascrivere VecchioDb.db
 
   const PersistentSidebar({
     Key? key,
     required this.child,
-    required this.currentAppBarTitle,
-    required this.currentDatabaseStatus,
-    required this.isLoading,
     required this.onRefresh,
     required this.onClearLog,
+    this.onOpenDbTools,
+    this.onOpenPdfTools,
+    this.onOverwriteOldDb, // NUOVO
     this.position = SidebarPosition.left,
-    this.sidebarSize = 200,
+    this.sidebarSize = 60,
   }) : super(key: key);
 
   @override
@@ -40,12 +40,12 @@ class PersistentSidebar extends StatefulWidget {
 }
 
 class _PersistentSidebarState extends State<PersistentSidebar> {
-  bool _showGestioneSistema = true;
-  bool _showImportExport = true;
-  bool _showStrumenti = true;
+  // Posizione del dropdown attivo
+  String? _activeDropdown;
+  Offset? _dropdownPosition;
 
   // Metodo per navigare agli screen
-  void _navigateToScreen(BuildContext context, Widget screen) {
+  void _navigateTo(BuildContext context, Widget screen) {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => screen),
@@ -75,7 +75,7 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
           child: SingleChildScrollView(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
-              child: _buildSidebarContent(),
+              child: _buildVerticalSidebarContent(),
             ),
           ),
         ),
@@ -86,85 +86,201 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
   }
 
   Widget _buildHorizontalSidebar() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Stack(
       children: [
-        // SIDEBAR ORIZZONTALE (sotto l'appbar)
-        Container(
+        // CONTENUTO PRINCIPALE (spostato in basso per fare spazio alla sidebar)
+        Positioned.fill(
+          top: widget.sidebarSize,
+          child: widget.child,
+        ),
+
+        // SIDEBAR ORIZZONTALE IN ALTO (sotto l'AppBar)
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
           height: widget.sidebarSize,
-          decoration: BoxDecoration(
-            color: Colors.grey[50],
-            border: Border(bottom: BorderSide(color: Colors.grey[300]!)),
-          ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Container(
-              width: MediaQuery.of(context).size.width,
-              padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 8.0),
-              child: _buildHorizontalSidebarContent(),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.97),
+              border: Border(
+                bottom: BorderSide(color: Colors.grey[300]!, width: 1),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                // SEZIONE 1: GOVERNO DEI CATALOGHI
+                _buildHorizontalMenuItem(
+                  title: 'Governo dei Cataloghi',
+                  icon: Icons.settings,
+                  sections: [
+                    _buildDropdownItem(Icons.settings_applications, 'Gestione Dati Globali', () {
+                      _navigateTo(context, const GestioneDatiGlobaliScreen());
+                    }),
+                  ],
+                ),
+
+                // SEZIONE 2: GESTIONE CATALOGO
+                _buildHorizontalMenuItem(
+                  title: 'Gestione Catalogo',
+                  icon: Icons.library_books,
+                  sections: [
+                    _buildDropdownItem(Icons.analytics, 'Analisi Volumi del Catalogo', () {
+                      _navigateTo(context, const ElencoVolumiCatalogoScreen());
+                    }),
+                  ],
+                ),
+
+                // SEZIONE 3: TRATTAMENTO SOMMARI E VOLUMI
+                _buildHorizontalMenuItem(
+                  title: 'Trattamento Sommari e Volumi',
+                  icon: Icons.swap_horiz,
+                  sections: [
+                    _buildDropdownItem(Icons.file_upload, 'Importa da CSV', () {
+                      _navigateTo(context, const DichiarazioneFileVolumeScreen());
+                    }),
+                    _buildDropdownItem(Icons.playlist_add_check, 'Popola Cataloghi', () {
+                      _navigateTo(context, const PopolaCataloghiScreen());
+                    }),
+                    _buildDropdownItem(Icons.tune, 'Gestione Indici', () {
+                      _navigateTo(context, const GestioneIndiciScreen());
+                    }),
+                    _buildDropdownItem(Icons.file_download, 'Esporta CSV', () {
+                      _navigateTo(context, const EsportaCatalogoCsvScreen());
+                    }),
+                  ],
+                ),
+
+                // SEZIONE 4: STRUMENTI
+                _buildHorizontalMenuItem(
+                  title: 'Strumenti',
+                  icon: Icons.build,
+                  sections: [
+                    _buildDropdownItem(Icons.picture_as_pdf, 'Sommario da PDF', () {
+                      widget.onOpenPdfTools?.call();
+                    }),
+                    _buildDropdownItem(Icons.storage, 'Strumenti DB', () {
+                      widget.onOpenDbTools?.call();
+                    }),
+                    // NUOVO: Voce per sovrascrivere VecchioDb.db
+                    _buildDropdownItem(Icons.swap_horiz, 'Sovrascrivi VecchioDb.db', () {
+                      widget.onOverwriteOldDb?.call();
+                    }),
+                  ],
+                ),
+
+                // BOTTONI AZIONE
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.refresh),
+                      onPressed: widget.onRefresh,
+                      tooltip: 'Aggiorna',
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.clear_all),
+                      onPressed: widget.onClearLog,
+                      tooltip: 'Pulisci Log',
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
-        // CONTENUTO PRINCIPALE
-        Expanded(child: widget.child),
+
+        // DROPDOWN VERTICALE (compare quando si clicca su una sezione)
+        if (_activeDropdown != null && _dropdownPosition != null)
+          Positioned(
+            left: _dropdownPosition!.dx,
+            top: _dropdownPosition!.dy + widget.sidebarSize,
+            child: MouseRegion(
+              onExit: (_) => _closeDropdown(),
+              child: Container(
+                width: 200,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 10,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                  border: Border.all(color: Colors.grey[300]!),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _getDropdownItems(_activeDropdown!),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
 
-  Widget _buildSidebarContent() {
+  Widget _buildVerticalSidebarContent() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // INTESTAZIONE SIDEBAR
+        // INTESTAZIONE
         _buildSidebarHeader(),
         const Divider(height: 16, thickness: 1),
 
         // SEZIONI ESPANDIBILI
         _buildSidebarSection(
-          title: 'Tratta volumi e dati globali',
-          isExpanded: _showGestioneSistema,
-          onToggle: () => setState(() => _showGestioneSistema = !_showGestioneSistema),
+          title: 'GOVERO CATALOGHI E COLLEZIONI',
           children: [
             _buildSidebarItem(
-              icon: Icons.library_books,
-              label: 'Gestione Volumi',
-              onTap: () => _navigateToScreen(context, const ElencoVolumiCatalogoScreen()),
+              icon: Icons.settings_applications,
+              label: 'Gestione Dati Globali',
+              onTap: () => _navigateTo(context, const GestioneDatiGlobaliScreen()),
             ),
             _buildSidebarItem(
-              icon: Icons.settings_applications,
-              label: 'Impostazioni',
-              onTap: () => _navigateToScreen(context, const GestioneDatiGlobaliScreen()),
+              icon: Icons.analytics,
+              label: 'Analisi Collezioni e Volumi del Catalogo',
+              onTap: () => _navigateTo(context, const ElencoVolumiCatalogoScreen()),
             ),
           ],
         ),
 
         const Divider(height: 8, thickness: 0.5),
 
+
         _buildSidebarSection(
-          title: 'IMPORT/EXPORT',
-          isExpanded: _showImportExport,
-          onToggle: () => setState(() => _showImportExport = !_showImportExport),
+          title: 'TRATTAMENTO SOMMARI E VOLUMI',
           children: [
+            _buildSidebarItem(
+              icon: Icons.file_download,
+              label: 'Produci Sommario da un Catalogo',
+              onTap: () => _navigateTo(context, const EsportaCatalogoCsvScreen()),
+            ),
             _buildSidebarItem(
               icon: Icons.file_upload,
               label: 'Importa da CSV',
-              onTap: () => _navigateToScreen(context, const DichiarazioneFileVolumeScreen()),
+              onTap: () => _navigateTo(context, const DichiarazioneFileVolumeScreen()),
             ),
             _buildSidebarItem(
               icon: Icons.playlist_add_check,
               label: 'Popola Cataloghi',
-              onTap: () => _navigateToScreen(context, const PopolaCataloghiScreen()),
+              onTap: () => _navigateTo(context, const PopolaCataloghiScreen()),
             ),
             _buildSidebarItem(
               icon: Icons.tune,
               label: 'Gestione Indici',
-              onTap: () => _navigateToScreen(context, const GestioneIndiciScreen()),
+              onTap: () => _navigateTo(context, const GestioneIndiciScreen()),
             ),
-            _buildSidebarItem(
-              icon: Icons.file_download,
-              label: 'Esporta CSV',
-              onTap: () => _navigateToScreen(context, const EsportaCatalogoCsvScreen()),
-            ),
+
           ],
         ),
 
@@ -172,25 +288,32 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
 
         _buildSidebarSection(
           title: 'STRUMENTI',
-          isExpanded: _showStrumenti,
-          onToggle: () => setState(() => _showStrumenti = !_showStrumenti),
           children: [
             _buildSidebarItem(
               icon: Icons.picture_as_pdf,
               label: 'Sommario da PDF',
-              onTap: () {
+              onTap: widget.onOpenPdfTools ?? () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Funzionalità PDF - In sviluppo')),
                 );
               },
-              color: Colors.red,
             ),
             _buildSidebarItem(
-              icon: Icons.build,
+              icon: Icons.storage,
               label: 'Strumenti DB',
-              onTap: () {
+              onTap: widget.onOpenDbTools ?? () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Strumenti DB - In sviluppo')),
+                );
+              },
+            ),
+            // NUOVO: Voce per sovrascrivere VecchioDb.db
+            _buildSidebarItem(
+              icon: Icons.swap_horiz,
+              label: 'Sovrascrivi VecchioDb.db',
+              onTap: widget.onOverwriteOldDb ?? () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Sovrascrittura DB - In sviluppo')),
                 );
               },
             ),
@@ -199,139 +322,6 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
 
         const SizedBox(height: 16),
         _buildActionButtons(),
-      ],
-    );
-  }
-
-  Widget _buildHorizontalSidebarContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // INTESTAZIONE ORIZZONTALE
-        _buildHorizontalHeader(),
-        const SizedBox(height: 8),
-
-        // SEZIONI IN ORIZZONTALE
-        Wrap(
-          spacing: 16,
-          runSpacing: 8,
-          children: [
-            // GESTIONE SISTEMA
-            _buildHorizontalSection(
-              title: 'Gestione Sistema',
-              children: [
-                _buildHorizontalItem(
-                  icon: Icons.library_books,
-                  label: 'Volumi',
-                  onTap: () => _navigateToScreen(context, const ElencoVolumiCatalogoScreen()),
-                ),
-                _buildHorizontalItem(
-                  icon: Icons.settings_applications,
-                  label: 'Impostazioni',
-                  onTap: () => _navigateToScreen(context, const GestioneDatiGlobaliScreen()),
-                ),
-              ],
-            ),
-
-            // IMPORT/EXPORT
-            _buildHorizontalSection(
-              title: 'Import/Export',
-              children: [
-                _buildHorizontalItem(
-                  icon: Icons.file_upload,
-                  label: 'Importa CSV',
-                  onTap: () => _navigateToScreen(context, const DichiarazioneFileVolumeScreen()),
-                ),
-                _buildHorizontalItem(
-                  icon: Icons.playlist_add_check,
-                  label: 'Popola',
-                  onTap: () => _navigateToScreen(context, const PopolaCataloghiScreen()),
-                ),
-                _buildHorizontalItem(
-                  icon: Icons.tune,
-                  label: 'Indici',
-                  onTap: () => _navigateToScreen(context, const GestioneIndiciScreen()),
-                ),
-                _buildHorizontalItem(
-                  icon: Icons.file_download,
-                  label: 'Esporta CSV',
-                  onTap: () => _navigateToScreen(context, const EsportaCatalogoCsvScreen()),
-                ),
-              ],
-            ),
-
-            // STRUMENTI
-            _buildHorizontalSection(
-              title: 'Strumenti',
-              children: [
-                _buildHorizontalItem(
-                  icon: Icons.picture_as_pdf,
-                  label: 'PDF',
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('PDF - In sviluppo')),
-                    );
-                  },
-                  color: Colors.red,
-                ),
-                _buildHorizontalItem(
-                  icon: Icons.build,
-                  label: 'DB Tools',
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('DB Tools - In sviluppo')),
-                    );
-                  },
-                ),
-              ],
-            ),
-
-            // PULSANTI AZIONE ORIZZONTALI
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.grey[300]!),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'AZIONI',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed: widget.onRefresh,
-                        icon: const Icon(Icons.refresh, size: 14),
-                        label: const Text('AGGIORNA', style: TextStyle(fontSize: 10)),
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        onPressed: widget.onClearLog,
-                        icon: const Icon(Icons.clear_all, size: 14),
-                        label: const Text('LOG', style: TextStyle(fontSize: 10)),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
@@ -347,7 +337,7 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
               Icon(Icons.album, color: Colors.teal[700], size: 20),
               const SizedBox(width: 8),
               const Text(
-                'CATALOGO',
+                'OPERAZIONI SISTEMA',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -356,139 +346,21 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          if (widget.isLoading)
-            Row(
-              children: [
-                SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.teal[700],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Caricamento...',
-                    style: const TextStyle(fontSize: 11),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            )
-          else
-            Text(
-              widget.currentDatabaseStatus,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
         ],
       ),
-    );
-  }
-
-  Widget _buildHorizontalHeader() {
-    return Row(
-      children: [
-        Icon(Icons.album, color: Colors.teal[700], size: 20),
-        const SizedBox(width: 8),
-        Text(
-          widget.currentDatabaseStatus,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        if (widget.isLoading)
-          Padding(
-            padding: const EdgeInsets.only(left: 8.0),
-            child: SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.teal[700],
-              ),
-            ),
-          ),
-        const Spacer(),
-        IconButton(
-          icon: const Icon(Icons.refresh, size: 18),
-          onPressed: widget.onRefresh,
-          tooltip: 'Aggiorna',
-        ),
-        IconButton(
-          icon: const Icon(Icons.clear_all, size: 18),
-          onPressed: widget.onClearLog,
-          tooltip: 'Pulisci Log',
-        ),
-      ],
     );
   }
 
   Widget _buildSidebarSection({
     required String title,
-    required bool isExpanded,
-    required VoidCallback onToggle,
     required List<Widget> children,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InkWell(
-          onTap: onToggle,
-          borderRadius: BorderRadius.circular(4),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 8.0),
-            child: Row(
-              children: [
-                Icon(
-                  isExpanded ? Icons.expand_less : Icons.expand_more,
-                  size: 16,
-                  color: Colors.grey[600],
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey[700],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (isExpanded) ...[
-          const SizedBox(height: 4),
-          ...children,
-          const SizedBox(height: 4),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildHorizontalSection({
-    required String title,
-    required List<Widget> children,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[300]!),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 8.0),
+          child: Text(
             title,
             style: TextStyle(
               fontSize: 11,
@@ -496,14 +368,9 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
               color: Colors.grey[700],
             ),
           ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: children,
-          ),
-        ],
-      ),
+        ),
+        ...children,
+      ],
     );
   }
 
@@ -511,7 +378,6 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
-    Color? color,
   }) {
     return InkWell(
       onTap: onTap,
@@ -523,7 +389,7 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
             Icon(
               icon,
               size: 16,
-              color: color ?? Colors.teal[700],
+              color: Colors.teal[700],
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -532,41 +398,6 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
                 style: const TextStyle(fontSize: 12),
                 overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHorizontalItem({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    Color? color,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.grey[100],
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: Colors.grey[300]!),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 14,
-              color: color ?? Colors.teal[700],
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -607,5 +438,179 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
         ],
       ),
     );
+  }
+
+  Widget _buildHorizontalMenuItem({
+    required String title,
+    required IconData icon,
+    required List<Widget> sections,
+  }) {
+    return GestureDetector(
+      onTapDown: (details) {
+        final RenderBox renderBox = context.findRenderObject() as RenderBox;
+        final position = renderBox.localToGlobal(details.localPosition);
+        setState(() {
+          _activeDropdown = title;
+          _dropdownPosition = Offset(position.dx - 100, position.dy);
+        });
+      },
+      child: MouseRegion(
+        onHover: (_) {
+          if (_activeDropdown == null) {
+            Future.delayed(const Duration(milliseconds: 300), () {
+              if (mounted) {
+                setState(() {
+                  _activeDropdown = title;
+                  _dropdownPosition = _calculatePosition(title);
+                });
+              }
+            });
+          }
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: _activeDropdown == title ? Colors.blue[50] : Colors.transparent,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20, color: Colors.blue[700]),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: TextStyle(
+                  fontWeight: FontWeight.w500,
+                  color: Colors.blue[700],
+                ),
+              ),
+              Icon(
+                _activeDropdown == title
+                    ? Icons.arrow_drop_up
+                    : Icons.arrow_drop_down,
+                color: Colors.blue[700],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDropdownItem(IconData icon, String label, VoidCallback onTap) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          onTap();
+          _closeDropdown();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: Colors.grey[100]!),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: Colors.grey[700]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _getDropdownItems(String section) {
+    switch (section) {
+      case 'Governo dei Cataloghi':
+        return [
+          _buildDropdownItem(Icons.settings_applications, 'Gestione Dati Globali', () {
+            _navigateTo(context, const GestioneDatiGlobaliScreen());
+          }),
+        ];
+      case 'Gestione Catalogo':
+        return [
+          _buildDropdownItem(Icons.analytics, 'Analisi Volumi del Catalogo', () {
+            _navigateTo(context, const ElencoVolumiCatalogoScreen());
+          }),
+        ];
+      case 'Trattamento Sommari e Volumi':
+        return [
+          _buildDropdownItem(Icons.file_upload, 'Importa da CSV', () {
+            _navigateTo(context, const DichiarazioneFileVolumeScreen());
+          }),
+          _buildDropdownItem(Icons.playlist_add_check, 'Popola Cataloghi', () {
+            _navigateTo(context, const PopolaCataloghiScreen());
+          }),
+          _buildDropdownItem(Icons.tune, 'Gestione Indici', () {
+            _navigateTo(context, const GestioneIndiciScreen());
+          }),
+          _buildDropdownItem(Icons.file_download, 'Esporta CSV', () {
+            _navigateTo(context, const EsportaCatalogoCsvScreen());
+          }),
+        ];
+      case 'Strumenti':
+        return [
+          _buildDropdownItem(Icons.picture_as_pdf, 'Sommario da PDF', () {
+            widget.onOpenPdfTools?.call();
+          }),
+          _buildDropdownItem(Icons.storage, 'Strumenti DB', () {
+            widget.onOpenDbTools?.call();
+          }),
+          // NUOVO: Voce per sovrascrivere VecchioDb.db
+          _buildDropdownItem(Icons.swap_horiz, 'Sovrascrivi VecchioDb.db', () {
+            widget.onOverwriteOldDb?.call();
+          }),
+        ];
+      default:
+        return [];
+    }
+  }
+
+  Offset _calculatePosition(String section) {
+    double positionX = 0;
+    final screenWidth = MediaQuery.of(context).size.width;
+
+    switch (section) {
+      case 'Governo dei Cataloghi':
+        positionX = screenWidth * 0.10;
+        break;
+      case 'Gestione Catalogo':
+        positionX = screenWidth * 0.30;
+        break;
+      case 'Trattamento Sommari e Volumi':
+        positionX = screenWidth * 0.50;
+        break;
+      case 'Strumenti':
+        positionX = screenWidth * 0.75;
+        break;
+      default:
+        positionX = 0;
+    }
+
+    return Offset(positionX, widget.sidebarSize);
+  }
+
+  void _closeDropdown() {
+    setState(() {
+      _activeDropdown = null;
+      _dropdownPosition = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    _closeDropdown();
+    super.dispose();
   }
 }

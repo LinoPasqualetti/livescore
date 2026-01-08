@@ -1,0 +1,1683 @@
+classDiagram
+class CsvViewerScreen
+CsvViewerScreen : +createState() State<CsvViewerScreen>
+StatefulWidget <|-- CsvViewerScreen
+
+class _CsvViewerScreenState
+_CsvViewerScreenState : -_csvData List~List~dynamic~~
+_CsvViewerScreenState : -_filteredCsvData List~List~dynamic~~
+_CsvViewerScreenState : -_searchController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_basePdfPath String
+_CsvViewerScreenState : -_columnIndexMap Map~String, int~
+_CsvViewerScreenState : -_csvHeaders List~String~
+_CsvViewerScreenState : -_csvHasHeaders bool
+_CsvViewerScreenState : +fixedIndexTitolo$ int
+_CsvViewerScreenState : +fixedIndexNumPag$ int
+_CsvViewerScreenState : +fixedIndexNumOrig$ int
+_CsvViewerScreenState : +fixedIndexVolume$ int
+_CsvViewerScreenState : +fixedIndexAutore$ int
+_CsvViewerScreenState : +fixedIndexStrumento$ int
+_CsvViewerScreenState : +fixedIndexProvenienza$ int
+_CsvViewerScreenState : +fixedIndexIdBra$ int
+_CsvViewerScreenState : +fixedIndexPrimoLink$ int
+_CsvViewerScreenState : +keyTitolo$ String
+_CsvViewerScreenState : +keyNumPag$ String
+_CsvViewerScreenState : +keyVolume$ String
+_CsvViewerScreenState : +keyPercRadice$ String
+_CsvViewerScreenState : +keyPercResto$ String
+_CsvViewerScreenState : +keyAutore$ String
+_CsvViewerScreenState : +keyStrumento$ String
+_CsvViewerScreenState : +keyIdBra$ String
+_CsvViewerScreenState : +keyPrimoLink$ String
+_CsvViewerScreenState : +keyNumOrig$ String
+_CsvViewerScreenState : +keyTipoDocu$ String
+_CsvViewerScreenState : +keyArchivioProvenienza$ String
+_CsvViewerScreenState : +keyTipoMulti$ String
+_CsvViewerScreenState : +keyIdVolume$ String
+_CsvViewerScreenState : +$numPag String?
+_CsvViewerScreenState : -_getCellValue() String
+_CsvViewerScreenState : -_createColumnIndexMap() Map<String, int>
+_CsvViewerScreenState : -_openPdfInExternalBrowser() dynamic
+_CsvViewerScreenState : -_getValueFromRow() String
+_CsvViewerScreenState : +initState() void
+_CsvViewerScreenState : +dispose() void
+_CsvViewerScreenState : -_pickAndLoadCsv() dynamic
+_CsvViewerScreenState : -_filterData() void
+_CsvViewerScreenState : -_handleOpenPdfAction() void
+_CsvViewerScreenState : -_askForBasePath() dynamic
+_CsvViewerScreenState : +build() Widget
+State <|-- _CsvViewerScreenState
+
+class DatabaseHelper
+DatabaseHelper : -_dbName$ String
+DatabaseHelper : -_dbVersion$ int
+DatabaseHelper : +tableAppSystemData$ String
+DatabaseHelper : +colId$ String
+DatabaseHelper : +colKey$ String
+DatabaseHelper : +colValue$ String
+DatabaseHelper : +instance$ DatabaseHelper
+DatabaseHelper o-- DatabaseHelper
+DatabaseHelper : -_database$ Database?
+DatabaseHelper o-- Database
+DatabaseHelper : +database dynamic
+DatabaseHelper : -_initDatabase() dynamic
+DatabaseHelper : -_onCreate() dynamic
+DatabaseHelper : -_seedAppSystemData() dynamic
+DatabaseHelper : +upsertSystemData() dynamic
+DatabaseHelper : +getSystemData() dynamic
+DatabaseHelper : +getAllSystemData() dynamic
+
+class DatabaseService
+DatabaseService : -_instance$ DatabaseService
+DatabaseService o-- DatabaseService
+DatabaseService : -_database$ Database?
+DatabaseService o-- Database
+DatabaseService : +database dynamic
+DatabaseService : -_initDatabase() dynamic
+DatabaseService : -_onCreate() dynamic
+DatabaseService : +importBraniFromCsv() dynamic
+
+class FilePathResult
+FilePathResult : +exists bool
+FilePathResult : +fullPath String?
+FilePathResult : +message String
+FilePathResult : +isSuccess bool
+
+class ValidaPercorso
+ValidaPercorso : +checkGenericFilePath()$ dynamic
+
+class FilePathResult
+FilePathResult : +exists bool
+FilePathResult : +fullPath String?
+FilePathResult : +message String
+FilePathResult : +isSuccess bool
+
+class ValidaPercorso
+ValidaPercorso : +checkGenericFilePath()$ dynamic
+
+class MyApp
+MyApp : +build() Widget
+StatelessWidget <|-- MyApp
+
+class MainScreen
+MainScreen : +createState() State<MainScreen>
+StatefulWidget <|-- MainScreen
+
+class _MainScreenState
+_MainScreenState : -_isInitializing bool
+_MainScreenState : -_initError String?
+_MainScreenState : +initState() void
+_MainScreenState : +build() Widget
+State <|-- _MainScreenState
+
+class MyApp
+MyApp : +build() Widget
+StatelessWidget <|-- MyApp
+
+class ErrorApp
+ErrorApp : +error String
+ErrorApp : +stackTrace String
+ErrorApp : +build() Widget
+StatelessWidget <|-- ErrorApp
+
+class MyApp
+MyApp : +build() Widget
+StatelessWidget <|-- MyApp
+
+class Brano
+Brano : +idBra int?
+Brano : +tipoMulti String?
+Brano : +tipoDocu String?
+Brano : +titolo String
+Brano : +autore String?
+Brano : +strum String?
+Brano : +archivioProvenienza String?
+Brano : +volume String?
+Brano : +numPag int?
+Brano : +numOrig int?
+Brano : +primoLink String?
+Brano : +toMap() Map<String, dynamic>
+Brano : +toString() String
+
+class PdfPage
+PdfPage : +pageNumber int
+PdfPage : +rawText String
+PdfPage : +tables List~PdfTable~
+PdfPage : +paragraphs List~String~
+PdfPage : +pageSize dynamic
+
+class PdfTable
+PdfTable : +pageNumber int
+PdfTable : +bounds dynamic
+PdfTable : +rows List~List~String~~
+PdfTable : +headers List~String~
+PdfTable : +type TableType
+PdfTable o-- TableType
+PdfTable : +columnCount int
+PdfTable : +rowCount int
+
+class ExtractionResult
+ExtractionResult : +pdfPath String
+ExtractionResult : +extractionDate DateTime
+ExtractionResult : +pages List~PdfPage~
+ExtractionResult : +allTables List~PdfTable~
+ExtractionResult : +allText List~String~
+ExtractionResult : +stats ExtractionStats
+ExtractionResult o-- ExtractionStats
+ExtractionResult : +csvOutputPath String?
+
+class ExtractionStats
+ExtractionStats : +totalPages int
+ExtractionStats : +tablesFound int
+ExtractionStats : +rowsExtracted int
+ExtractionStats : +columnsFound int
+ExtractionStats : +extractionTime Duration
+ExtractionStats : +warnings List~String~
+ExtractionStats : +errors List~String~
+
+class TableType
+<<enumeration>> TableType
+TableType : +index int
+TableType : +values$ List~TableType~
+TableType : +UNKNOWN$ TableType
+TableType o-- TableType
+TableType : +CATALOG$ TableType
+TableType o-- TableType
+TableType : +INVENTORY$ TableType
+TableType o-- TableType
+TableType : +PRICE_LIST$ TableType
+TableType o-- TableType
+TableType : +CONTACT_LIST$ TableType
+TableType o-- TableType
+TableType : +SCHEDULE$ TableType
+TableType o-- TableType
+Enum <|.. TableType
+
+class PdfExtractorService
+PdfExtractorService : -_instance$ PdfExtractorService
+PdfExtractorService o-- PdfExtractorService
+PdfExtractorService : -_pdfParser dynamic
+PdfExtractorService : -_tableDetector TableDetector
+PdfExtractorService o-- TableDetector
+PdfExtractorService : -_textProcessor TextProcessor
+PdfExtractorService o-- TextProcessor
+PdfExtractorService : -_csvGenerator dynamic
+PdfExtractorService : +extractFromPdf() dynamic
+PdfExtractorService : +extractTextOnly() dynamic
+PdfExtractorService : +extractTablesWithPattern() dynamic
+PdfExtractorService : +convertPdfToCsv() dynamic
+PdfExtractorService : +extractImagesFromPdf() dynamic
+PdfExtractorService : +analyzePdfStructure() dynamic
+PdfExtractorService : +extractPdfMetadata() dynamic
+PdfExtractorService : -_extractTextFromPage() String
+PdfExtractorService : -_hasTablePattern() bool
+
+class ExtractionConfig
+ExtractionConfig : +extractText bool
+ExtractionConfig : +detectTables bool
+ExtractionConfig : +generateCsv bool
+ExtractionConfig : +tableDetection TableDetectionConfig
+ExtractionConfig o-- TableDetectionConfig
+ExtractionConfig : +csvConfig CsvConfig
+ExtractionConfig o-- CsvConfig
+ExtractionConfig : +extractImages bool
+ExtractionConfig : +preserveFormatting bool
+ExtractionConfig : +toString() String
+
+class TableDetectionConfig
+TableDetectionConfig : +minConfidence double
+TableDetectionConfig : +minRows int
+TableDetectionConfig : +minColumns int
+TableDetectionConfig : +detectHeaders bool
+TableDetectionConfig : +knownHeaders List~String~
+TableDetectionConfig : +mergeAdjacentTables bool
+
+class CsvConfig
+CsvConfig : +separator String
+CsvConfig : +includeHeaders bool
+CsvConfig : +escapeSpecialChars bool
+CsvConfig : +encoding String
+CsvConfig : +addBom bool
+CsvConfig : +dateFormat String
+
+class PdfStructure
+PdfStructure : +pdfPath String
+PdfStructure : +totalPages int
+PdfStructure : +pages List~PageStructure~
+PdfStructure : +analysisTime Duration
+PdfStructure : +error String?
+
+class PageStructure
+PageStructure : +pageNumber int
+PageStructure : +wordCount int
+PageStructure : +lineCount int
+PageStructure : +paragraphCount int
+PageStructure : +hasTablePattern bool
+PageStructure : +dimensions String
+
+class PdfMetadata
+PdfMetadata : +fileName String
+PdfMetadata : +fileSize int?
+PdfMetadata : +pageCount int?
+PdfMetadata : +creationDate DateTime?
+PdfMetadata : +modificationDate DateTime?
+PdfMetadata : +author String?
+PdfMetadata : +title String?
+PdfMetadata : +subject String?
+PdfMetadata : +keywords String?
+PdfMetadata : +producer String?
+PdfMetadata : +creator String?
+
+class TableRegion
+TableRegion : +pageNumber int
+TableRegion : +boundingBox Rectangle~double~
+TableRegion o-- Rectangle~double~
+TableRegion : +cells List~TableCell~
+TableRegion : +confidence double
+TableRegion : +toJson() Map<String, dynamic>
+
+class TableCell
+TableCell : +boundingBox Rectangle~double~
+TableCell o-- Rectangle~double~
+TableCell : +text String
+TableCell : +row int
+TableCell : +column int
+TableCell : +rowSpan int
+TableCell : +colSpan int
+
+class TableDetectionConfig
+TableDetectionConfig : +minCellWidth double
+TableDetectionConfig : +minCellHeight double
+TableDetectionConfig : +maxGapX double
+TableDetectionConfig : +maxGapY double
+TableDetectionConfig : +minRows double
+TableDetectionConfig : +minCols double
+TableDetectionConfig : +minTableWidth double
+TableDetectionConfig : +minTableHeight double
+TableDetectionConfig : +textDensityThreshold double
+
+class TableDetector
+TableDetector : +config TableDetectionConfig
+TableDetector o-- TableDetectionConfig
+TableDetector : +detectTables() List<TableRegion>
+TableDetector : -_detectTablesInPage() List<TableRegion>
+TableDetector : -_groupTextIntoPotentialCells() List<TableCell>
+TableDetector : -_mergeHorizontalCells() List<TableCell>
+TableDetector : -_mergeVerticalCells() List<TableCell>
+TableDetector : -_groupCellsIntoRows() List<List<TableCell>>
+TableDetector : -_groupCellsIntoColumns() List<List<TableCell>>
+TableDetector : -_identifyTableStructures() List<TableStructure>
+TableDetector : -_getCellsInRegion() List<TableCell>
+TableDetector : -_isValidTableStructure() bool
+TableDetector : -_createTableRegion() TableRegion?
+TableDetector : -_calculateConfidence() double
+TableDetector : -_calculateVerticalOverlap() double
+TableDetector : -_calculateHorizontalOverlap() double
+
+class TableStructure
+TableStructure : +rows List~List~TableCell~~
+TableStructure : +columns List~List~TableCell~~
+TableStructure : +startRow int
+TableStructure : +endRow int
+TableStructure : +startCol int
+TableStructure : +endCol int
+
+class TextProcessor
+TextProcessor : +processPageText() dynamic
+TextProcessor : -_cleanTextLine() String
+TextProcessor : -_isEndOfParagraph() bool
+
+class OpenerPlatformInterface
+<<abstract>> OpenerPlatformInterface
+OpenerPlatformInterface : +instance$ OpenerPlatformInterface
+OpenerPlatformInterface o-- OpenerPlatformInterface
+OpenerPlatformInterface : +openPdf()* dynamic
+
+class OtherOpener
+OtherOpener : +openPdf() dynamic
+OpenerPlatformInterface <|.. OtherOpener
+
+class WebOpener
+WebOpener : +openPdf() dynamic
+OpenerPlatformInterface <|.. WebOpener
+
+class WindowsOpener
+WindowsOpener : +openPdf() dynamic
+WindowsOpener : -_showErrorDialog() dynamic
+OpenerPlatformInterface <|.. WindowsOpener
+
+class AddBranoScreen
+AddBranoScreen : +createState() State<AddBranoScreen>
+StatefulWidget <|-- AddBranoScreen
+
+class _AddBranoScreenState
+_AddBranoScreenState : -_formKey GlobalKey~FormState~
+_AddBranoScreenState o-- GlobalKey~FormState~
+_AddBranoScreenState : -_databaseService DatabaseService
+_AddBranoScreenState o-- DatabaseService
+_AddBranoScreenState : -_titoloController TextEditingController
+_AddBranoScreenState o-- TextEditingController
+_AddBranoScreenState : -_tipoMultiController TextEditingController
+_AddBranoScreenState o-- TextEditingController
+_AddBranoScreenState : -_tipoDocuController TextEditingController
+_AddBranoScreenState o-- TextEditingController
+_AddBranoScreenState : -_autoreController TextEditingController
+_AddBranoScreenState o-- TextEditingController
+_AddBranoScreenState : -_strumController TextEditingController
+_AddBranoScreenState o-- TextEditingController
+_AddBranoScreenState : -_archivioProvenienzaController TextEditingController
+_AddBranoScreenState o-- TextEditingController
+_AddBranoScreenState : -_volumeController TextEditingController
+_AddBranoScreenState o-- TextEditingController
+_AddBranoScreenState : -_numPagController TextEditingController
+_AddBranoScreenState o-- TextEditingController
+_AddBranoScreenState : -_numOrigController TextEditingController
+_AddBranoScreenState o-- TextEditingController
+_AddBranoScreenState : -_primoLinkController TextEditingController
+_AddBranoScreenState o-- TextEditingController
+_AddBranoScreenState : -_saveBrano() dynamic
+_AddBranoScreenState : +dispose() void
+_AddBranoScreenState : +build() Widget
+State <|-- _AddBranoScreenState
+
+class CsvViewerScreen
+CsvViewerScreen : +createState() State<CsvViewerScreen>
+StatefulWidget <|-- CsvViewerScreen
+
+class _CsvViewerScreenState
+_CsvViewerScreenState : -_csvData List~List~dynamic~~
+_CsvViewerScreenState : -_filteredCsvData List~List~dynamic~~
+_CsvViewerScreenState : -_searchController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_basePdfPath String
+_CsvViewerScreenState : -_columnIndexMap Map~String, int~
+_CsvViewerScreenState : -_csvHeaders List~String~
+_CsvViewerScreenState : -_csvHasHeaders bool
+_CsvViewerScreenState : +fixedIndexTitolo$ int
+_CsvViewerScreenState : +fixedIndexNumPag$ int
+_CsvViewerScreenState : +fixedIndexNumOrig$ int
+_CsvViewerScreenState : +fixedIndexVolume$ int
+_CsvViewerScreenState : +fixedIndexAutore$ int
+_CsvViewerScreenState : +fixedIndexStrumento$ int
+_CsvViewerScreenState : +fixedIndexProvenienza$ int
+_CsvViewerScreenState : +fixedIndexIdBra$ int
+_CsvViewerScreenState : +fixedIndexPrimoLink$ int
+_CsvViewerScreenState : +keyTitolo$ String
+_CsvViewerScreenState : +keyNumPag$ String
+_CsvViewerScreenState : +keyVolume$ String
+_CsvViewerScreenState : +keyAutore$ String
+_CsvViewerScreenState : +keyStrumento$ String
+_CsvViewerScreenState : +keyIdBra$ String
+_CsvViewerScreenState : +keyPrimoLink$ String
+_CsvViewerScreenState : +keyNumOrig$ String
+_CsvViewerScreenState : +keyTipoDocu$ String
+_CsvViewerScreenState : +keyArchivioProvenienza$ String
+_CsvViewerScreenState : +keyTipoMulti$ String
+_CsvViewerScreenState : +keyIdVolume$ String
+_CsvViewerScreenState : +$numPag String?
+_CsvViewerScreenState : -_getCellValue() String
+_CsvViewerScreenState : -_createColumnIndexMap() Map<String, int>
+_CsvViewerScreenState : -_openPdfInExternalBrowser() dynamic
+_CsvViewerScreenState : -_getValueFromRow() String
+_CsvViewerScreenState : +initState() void
+_CsvViewerScreenState : +dispose() void
+_CsvViewerScreenState : -_pickAndLoadCsv() dynamic
+_CsvViewerScreenState : -_filterData() void
+_CsvViewerScreenState : -_handleOpenPdfAction() void
+_CsvViewerScreenState : -_askForBasePath() dynamic
+_CsvViewerScreenState : +() dynamic
+State <|-- _CsvViewerScreenState
+
+class CsvViewerScreen
+CsvViewerScreen : +createState() State<CsvViewerScreen>
+StatefulWidget <|-- CsvViewerScreen
+
+class _CsvViewerScreenState
+_CsvViewerScreenState : -_cercaTitoloController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_cercaAutoreController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_cercaProvenienzaController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_cercaVolumeController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_cercaTipoMultiController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_cercaStrumentoController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_csvData List~List~dynamic~~
+_CsvViewerScreenState : -_filteredCsvData List~List~dynamic~~
+_CsvViewerScreenState : -_queryTitolo String
+_CsvViewerScreenState : -_queryAutore String
+_CsvViewerScreenState : -_queryProvenienza String
+_CsvViewerScreenState : -_queryVolume String
+_CsvViewerScreenState : -_queryTipoMulti String
+_CsvViewerScreenState : -_queryStrumento String
+_CsvViewerScreenState : +Laricerca String
+_CsvViewerScreenState : -_columnIndexMap Map~String, int~
+_CsvViewerScreenState : -_csvHeaders List~String~
+_CsvViewerScreenState : -_percorsoPdfForAppBar String
+_CsvViewerScreenState : +wantKeepAlive bool
+_CsvViewerScreenState : +initState() void
+_CsvViewerScreenState : -_loadGlobalConfig() dynamic
+_CsvViewerScreenState : +dispose() void
+_CsvViewerScreenState : -_showAdvancedFiltersDialog() dynamic
+_CsvViewerScreenState : -_openFileFromRow() void
+_CsvViewerScreenState : -_getCellValue() String
+_CsvViewerScreenState : -_createColumnIndexMap() Map<String, int>
+_CsvViewerScreenState : -_pickAndLoadCsv() dynamic
+_CsvViewerScreenState : -_filterData() void
+_CsvViewerScreenState : +build() Widget
+_CsvViewerScreenState : -_buildEmptyState() Widget
+_CsvViewerScreenState : -_buildCsvList() Widget
+State <|-- _CsvViewerScreenState
+AutomaticKeepAliveClientMixin <|-- _CsvViewerScreenState
+
+class CsvViewerScreen
+CsvViewerScreen : +createState() State<CsvViewerScreen>
+StatefulWidget <|-- CsvViewerScreen
+
+class _CsvViewerScreenState
+_CsvViewerScreenState : -_cercaTitoloController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_cercaAutoreController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_cercaProvenienzaController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_cercaVolumeController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_cercaTipoMultiController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_cercaStrumentoController TextEditingController
+_CsvViewerScreenState o-- TextEditingController
+_CsvViewerScreenState : -_csvData List~List~dynamic~~
+_CsvViewerScreenState : -_filteredCsvData List~List~dynamic~~
+_CsvViewerScreenState : -_queryTitolo String
+_CsvViewerScreenState : -_queryAutore String
+_CsvViewerScreenState : -_queryProvenienza String
+_CsvViewerScreenState : -_queryVolume String
+_CsvViewerScreenState : -_queryTipoMulti String
+_CsvViewerScreenState : -_queryStrumento String
+_CsvViewerScreenState : +Laricerca String
+_CsvViewerScreenState : -_currentFilePath String
+_CsvViewerScreenState : -_columnIndexMap Map~String, int~
+_CsvViewerScreenState : -_csvHeaders List~String~
+_CsvViewerScreenState : -_percorsoPdfForAppBar String
+_CsvViewerScreenState : -_tempCsvFiles List~String~
+_CsvViewerScreenState : -_selectedTempFile String?
+_CsvViewerScreenState : -_isLoading bool
+_CsvViewerScreenState : +wantKeepAlive bool
+_CsvViewerScreenState : +initState() void
+_CsvViewerScreenState : -_loadGlobalConfig() dynamic
+_CsvViewerScreenState : -_loadTempCsvFiles() dynamic
+_CsvViewerScreenState : -_loadCsvFile() dynamic
+_CsvViewerScreenState : -_loadMostRecentCsv() dynamic
+_CsvViewerScreenState : -_parseCsvLine() List<String>
+_CsvViewerScreenState : -_createColumnIndexMap() Map<String, int>
+_CsvViewerScreenState : -_getCellValue() String
+_CsvViewerScreenState : -_resetCsvData() void
+_CsvViewerScreenState : -_pickAndLoadCsv() dynamic
+_CsvViewerScreenState : -_processCsvContent() dynamic
+_CsvViewerScreenState : -_showTempFilesDialog() dynamic
+_CsvViewerScreenState : -_showSnackBar() void
+_CsvViewerScreenState : -_formatBytes() String
+_CsvViewerScreenState : +dispose() void
+_CsvViewerScreenState : -_showAdvancedFiltersDialog() dynamic
+_CsvViewerScreenState : -_openFileFromRow() void
+_CsvViewerScreenState : -_buildCsvList() Widget
+_CsvViewerScreenState : -_filterData() void
+_CsvViewerScreenState : -_clearAllData() void
+_CsvViewerScreenState : +build() Widget
+_CsvViewerScreenState : -_buildEmptyState() Widget
+State <|-- _CsvViewerScreenState
+AutomaticKeepAliveClientMixin <|-- _CsvViewerScreenState
+
+class DashboardScreen
+DashboardScreen : +createState() _DashboardScreenState
+StatefulWidget <|-- DashboardScreen
+
+class _DashboardScreenState
+_DashboardScreenState : -_pageController PageController
+_DashboardScreenState o-- PageController
+_DashboardScreenState : -_currentIndex int
+_DashboardScreenState : -_pages List~Widget~
+_DashboardScreenState : +initState() void
+_DashboardScreenState : +dispose() void
+_DashboardScreenState : -_onTabTapped() void
+_DashboardScreenState : +build() Widget
+State <|-- _DashboardScreenState
+
+class DeviceSelectionScreen
+DeviceSelectionScreen : +build() Widget
+StatelessWidget <|-- DeviceSelectionScreen
+
+class DichiarazioneFileVolumeScreen
+DichiarazioneFileVolumeScreen : +createState() _DichiarazioneFileVolumeScreenState
+StatefulWidget <|-- DichiarazioneFileVolumeScreen
+
+class _DichiarazioneFileVolumeScreenState
+_DichiarazioneFileVolumeScreenState : -_selectedFilePath String?
+_DichiarazioneFileVolumeScreenState : -_selectedFileType String?
+_DichiarazioneFileVolumeScreenState : -_csvPreviewData List~Map~String, dynamic~~
+_DichiarazioneFileVolumeScreenState : -_csvHeaders List~String~
+_DichiarazioneFileVolumeScreenState : -_csvTotalRows int
+_DichiarazioneFileVolumeScreenState : -_isPreviewLoaded bool
+_DichiarazioneFileVolumeScreenState : -_columnMapping Map~String, String~
+_DichiarazioneFileVolumeScreenState : -_availableDbColumns List~String~
+_DichiarazioneFileVolumeScreenState : -_deduplicateVolumes bool
+_DichiarazioneFileVolumeScreenState : -_createMissingVolumes bool
+_DichiarazioneFileVolumeScreenState : -_preserveExisting bool
+_DichiarazioneFileVolumeScreenState : -_importMode String
+_DichiarazioneFileVolumeScreenState : -_duplicateResolution String
+_DichiarazioneFileVolumeScreenState : -_importStats Map~String, dynamic~
+_DichiarazioneFileVolumeScreenState : -_cataloghiDisponibili List~Map~String, dynamic~~
+_DichiarazioneFileVolumeScreenState : -_selectedCatalogDbName String?
+_DichiarazioneFileVolumeScreenState : -_tempCsvFiles List~Map~String, dynamic~~
+_DichiarazioneFileVolumeScreenState : -_selectedTempFile String?
+_DichiarazioneFileVolumeScreenState : -_isLoading bool
+_DichiarazioneFileVolumeScreenState : -_isImporting bool
+_DichiarazioneFileVolumeScreenState : -_currentImportProgress int
+_DichiarazioneFileVolumeScreenState : -_totalToImport int
+_DichiarazioneFileVolumeScreenState : +initState() void
+_DichiarazioneFileVolumeScreenState : -_resetColumnMapping() void
+_DichiarazioneFileVolumeScreenState : -_loadCataloghi() dynamic
+_DichiarazioneFileVolumeScreenState : -_loadTempCsvFiles() dynamic
+_DichiarazioneFileVolumeScreenState : -_loadCsvPreview() dynamic
+_DichiarazioneFileVolumeScreenState : -_autoMapColumns() void
+_DichiarazioneFileVolumeScreenState : -_pickFile() dynamic
+_DichiarazioneFileVolumeScreenState : -_pickFileFromCache() dynamic
+_DichiarazioneFileVolumeScreenState : -_importFileAdvanced() dynamic
+_DichiarazioneFileVolumeScreenState : -_importFileSimple() dynamic
+_DichiarazioneFileVolumeScreenState : -_showSuccessDialog() void
+_DichiarazioneFileVolumeScreenState : -_showAdvancedSuccessDialog() void
+_DichiarazioneFileVolumeScreenState : -_getDuplicateResolutionDescription() String
+_DichiarazioneFileVolumeScreenState : -_showSnackBar() void
+_DichiarazioneFileVolumeScreenState : -_buildCsvPreview() Widget
+_DichiarazioneFileVolumeScreenState : -_buildColumnMapping() Widget
+_DichiarazioneFileVolumeScreenState : -_buildImportOptions() Widget
+_DichiarazioneFileVolumeScreenState : -_buildFileInfo() Widget
+_DichiarazioneFileVolumeScreenState : -_buildCacheInfo() Widget
+_DichiarazioneFileVolumeScreenState : -_buildImportProgress() Widget
+_DichiarazioneFileVolumeScreenState : +build() Widget
+State <|-- _DichiarazioneFileVolumeScreenState
+
+class ElencoVolumiCatalogoScreen
+ElencoVolumiCatalogoScreen : +createState() State<ElencoVolumiCatalogoScreen>
+StatefulWidget <|-- ElencoVolumiCatalogoScreen
+
+class _ElencoVolumiCatalogoScreenState
+_ElencoVolumiCatalogoScreenState : -_gruppiVolumi Map~String, List~Map~String, dynamic~~~
+_ElencoVolumiCatalogoScreenState : -_nomiArchivi List~String~
+_ElencoVolumiCatalogoScreenState : -_isLoading bool
+_ElencoVolumiCatalogoScreenState : -_error String?
+_ElencoVolumiCatalogoScreenState : -_searchController TextEditingController
+_ElencoVolumiCatalogoScreenState o-- TextEditingController
+_ElencoVolumiCatalogoScreenState : +initState() void
+_ElencoVolumiCatalogoScreenState : +dispose() void
+_ElencoVolumiCatalogoScreenState : -_loadVolumi() dynamic
+_ElencoVolumiCatalogoScreenState : -_deleteVolumeIfEmpty() dynamic
+_ElencoVolumiCatalogoScreenState : +build() Widget
+_ElencoVolumiCatalogoScreenState : -_buildBody() Widget
+_ElencoVolumiCatalogoScreenState : -_buildVolumeRow() Widget
+State <|-- _ElencoVolumiCatalogoScreenState
+
+class EsportaCatalogoCsvScreen
+EsportaCatalogoCsvScreen : +createState() State<EsportaCatalogoCsvScreen>
+StatefulWidget <|-- EsportaCatalogoCsvScreen
+
+class _EsportaCatalogoCsvScreenState
+_EsportaCatalogoCsvScreenState : +databaseService DatabaseService
+_EsportaCatalogoCsvScreenState o-- DatabaseService
+_EsportaCatalogoCsvScreenState : -_exportType String
+_EsportaCatalogoCsvScreenState : -_status String
+_EsportaCatalogoCsvScreenState : -_progress double
+_EsportaCatalogoCsvScreenState : -_isProcessing bool
+_EsportaCatalogoCsvScreenState : -_generatedFilePath String?
+_EsportaCatalogoCsvScreenState : -_exportedRecords int
+_EsportaCatalogoCsvScreenState : -_fileNameController TextEditingController
+_EsportaCatalogoCsvScreenState o-- TextEditingController
+_EsportaCatalogoCsvScreenState : -_volumeTextController TextEditingController
+_EsportaCatalogoCsvScreenState o-- TextEditingController
+_EsportaCatalogoCsvScreenState : -_archivioTextController TextEditingController
+_EsportaCatalogoCsvScreenState o-- TextEditingController
+_EsportaCatalogoCsvScreenState : -_autoreTextController TextEditingController
+_EsportaCatalogoCsvScreenState o-- TextEditingController
+_EsportaCatalogoCsvScreenState : -_strumentoTextController TextEditingController
+_EsportaCatalogoCsvScreenState o-- TextEditingController
+_EsportaCatalogoCsvScreenState : -_idVolumeController TextEditingController
+_EsportaCatalogoCsvScreenState o-- TextEditingController
+_EsportaCatalogoCsvScreenState : -_selectedVolume String?
+_EsportaCatalogoCsvScreenState : -_selectedArchivio String?
+_EsportaCatalogoCsvScreenState : -_selectedAutore String?
+_EsportaCatalogoCsvScreenState : -_selectedStrumento String?
+_EsportaCatalogoCsvScreenState : -_consoleOutput List~String~
+_EsportaCatalogoCsvScreenState : -_consoleScrollController ScrollController
+_EsportaCatalogoCsvScreenState o-- ScrollController
+_EsportaCatalogoCsvScreenState : -_exportOptions List~Map~String, dynamic~~
+_EsportaCatalogoCsvScreenState : -_volumes List~String~
+_EsportaCatalogoCsvScreenState : -_archivi List~String~
+_EsportaCatalogoCsvScreenState : -_autori List~String~
+_EsportaCatalogoCsvScreenState : -_strumenti List~String~
+_EsportaCatalogoCsvScreenState : +initState() void
+_EsportaCatalogoCsvScreenState : -_generateDefaultFileName() void
+_EsportaCatalogoCsvScreenState : -_updateFileName() void
+_EsportaCatalogoCsvScreenState : -_loadCatalogData() dynamic
+_EsportaCatalogoCsvScreenState : -_addConsoleOutput() void
+_EsportaCatalogoCsvScreenState : -_sanitizeFileName() String
+_EsportaCatalogoCsvScreenState : -_showError() void
+_EsportaCatalogoCsvScreenState : -_saveExportLog() dynamic
+_EsportaCatalogoCsvScreenState : -_exportToCsv() dynamic
+_EsportaCatalogoCsvScreenState : -_updateProgress() void
+_EsportaCatalogoCsvScreenState : -_createFallbackStatsFile() dynamic
+_EsportaCatalogoCsvScreenState : -_copyToClipboard() void
+_EsportaCatalogoCsvScreenState : -_openFileExplorer() void
+_EsportaCatalogoCsvScreenState : -_clearConsole() void
+_EsportaCatalogoCsvScreenState : -_buildExportTypeInputs() Widget
+_EsportaCatalogoCsvScreenState : +build() Widget
+State <|-- _EsportaCatalogoCsvScreenState
+
+class ExportCsvScreen
+ExportCsvScreen : +build() Widget
+StatelessWidget <|-- ExportCsvScreen
+
+class FunzioniVariazioneDatiScreen
+FunzioniVariazioneDatiScreen : +createState() State<FunzioniVariazioneDatiScreen>
+StatefulWidget <|-- FunzioniVariazioneDatiScreen
+
+class _FunzioniVariazioneDatiScreenState
+_FunzioniVariazioneDatiScreenState : -_isQueryRunning bool
+_FunzioniVariazioneDatiScreenState : -_error String?
+_FunzioniVariazioneDatiScreenState : -_queryResults List~Map~String, dynamic~~
+_FunzioniVariazioneDatiScreenState : -_dbQueryTime Duration?
+_FunzioniVariazioneDatiScreenState : -_ricercaController TextEditingController
+_FunzioniVariazioneDatiScreenState o-- TextEditingController
+_FunzioniVariazioneDatiScreenState : -_strumentoController TextEditingController
+_FunzioniVariazioneDatiScreenState o-- TextEditingController
+_FunzioniVariazioneDatiScreenState : -_volumeController TextEditingController
+_FunzioniVariazioneDatiScreenState o-- TextEditingController
+_FunzioniVariazioneDatiScreenState : -_provenienzaController TextEditingController
+_FunzioniVariazioneDatiScreenState o-- TextEditingController
+_FunzioniVariazioneDatiScreenState : -_tipoMultiController TextEditingController
+_FunzioniVariazioneDatiScreenState o-- TextEditingController
+_FunzioniVariazioneDatiScreenState : -_autoreController TextEditingController
+_FunzioniVariazioneDatiScreenState o-- TextEditingController
+_FunzioniVariazioneDatiScreenState : +wantKeepAlive bool
+_FunzioniVariazioneDatiScreenState : +initState() void
+_FunzioniVariazioneDatiScreenState : +dispose() void
+_FunzioniVariazioneDatiScreenState : -_onDbChange() void
+_FunzioniVariazioneDatiScreenState : -_processSimpleSearchTerms() String
+_FunzioniVariazioneDatiScreenState : -_executeQuery() dynamic
+_FunzioniVariazioneDatiScreenState : -_openPdfFromRow() dynamic
+_FunzioniVariazioneDatiScreenState : +build() Widget
+_FunzioniVariazioneDatiScreenState : -_buildResultsSection() Widget
+_FunzioniVariazioneDatiScreenState : -_showFiltersModal() void
+State <|-- _FunzioniVariazioneDatiScreenState
+AutomaticKeepAliveClientMixin <|-- _FunzioniVariazioneDatiScreenState
+
+class GeneraIndiciFtsScreen
+GeneraIndiciFtsScreen : +createState() State<GeneraIndiciFtsScreen>
+StatefulWidget <|-- GeneraIndiciFtsScreen
+
+class _GeneraIndiciFtsScreenState
+_GeneraIndiciFtsScreenState : -_isProcessing bool
+_GeneraIndiciFtsScreenState : -_status String
+_GeneraIndiciFtsScreenState : -_progress double
+_GeneraIndiciFtsScreenState : -_generateFtsIndices() dynamic
+_GeneraIndiciFtsScreenState : +build() Widget
+State <|-- _GeneraIndiciFtsScreenState
+
+class GestioneDatiGlobaliScreen
+GestioneDatiGlobaliScreen : +build() Widget
+StatelessWidget <|-- GestioneDatiGlobaliScreen
+
+class GestioneIndiciScreen
+GestioneIndiciScreen : +build() Widget
+StatelessWidget <|-- GestioneIndiciScreen
+
+class GestioneVariazioniScreen
+GestioneVariazioniScreen : +createState() State<GestioneVariazioniScreen>
+StatefulWidget <|-- GestioneVariazioniScreen
+
+class _GestioneVariazioniScreenState
+_GestioneVariazioniScreenState : +databaseService DatabaseService
+_GestioneVariazioniScreenState o-- DatabaseService
+_GestioneVariazioniScreenState : -_cataloghi List~Map~String, dynamic~~
+_GestioneVariazioniScreenState : -_isLoading bool
+_GestioneVariazioniScreenState : -_status String
+_GestioneVariazioniScreenState : -_showGestioneSistema bool
+_GestioneVariazioniScreenState : -_showImportExport bool
+_GestioneVariazioniScreenState : -_showStrumenti bool
+_GestioneVariazioniScreenState : -_showConsole bool
+_GestioneVariazioniScreenState : -_consoleOutput List~String~
+_GestioneVariazioniScreenState : -_consoleScrollController ScrollController
+_GestioneVariazioniScreenState o-- ScrollController
+_GestioneVariazioniScreenState : -_backgroundImage String
+_GestioneVariazioniScreenState : -_backgroundColor Color
+_GestioneVariazioniScreenState o-- Color
+_GestioneVariazioniScreenState : -_useImageBackground bool
+_GestioneVariazioniScreenState : +initState() void
+_GestioneVariazioniScreenState : -_addConsoleOutput() void
+_GestioneVariazioniScreenState : -_caricaCataloghi() dynamic
+_GestioneVariazioniScreenState : -_produciSommarioDaPDF() dynamic
+_GestioneVariazioniScreenState : -_buildPdfOptionsDialog() Widget
+_GestioneVariazioniScreenState : -_buildOptionChip() Widget
+_GestioneVariazioniScreenState : -_showSummaryPreview() dynamic
+_GestioneVariazioniScreenState : -_getLevelColor() Color
+_GestioneVariazioniScreenState : -_importSummaryToCatalog() dynamic
+_GestioneVariazioniScreenState : -_exportSummaryToCsv() dynamic
+_GestioneVariazioniScreenState : -_cambiaBackground() dynamic
+_GestioneVariazioniScreenState : -_buildColorOption() Widget
+_GestioneVariazioniScreenState : -_selezionaImmagineDispositivo() dynamic
+_GestioneVariazioniScreenState : +build() Widget
+_GestioneVariazioniScreenState : -_buildConsoleArea() Widget
+_GestioneVariazioniScreenState : -_buildEmptyArea() Widget
+_GestioneVariazioniScreenState : -_buildSidebarSection() Widget
+_GestioneVariazioniScreenState : -_buildSidebarItem() Widget
+_GestioneVariazioniScreenState : -_buildConsoleOutput() Widget
+_GestioneVariazioniScreenState : -_clearConsole() void
+_GestioneVariazioniScreenState : -_mostraMessaggio() void
+_GestioneVariazioniScreenState : -_mostraStrumentiDB() void
+_GestioneVariazioniScreenState : -_buildDialogButton() Widget
+_GestioneVariazioniScreenState : -_mostraSviluppo() void
+_GestioneVariazioniScreenState : -_sincronizzaFTS() void
+_GestioneVariazioniScreenState : -_ottimizzaDatabase() void
+_GestioneVariazioniScreenState : -_eseguiDiagnostica() void
+_GestioneVariazioniScreenState : -_puliziaDatabase() void
+State <|-- _GestioneVariazioniScreenState
+
+class GestioneVariazioniScreen
+GestioneVariazioniScreen : +createState() State<GestioneVariazioniScreen>
+StatefulWidget <|-- GestioneVariazioniScreen
+
+class _GestioneVariazioniScreenState
+_GestioneVariazioniScreenState : +databaseService DatabaseService
+_GestioneVariazioniScreenState o-- DatabaseService
+_GestioneVariazioniScreenState : -_cataloghi List~Map~String, dynamic~~
+_GestioneVariazioniScreenState : -_isLoading bool
+_GestioneVariazioniScreenState : -_status String
+_GestioneVariazioniScreenState : -_showGestioneSistema bool
+_GestioneVariazioniScreenState : -_showImportExport bool
+_GestioneVariazioniScreenState : -_showStrumenti bool
+_GestioneVariazioniScreenState : -_showConsole bool
+_GestioneVariazioniScreenState : -_consoleOutput List~String~
+_GestioneVariazioniScreenState : -_consoleScrollController ScrollController
+_GestioneVariazioniScreenState o-- ScrollController
+_GestioneVariazioniScreenState : -_backgroundImage String
+_GestioneVariazioniScreenState : -_backgroundColor Color
+_GestioneVariazioniScreenState o-- Color
+_GestioneVariazioniScreenState : -_useImageBackground bool
+_GestioneVariazioniScreenState : +initState() void
+_GestioneVariazioniScreenState : -_addConsoleOutput() void
+_GestioneVariazioniScreenState : -_caricaCataloghi() dynamic
+_GestioneVariazioniScreenState : -_produciSommarioDaPDF() dynamic
+_GestioneVariazioniScreenState : -_buildPdfOptionsDialog() Widget
+_GestioneVariazioniScreenState : -_buildOptionChip() Widget
+_GestioneVariazioniScreenState : -_showSummaryPreview() dynamic
+_GestioneVariazioniScreenState : -_getLevelColor() Color
+_GestioneVariazioniScreenState : -_importSummaryToCatalog() dynamic
+_GestioneVariazioniScreenState : -_exportSummaryToCsv() dynamic
+_GestioneVariazioniScreenState : -_cambiaBackground() dynamic
+_GestioneVariazioniScreenState : -_buildColorOption() Widget
+_GestioneVariazioniScreenState : -_selezionaImmagineDispositivo() dynamic
+_GestioneVariazioniScreenState : -_buildConsoleOutput() Widget
+_GestioneVariazioniScreenState : -_clearConsole() void
+_GestioneVariazioniScreenState : -_mostraMessaggio() void
+_GestioneVariazioniScreenState : -_mostraStrumentiDB() void
+_GestioneVariazioniScreenState : -_buildDialogButton() Widget
+_GestioneVariazioniScreenState : -_mostraSviluppo() void
+_GestioneVariazioniScreenState : -_sincronizzaFTS() void
+_GestioneVariazioniScreenState : -_ottimizzaDatabase() void
+_GestioneVariazioniScreenState : -_eseguiDiagnostica() void
+_GestioneVariazioniScreenState : -_puliziaDatabase() void
+_GestioneVariazioniScreenState : +build() Widget
+State <|-- _GestioneVariazioniScreenState
+
+class GestisciElencoCataloghi
+GestisciElencoCataloghi : +createState() State<GestisciElencoCataloghi>
+StatefulWidget <|-- GestisciElencoCataloghi
+
+class _GestisciElencoCataloghiState
+_GestisciElencoCataloghiState : -_cataloghi List~Map~String, dynamic~~
+_GestisciElencoCataloghiState : -_isLoading bool
+_GestisciElencoCataloghiState : -_error String?
+_GestisciElencoCataloghiState : -_activeCatalogId int?
+_GestisciElencoCataloghiState : +initState() void
+_GestisciElencoCataloghiState : -_loadCataloghi() dynamic
+_GestisciElencoCataloghiState : -_handleActivateCatalog() dynamic
+_GestisciElencoCataloghiState : -_navigateToVariaScreen() dynamic
+_GestisciElencoCataloghiState : +build() Widget
+_GestisciElencoCataloghiState : -_buildBody() Widget
+State <|-- _GestisciElencoCataloghiState
+
+class GestisciElencoCataloghi
+GestisciElencoCataloghi : +build() Widget
+StatelessWidget <|-- GestisciElencoCataloghi
+
+class ImportSettingsScreen
+ImportSettingsScreen : +createState() _ImportSettingsScreenState
+StatefulWidget <|-- ImportSettingsScreen
+
+class _ImportSettingsScreenState
+_ImportSettingsScreenState : -_csvSeparator String
+_ImportSettingsScreenState : -_csvEncoding String
+_ImportSettingsScreenState : -_autoDetectTables bool
+_ImportSettingsScreenState : -_extractImages bool
+_ImportSettingsScreenState : -_preserveFormatting bool
+_ImportSettingsScreenState : -_confidenceThreshold double
+_ImportSettingsScreenState : -_separators List~String~
+_ImportSettingsScreenState : -_encodings List~String~
+_ImportSettingsScreenState : +build() Widget
+_ImportSettingsScreenState : -_saveSettings() void
+_ImportSettingsScreenState : -_selectOutputFolder() void
+_ImportSettingsScreenState : -_selectInputFolder() void
+_ImportSettingsScreenState : -_clearCache() void
+_ImportSettingsScreenState : -_resetToDefaults() void
+State <|-- _ImportSettingsScreenState
+
+class InserisciNuoviIndiciScreen
+InserisciNuoviIndiciScreen : +build() Widget
+StatelessWidget <|-- InserisciNuoviIndiciScreen
+
+class JamListScreen
+JamListScreen : +createState() State<JamListScreen>
+StatefulWidget <|-- JamListScreen
+
+class _JamListScreenState
+_JamListScreenState : -_databaseService DatabaseService
+_JamListScreenState o-- DatabaseService
+_JamListScreenState : -_braniFuture dynamic
+_JamListScreenState : -_searchController TextEditingController
+_JamListScreenState o-- TextEditingController
+_JamListScreenState : -_debounce Timer?
+_JamListScreenState o-- Timer
+_JamListScreenState : +initState() void
+_JamListScreenState : +dispose() void
+_JamListScreenState : -_refreshBrani() void
+_JamListScreenState : -_onSearchChanged() void
+_JamListScreenState : +build() Widget
+State <|-- _JamListScreenState
+
+class ListaSpartitiCatalogoScreen
+ListaSpartitiCatalogoScreen : +catalogoId int
+ListaSpartitiCatalogoScreen : +nomeCatalogo String
+ListaSpartitiCatalogoScreen : +dbName String
+ListaSpartitiCatalogoScreen : +filtroVolume String?
+ListaSpartitiCatalogoScreen : +idVolumeFiltro String?
+ListaSpartitiCatalogoScreen : +createState() State<ListaSpartitiCatalogoScreen>
+StatefulWidget <|-- ListaSpartitiCatalogoScreen
+
+class _ListaSpartitiCatalogoScreenState
+_ListaSpartitiCatalogoScreenState : -_isLoading bool
+_ListaSpartitiCatalogoScreenState : -_isFetchingMore bool
+_ListaSpartitiCatalogoScreenState : -_hasMoreData bool
+_ListaSpartitiCatalogoScreenState : -_error String?
+_ListaSpartitiCatalogoScreenState : -_spartiti List~Map~String, dynamic~~
+_ListaSpartitiCatalogoScreenState : -_limit int
+_ListaSpartitiCatalogoScreenState : -_offset int
+_ListaSpartitiCatalogoScreenState : -_scrollController ScrollController
+_ListaSpartitiCatalogoScreenState o-- ScrollController
+_ListaSpartitiCatalogoScreenState : +initState() void
+_ListaSpartitiCatalogoScreenState : +dispose() void
+_ListaSpartitiCatalogoScreenState : -_handleDatabaseChange() void
+_ListaSpartitiCatalogoScreenState : -_onScroll() void
+_ListaSpartitiCatalogoScreenState : -_loadInitialData() dynamic
+_ListaSpartitiCatalogoScreenState : -_loadMoreSpartiti() dynamic
+_ListaSpartitiCatalogoScreenState : +build() Widget
+_ListaSpartitiCatalogoScreenState : -_buildBody() Widget
+_ListaSpartitiCatalogoScreenState : -_openPdf() dynamic
+State <|-- _ListaSpartitiCatalogoScreenState
+
+class MainScreen
+MainScreen : +createState() _MainScreenState
+StatefulWidget <|-- MainScreen
+
+class _MainScreenState
+_MainScreenState : -_selectedIndex int
+_MainScreenState : -_currentVolume Map~String, dynamic~
+_MainScreenState : +initState() void
+_MainScreenState : +dispose() void
+_MainScreenState : -_loadCurrentVolume() dynamic
+_MainScreenState : -_navigateTo() void
+_MainScreenState : -_buildCurrentScreen() Widget
+_MainScreenState : +build() Widget
+State <|-- _MainScreenState
+
+class HomePage
+HomePage : +currentVolume Map~String, dynamic~
+HomePage : +navigateTo dynamic Functionint
+HomePage o-- dynamic Functionint
+HomePage : +createState() State<HomePage>
+StatefulWidget <|-- HomePage
+
+class _HomePageState
+_HomePageState : -_isReindexing bool
+_HomePageState : -_reindexProgress double
+_HomePageState : -_reindexFTS() dynamic
+_HomePageState : +build() Widget
+_HomePageState : -_buildMenuButton() Widget
+State <|-- _HomePageState
+
+class GestioneVariazioniScreen
+GestioneVariazioniScreen : +createState() State<GestioneVariazioniScreen>
+StatefulWidget <|-- GestioneVariazioniScreen
+
+class _GestioneVariazioniScreenState
+_GestioneVariazioniScreenState : +databaseService DatabaseService
+_GestioneVariazioniScreenState o-- DatabaseService
+_GestioneVariazioniScreenState : -_cataloghi List~Map~String, dynamic~~
+_GestioneVariazioniScreenState : -_isLoading bool
+_GestioneVariazioniScreenState : -_status String
+_GestioneVariazioniScreenState : -_showGestioneSistema bool
+_GestioneVariazioniScreenState : -_showImportExport bool
+_GestioneVariazioniScreenState : -_showStrumenti bool
+_GestioneVariazioniScreenState : -_showConsole bool
+_GestioneVariazioniScreenState : -_consoleOutput List~String~
+_GestioneVariazioniScreenState : -_consoleScrollController ScrollController
+_GestioneVariazioniScreenState o-- ScrollController
+_GestioneVariazioniScreenState : -_backgroundImage String
+_GestioneVariazioniScreenState : -_backgroundColor Color
+_GestioneVariazioniScreenState o-- Color
+_GestioneVariazioniScreenState : -_useImageBackground bool
+_GestioneVariazioniScreenState : +initState() void
+_GestioneVariazioniScreenState : -_addConsoleOutput() void
+_GestioneVariazioniScreenState : -_caricaCataloghi() dynamic
+_GestioneVariazioniScreenState : -_produciSommarioDaPDF() dynamic
+_GestioneVariazioniScreenState : -_buildPdfOptionsDialog() Widget
+_GestioneVariazioniScreenState : -_buildOptionChip() Widget
+_GestioneVariazioniScreenState : -_showSummaryPreview() dynamic
+_GestioneVariazioniScreenState : -_getLevelColor() Color
+_GestioneVariazioniScreenState : -_importSummaryToCatalog() dynamic
+_GestioneVariazioniScreenState : -_exportSummaryToCsv() dynamic
+_GestioneVariazioniScreenState : -_cambiaBackground() dynamic
+_GestioneVariazioniScreenState : -_buildColorOption() Widget
+_GestioneVariazioniScreenState : -_selezionaImmagineDispositivo() dynamic
+_GestioneVariazioniScreenState : +build() Widget
+_GestioneVariazioniScreenState : -_buildConsoleArea() Widget
+_GestioneVariazioniScreenState : -_buildEmptyArea() Widget
+_GestioneVariazioniScreenState : -_buildSidebarSection() Widget
+_GestioneVariazioniScreenState : -_buildSidebarItem() Widget
+_GestioneVariazioniScreenState : -_buildConsoleOutput() Widget
+_GestioneVariazioniScreenState : -_clearConsole() void
+_GestioneVariazioniScreenState : -_mostraMessaggio() void
+_GestioneVariazioniScreenState : -_mostraStrumentiDB() void
+_GestioneVariazioniScreenState : -_buildDialogButton() Widget
+_GestioneVariazioniScreenState : -_mostraSviluppo() void
+_GestioneVariazioniScreenState : -_sincronizzaFTS() void
+_GestioneVariazioniScreenState : -_ottimizzaDatabase() void
+_GestioneVariazioniScreenState : -_eseguiDiagnostica() void
+_GestioneVariazioniScreenState : -_puliziaDatabase() void
+State <|-- _GestioneVariazioniScreenState
+
+class PdfImportScreen
+PdfImportScreen : +initialSport String?
+PdfImportScreen : +initialImportType ImportType?
+PdfImportScreen o-- ImportType
+PdfImportScreen : +createState() _PdfImportScreenState
+StatefulWidget <|-- PdfImportScreen
+
+class _PdfImportScreenState
+_PdfImportScreenState : -_importService PdfCatalogService
+_PdfImportScreenState o-- PdfCatalogService
+_PdfImportScreenState : -_selectedImportType ImportType
+_PdfImportScreenState o-- ImportType
+_PdfImportScreenState : -_selectedSport String
+_PdfImportScreenState : -_selectedLeague String?
+_PdfImportScreenState : -_selectedSeason String?
+_PdfImportScreenState : -_isImporting bool
+_PdfImportScreenState : -_importProgress double
+_PdfImportScreenState : -_currentStatus String
+_PdfImportScreenState : -_selectedFiles List~dynamic~
+_PdfImportScreenState : -_importResults List~ImportResult~
+_PdfImportScreenState : -_sports List~String~
+_PdfImportScreenState : -_importTypeLabels Map~ImportType, String~
+_PdfImportScreenState : +initState() void
+_PdfImportScreenState : +build() Widget
+_PdfImportScreenState : -_buildImportControls() Widget
+_PdfImportScreenState : -_buildSelectedFiles() Widget
+_PdfImportScreenState : -_buildImportProgress() Widget
+_PdfImportScreenState : -_buildImportResults() Widget
+_PdfImportScreenState : -_buildFileSelectionButton() Widget
+_PdfImportScreenState : -_buildResultChip() Widget
+_PdfImportScreenState : -_selectFiles() dynamic
+_PdfImportScreenState : -_removeFile() void
+_PdfImportScreenState : -_clearSelection() void
+_PdfImportScreenState : -_startImport() dynamic
+_PdfImportScreenState : -_showImportSummary() void
+_PdfImportScreenState : -_viewImportedData() void
+_PdfImportScreenState : -_openCsv() void
+_PdfImportScreenState : -_resetImport() void
+State <|-- _PdfImportScreenState
+
+class ImportedDataScreen
+ImportedDataScreen : +results List~ImportResult~
+ImportedDataScreen : +build() Widget
+StatelessWidget <|-- ImportedDataScreen
+
+class PdfViewerScreen
+PdfViewerScreen : +filePath String
+PdfViewerScreen : +initialPage int
+PdfViewerScreen : +createState() State<PdfViewerScreen>
+StatefulWidget <|-- PdfViewerScreen
+
+class _PdfViewerScreenState
+_PdfViewerScreenState : -_controller Completer~PDFViewController~
+_PdfViewerScreenState o-- Completer~PDFViewController~
+_PdfViewerScreenState : +totalPages int?
+_PdfViewerScreenState : +currentPage int?
+_PdfViewerScreenState : +isReady bool
+_PdfViewerScreenState : +errorMessage String
+_PdfViewerScreenState : -_showUI bool
+_PdfViewerScreenState : -_isNightMode bool
+_PdfViewerScreenState : -_focusNode FocusNode
+_PdfViewerScreenState o-- FocusNode
+_PdfViewerScreenState : +initState() void
+_PdfViewerScreenState : +dispose() void
+_PdfViewerScreenState : -_toggleUI() void
+_PdfViewerScreenState : -_handleKeyEvent() void
+_PdfViewerScreenState : +build() Widget
+_PdfViewerScreenState : -_showJumpToPageDialog() void
+State <|-- _PdfViewerScreenState
+
+class PopolaCataloghiScreen
+PopolaCataloghiScreen : +build() Widget
+PopolaCataloghiScreen : -_buildCompactButton() Widget
+StatelessWidget <|-- PopolaCataloghiScreen
+
+class PrimoTestDbScreen
+PrimoTestDbScreen : +createState() State<PrimoTestDbScreen>
+StatefulWidget <|-- PrimoTestDbScreen
+
+class _PrimoTestDbScreenState
+_PrimoTestDbScreenState : -_isLoading bool
+_PrimoTestDbScreenState : -_error String?
+_PrimoTestDbScreenState : -_datiSistemaApp List~Map~String, dynamic~~
+_PrimoTestDbScreenState : -_elencoCataloghi List~Map~String, dynamic~~
+_PrimoTestDbScreenState : -_activeCatalogData Map~String, List~Map~String, dynamic~~~
+_PrimoTestDbScreenState : -_dbGlobalePath String
+_PrimoTestDbScreenState : -_activeCatalogPath String
+_PrimoTestDbScreenState : +initState() void
+_PrimoTestDbScreenState : -_loadExistingData() dynamic
+_PrimoTestDbScreenState : +build() Widget
+_PrimoTestDbScreenState : -_buildDataTable() Widget
+State <|-- _PrimoTestDbScreenState
+
+class ProduciSommarioPdfScreen
+ProduciSommarioPdfScreen : +createState() State<ProduciSommarioPdfScreen>
+StatefulWidget <|-- ProduciSommarioPdfScreen
+
+class _ProduciSommarioPdfScreenState
+_ProduciSommarioPdfScreenState : -_isProcessing bool
+_ProduciSommarioPdfScreenState : -_status String
+_ProduciSommarioPdfScreenState : -_selectedPdf File?
+_ProduciSommarioPdfScreenState o-- File
+_ProduciSommarioPdfScreenState : -_generatedCsv File?
+_ProduciSommarioPdfScreenState o-- File
+_ProduciSommarioPdfScreenState : -_extractedData List~Map~String, dynamic~~
+_ProduciSommarioPdfScreenState : +build() Widget
+_ProduciSommarioPdfScreenState : -_buildBody() Widget
+_ProduciSommarioPdfScreenState : -_getLevelColor() Color
+_ProduciSommarioPdfScreenState : -_selectPdfFile() dynamic
+_ProduciSommarioPdfScreenState : -_extractSummary() dynamic
+_ProduciSommarioPdfScreenState : -_saveHtmlPreview() dynamic
+_ProduciSommarioPdfScreenState : -_exportFullReport() dynamic
+_ProduciSommarioPdfScreenState : -_showDetailedReport() void
+_ProduciSommarioPdfScreenState : -_exportToCsv() dynamic
+_ProduciSommarioPdfScreenState : -_clearSelection() void
+State <|-- _ProduciSommarioPdfScreenState
+
+class ProduzioneIndiciFileScreen
+ProduzioneIndiciFileScreen : +build() Widget
+StatelessWidget <|-- ProduzioneIndiciFileScreen
+
+class TestAperturaFileScreen
+TestAperturaFileScreen : +createState() _TestAperturaFileScreenState
+StatefulWidget <|-- TestAperturaFileScreen
+
+class _TestAperturaFileScreenState
+_TestAperturaFileScreenState : -_fileNameController TextEditingController
+_TestAperturaFileScreenState o-- TextEditingController
+_TestAperturaFileScreenState : -_pageNumberController TextEditingController
+_TestAperturaFileScreenState o-- TextEditingController
+_TestAperturaFileScreenState : -_basePdfPath String?
+_TestAperturaFileScreenState : -_isLoading bool
+_TestAperturaFileScreenState : +initState() void
+_TestAperturaFileScreenState : +dispose() void
+_TestAperturaFileScreenState : -_loadBasePath() dynamic
+_TestAperturaFileScreenState : -_testOpenFile() dynamic
+_TestAperturaFileScreenState : +build() Widget
+State <|-- _TestAperturaFileScreenState
+
+class TestPdfScreen
+TestPdfScreen : +createState() State<TestPdfScreen>
+StatefulWidget <|-- TestPdfScreen
+
+class _TestPdfScreenState
+_TestPdfScreenState : -_pathController TextEditingController
+_TestPdfScreenState o-- TextEditingController
+_TestPdfScreenState : -_pageController TextEditingController
+_TestPdfScreenState o-- TextEditingController
+_TestPdfScreenState : +initState() void
+_TestPdfScreenState : +dispose() void
+_TestPdfScreenState : -_openPdf() void
+_TestPdfScreenState : +build() Widget
+State <|-- _TestPdfScreenState
+
+class VariabiliAmbienteScreen
+VariabiliAmbienteScreen : +createState() State<VariabiliAmbienteScreen>
+StatefulWidget <|-- VariabiliAmbienteScreen
+
+class _VariabiliAmbienteScreenState
+_VariabiliAmbienteScreenState : -_percorsoController TextEditingController
+_VariabiliAmbienteScreenState o-- TextEditingController
+_VariabiliAmbienteScreenState : -_isLoading bool
+_VariabiliAmbienteScreenState : +initState() void
+_VariabiliAmbienteScreenState : -_loadPercorso() dynamic
+_VariabiliAmbienteScreenState : -_savePercorso() dynamic
+_VariabiliAmbienteScreenState : -_selectFolder() dynamic
+_VariabiliAmbienteScreenState : +dispose() void
+_VariabiliAmbienteScreenState : +build() Widget
+State <|-- _VariabiliAmbienteScreenState
+
+class VariaCatalogoScreen
+VariaCatalogoScreen : +initialData Map~String, dynamic~?
+VariaCatalogoScreen : +totalCataloghi int
+VariaCatalogoScreen : +createState() State<VariaCatalogoScreen>
+StatefulWidget <|-- VariaCatalogoScreen
+
+class _VariaCatalogoScreenState
+_VariaCatalogoScreenState : -_formKey GlobalKey~FormState~
+_VariaCatalogoScreenState o-- GlobalKey~FormState~
+_VariaCatalogoScreenState : -_controllers Map~String, TextEditingController~
+_VariaCatalogoScreenState : -_isNewRecord bool
+_VariaCatalogoScreenState : -_isActive bool
+_VariaCatalogoScreenState : -_isSaving bool
+_VariaCatalogoScreenState : -_isPopulating bool
+_VariaCatalogoScreenState : +initState() void
+_VariaCatalogoScreenState : +dispose() void
+_VariaCatalogoScreenState : -_checkIfActive() dynamic
+_VariaCatalogoScreenState : -_popolaDaMaster() dynamic
+_VariaCatalogoScreenState : -_activateCatalog() dynamic
+_VariaCatalogoScreenState : -_saveData() dynamic
+_VariaCatalogoScreenState : +build() Widget
+State <|-- _VariaCatalogoScreenState
+
+class VariazioneDatiGeneraliScreen
+VariazioneDatiGeneraliScreen : +createState() State<VariazioneDatiGeneraliScreen>
+StatefulWidget <|-- VariazioneDatiGeneraliScreen
+
+class _VariazioneDatiGeneraliScreenState
+_VariazioneDatiGeneraliScreenState : -_formKey GlobalKey~FormState~
+_VariazioneDatiGeneraliScreenState o-- GlobalKey~FormState~
+_VariazioneDatiGeneraliScreenState : -_isLoading bool
+_VariazioneDatiGeneraliScreenState : -_error String?
+_VariazioneDatiGeneraliScreenState : -_controllers Map~String, TextEditingController~
+_VariazioneDatiGeneraliScreenState : -_elencoCataloghi List~Map~String, dynamic~~
+_VariazioneDatiGeneraliScreenState : -_selectedCatalogoId int?
+_VariazioneDatiGeneraliScreenState : -_dbPathForAppBar String
+_VariazioneDatiGeneraliScreenState : +initState() void
+_VariazioneDatiGeneraliScreenState : -_loadData() dynamic
+_VariazioneDatiGeneraliScreenState : -_saveData() dynamic
+_VariazioneDatiGeneraliScreenState : -_exportDatabase() dynamic
+_VariazioneDatiGeneraliScreenState : -_importDatabase() dynamic
+_VariazioneDatiGeneraliScreenState : -_pickFolder() dynamic
+_VariazioneDatiGeneraliScreenState : +build() Widget
+State <|-- _VariazioneDatiGeneraliScreenState
+
+class DatabaseService
+DatabaseService : -_instance$ DatabaseService?
+DatabaseService o-- DatabaseService
+DatabaseService : -_dbGlobale Database?
+DatabaseService o-- Database
+DatabaseService : -_dbCatalogoAttivo Database?
+DatabaseService o-- Database
+DatabaseService : -_dbGlobaleName$ String
+DatabaseService : -_vecchioDbName$ String
+DatabaseService : -_percorsoPdf String
+DatabaseService : -_databasePath String
+DatabaseService : -_activeCatalogDbName String
+DatabaseService : +dbGlobale Database?
+DatabaseService o-- Database
+DatabaseService : +dbCatalogoAttivo Database?
+DatabaseService o-- Database
+DatabaseService : +percorsoPdf String
+DatabaseService : +databasePath String
+DatabaseService : +activeCatalogDbName String
+DatabaseService : +isDatabaseLoaded bool
+DatabaseService : +initialize() dynamic
+DatabaseService : +reloadConfig() dynamic
+DatabaseService : -_creaSchemaDbGlobale() dynamic
+DatabaseService : -_popolaDatiGlobaliDefault() dynamic
+DatabaseService : -_verificaMigrazioneSchema() dynamic
+DatabaseService : -_loadConfigFromDb() dynamic
+DatabaseService : -_caricaCatalogoAttivo() dynamic
+DatabaseService : -_diagnosticaImmediataDatabase() dynamic
+DatabaseService : +getCurrentVolume() dynamic
+DatabaseService : +getAvailableVolumes() dynamic
+DatabaseService : +switchVolume() dynamic
+DatabaseService : +synchronizeCatalogs() dynamic
+DatabaseService : +getTempCsvFiles() dynamic
+DatabaseService : -_formatFileSize() String
+DatabaseService : -_creaSchemaECopiaDatiConTrigger() dynamic
+DatabaseService : -_copiaDatiDaAssetConIndicizzazioneAutomatica() dynamic
+DatabaseService : +syncAllCatalogCounts() dynamic
+DatabaseService : +createCatalogoDatabase() dynamic
+DatabaseService : -_creaSchemaCatalogoCompleto() dynamic
+DatabaseService : -_creaTriggerFTS() dynamic
+DatabaseService : +risincronizzaFTSCompleta() dynamic
+DatabaseService : +searchFTS() dynamic
+DatabaseService : -_searchFallback() dynamic
+DatabaseService : +getFTSStatus() dynamic
+DatabaseService : +importFromCsv() dynamic
+DatabaseService : -_createCsvSink() IOSink
+DatabaseService : -_containsNonAscii() bool
+DatabaseService : -_escapeCsvField() String
+DatabaseService : -_writeCsvRow() void
+DatabaseService : +exportFullCatalogToCsv() dynamic
+DatabaseService : +exportVolumeToCsv() dynamic
+DatabaseService : +exportArchiveToCsv() dynamic
+DatabaseService : +exportAuthorToCsv() dynamic
+DatabaseService : +exportInstrumentToCsv() dynamic
+DatabaseService : +exportByVolumeId() dynamic
+DatabaseService : +exportVolumeRecordsToCsv() dynamic
+DatabaseService : +exportPieceRecordsToCsv() dynamic
+DatabaseService : +exportCatalogStatsToCsv() dynamic
+DatabaseService : -_verifyTableStructure() dynamic
+DatabaseService : -_parseCsvLine() List<String>
+DatabaseService : -_disableTriggers() dynamic
+DatabaseService : -_enableTriggers() dynamic
+DatabaseService : -_rebuildFTS() dynamic
+DatabaseService : -_updateCatalogCount() dynamic
+DatabaseService : -_sanitizeFileName() String
+DatabaseService : +getDistinctVolumes() dynamic
+DatabaseService : +getDistinctArchivi() dynamic
+DatabaseService : +getDistinctAutori() dynamic
+DatabaseService : +getDistinctStrumenti() dynamic
+DatabaseService : +getVolumiWithIds() dynamic
+DatabaseService : +populateCatalogFromMaster() dynamic
+DatabaseService : +runDiagnostics() dynamic
+DatabaseService : +testSmallImport() dynamic
+DatabaseService : +cleanupOldCsvFiles() dynamic
+DatabaseService : +close() dynamic
+DatabaseService : +createNewCatalog() dynamic
+DatabaseService : +deleteCatalog() dynamic
+DatabaseService : +updateCatalogInfo() dynamic
+DatabaseService : +getRecordCount() dynamic
+DatabaseService : +advancedCsvImport() dynamic
+DatabaseService : -_importFromCsvWithVolumeLogic() dynamic
+DatabaseService : -_importVolumeRecords() dynamic
+DatabaseService : -_createImplicitVolume() dynamic
+DatabaseService : -_deduplicateVolumes() dynamic
+DatabaseService : -_calculateRecordCompleteness() int
+DatabaseService : -_mergeVolumeData() dynamic
+DatabaseService : -_getDatabaseStats() dynamic
+DatabaseService : -_readAndParseCsv() dynamic
+ChangeNotifier <|-- DatabaseService
+
+class DatabaseServiceIbrido
+DatabaseServiceIbrido : -_instance$ DatabaseServiceIbrido?
+DatabaseServiceIbrido o-- DatabaseServiceIbrido
+DatabaseServiceIbrido : -_dbGlobale Database?
+DatabaseServiceIbrido o-- Database
+DatabaseServiceIbrido : -_dbGlobaleName$ String
+DatabaseServiceIbrido : -_vecchioDbName$ String
+DatabaseServiceIbrido : +gPercorsoPdf String
+DatabaseServiceIbrido : +gActiveCatalogDbName String
+DatabaseServiceIbrido : +gDatabasePath String
+DatabaseServiceIbrido : -_dbCatalogoAttivo Database?
+DatabaseServiceIbrido o-- Database
+DatabaseServiceIbrido : +dbGlobale dynamic
+DatabaseServiceIbrido : +dbCatalogoAttivo dynamic
+DatabaseServiceIbrido : +inizializzaDopoVecchioSistema() dynamic
+DatabaseServiceIbrido : -_inizializzaDbGlobale() dynamic
+DatabaseServiceIbrido : -_verificaStrutturaDbGlobale() dynamic
+DatabaseServiceIbrido : +getAvailableVolumes() dynamic
+DatabaseServiceIbrido : +switchVolume() dynamic
+DatabaseServiceIbrido : +getCurrentVolume() dynamic
+DatabaseServiceIbrido : +aggiungiCatalogo() dynamic
+DatabaseServiceIbrido : +aggiornaPercorsoPdf() dynamic
+DatabaseServiceIbrido : -_caricaCatalogoAttivo() dynamic
+DatabaseServiceIbrido : -_ricaricaCatalogoAttivo() dynamic
+DatabaseServiceIbrido : +diagnosticaCompleta() dynamic
+DatabaseServiceIbrido : +sincronizzaConMain() void
+
+class DatabaseService
+DatabaseService : -_instance$ DatabaseService
+DatabaseService o-- DatabaseService
+DatabaseService : +dbGlobale Database?
+DatabaseService o-- Database
+DatabaseService : +dbCatalogoAttivo Database?
+DatabaseService o-- Database
+DatabaseService : -_activeCatalogDbName String
+DatabaseService : +percorsoPdf String
+DatabaseService : +databasePath String
+DatabaseService : +activeCatalogDbName String
+DatabaseService : +initialize() dynamic
+DatabaseService : -_loadConfig() dynamic
+DatabaseService : -_loadActiveCatalog() dynamic
+DatabaseService : +reloadConfig() dynamic
+DatabaseService : +runDiagnostics() dynamic
+DatabaseService : +getCurrentVolume() dynamic
+DatabaseService : +getAvailableVolumes() dynamic
+DatabaseService : +switchVolume() dynamic
+DatabaseService : +importFromCsv() dynamic
+DatabaseService : +populateCatalogFromMaster() dynamic
+DatabaseService : +synchronizeCatalogs() dynamic
+DatabaseService : -_assetExists() dynamic
+DatabaseService : -_copyAssetDatabase() dynamic
+DatabaseService : -_updateBraniCount() dynamic
+DatabaseService : +createCatalogoDatabase() dynamic
+DatabaseService : -_onCreateGlobale() dynamic
+DatabaseService : -_onCreateCatalogo() dynamic
+DatabaseService : -_creaTabellaSpartiti() dynamic
+DatabaseService : -_creaTabellaFTS() dynamic
+DatabaseService : -_creaTriggerFTS() dynamic
+DatabaseService : -_creaIndici() dynamic
+DatabaseService : +getConteggioSpartiti() dynamic
+DatabaseService : +updateConteggioBrani() dynamic
+DatabaseService : +close() dynamic
+ChangeNotifier <|-- DatabaseService
+
+class DatabaseService
+DatabaseService : -_instance$ DatabaseService?
+DatabaseService o-- DatabaseService
+DatabaseService : -_dbGlobale Database?
+DatabaseService o-- Database
+DatabaseService : -_dbCatalogoAttivo Database?
+DatabaseService o-- Database
+DatabaseService : -_dbGlobaleName$ String
+DatabaseService : -_vecchioDbName$ String
+DatabaseService : -_percorsoPdf String
+DatabaseService : -_databasePath String
+DatabaseService : -_activeCatalogDbName String
+DatabaseService : +dbGlobale Database?
+DatabaseService o-- Database
+DatabaseService : +dbCatalogoAttivo Database?
+DatabaseService o-- Database
+DatabaseService : +percorsoPdf String
+DatabaseService : +databasePath String
+DatabaseService : +activeCatalogDbName String
+DatabaseService : +initialize() dynamic
+DatabaseService : +reloadConfig() dynamic
+DatabaseService : -_creaSchemaDbGlobale() dynamic
+DatabaseService : -_popolaDatiGlobaliDefault() dynamic
+DatabaseService : -_verificaMigrazioneSchema() dynamic
+DatabaseService : +createCatalogoDatabase() dynamic
+DatabaseService : -_creaIndiciFTS() dynamic
+DatabaseService : +populateCatalogFromMaster() dynamic
+DatabaseService : -_importaDatiDaAsset() dynamic
+DatabaseService : +synchronizeCatalogs() dynamic
+DatabaseService : -_loadConfigFromDb() dynamic
+DatabaseService : -_verificaESincronizzaFTS() dynamic
+DatabaseService : -_getDefaultPdfPath() dynamic
+DatabaseService : -_isPathInvalidForCurrentPlatform() bool
+DatabaseService : +getCurrentVolume() dynamic
+DatabaseService : +getAvailableVolumes() dynamic
+DatabaseService : +switchVolume() dynamic
+DatabaseService : +runDiagnostics() dynamic
+
+class PdfCatalogService
+PdfCatalogService : -_instance$ PdfCatalogService
+PdfCatalogService o-- PdfCatalogService
+PdfCatalogService : -_extractor PdfExtractorService
+PdfCatalogService o-- PdfExtractorService
+PdfCatalogService : +importCatalogFromPdf() dynamic
+PdfCatalogService : +importMatchScheduleFromPdf() dynamic
+PdfCatalogService : +importResultsFromPdf() dynamic
+PdfCatalogService : +importStandingsFromPdf() dynamic
+PdfCatalogService : +importPlayerStatsFromPdf() dynamic
+PdfCatalogService : +batchImportFromPdfs() dynamic
+PdfCatalogService : -_generateLiveScoreCsv() dynamic
+PdfCatalogService : -_getSportHeaders() List<String>
+PdfCatalogService : -_getMatchHeaders() List<String>
+PdfCatalogService : -_getStandingsHeaders() List<String>
+PdfCatalogService : -_importSingleFile() dynamic
+
+class SportCatalog
+SportCatalog : +sport String
+SportCatalog : +league String?
+SportCatalog : +season String?
+SportCatalog : +items List~CatalogItem~
+SportCatalog : +importDate DateTime
+
+class CatalogItem
+CatalogItem : +id String
+CatalogItem : +name String
+CatalogItem : +category String
+CatalogItem : +description String?
+CatalogItem : +date DateTime?
+CatalogItem : +time String?
+CatalogItem : +venue String?
+CatalogItem : +homeTeam String?
+CatalogItem : +awayTeam String?
+CatalogItem : +prediction String?
+CatalogItem : +importance int
+CatalogItem : +status String
+
+class CatalogImportResult
+CatalogImportResult : +catalog SportCatalog?
+CatalogImportResult o-- SportCatalog
+CatalogImportResult : +itemsImported List~CatalogItem~?
+CatalogImportResult : +extractionStats dynamic
+ImportResult <|-- CatalogImportResult
+
+class MatchScheduleImportResult
+MatchScheduleImportResult : +matches List~Match~?
+MatchScheduleImportResult : +totalMatches int?
+ImportResult <|-- MatchScheduleImportResult
+
+class ResultsImportResult
+ResultsImportResult : +results List~dynamic~?
+ResultsImportResult : +totalResults int?
+ImportResult <|-- ResultsImportResult
+
+class StandingsImportResult
+StandingsImportResult : +standings List~dynamic~?
+StandingsImportResult : +league String?
+StandingsImportResult : +seasonYear int?
+ImportResult <|-- StandingsImportResult
+
+class PlayerStatsImportResult
+PlayerStatsImportResult : +playerStats List~dynamic~?
+PlayerStatsImportResult : +team String?
+PlayerStatsImportResult : +season String?
+ImportResult <|-- PlayerStatsImportResult
+
+class BatchImportResult
+BatchImportResult : +totalFiles int
+BatchImportResult : +successfulImports int
+BatchImportResult : +failedImports int
+BatchImportResult : +results List~ImportResult~
+BatchImportResult : +importType ImportType
+BatchImportResult o-- ImportType
+BatchImportResult : +importDate DateTime
+
+class ImportResult
+<<abstract>> ImportResult
+ImportResult : +success bool
+ImportResult : +pdfFile File?
+ImportResult o-- File
+ImportResult : +csvFile File?
+ImportResult o-- File
+ImportResult : +error String?
+ImportResult : +importTime Duration?
+
+class CatalogType
+<<enumeration>> CatalogType
+CatalogType : +index int
+CatalogType : +values$ List~CatalogType~
+CatalogType : +AUTODETECT$ CatalogType
+CatalogType o-- CatalogType
+CatalogType : +MATCH_SCHEDULE$ CatalogType
+CatalogType o-- CatalogType
+CatalogType : +PLAYER_STATS$ CatalogType
+CatalogType o-- CatalogType
+CatalogType : +STANDINGS$ CatalogType
+CatalogType o-- CatalogType
+CatalogType : +RESULTS$ CatalogType
+CatalogType o-- CatalogType
+CatalogType : +TEAM_INFO$ CatalogType
+CatalogType o-- CatalogType
+Enum <|.. CatalogType
+
+class ImportType
+<<enumeration>> ImportType
+ImportType : +index int
+ImportType : +values$ List~ImportType~
+ImportType : +CATALOG$ ImportType
+ImportType o-- ImportType
+ImportType : +MATCH_SCHEDULE$ ImportType
+ImportType o-- ImportType
+ImportType : +RESULTS$ ImportType
+ImportType o-- ImportType
+ImportType : +STANDINGS$ ImportType
+ImportType o-- ImportType
+ImportType : +PLAYER_STATS$ ImportType
+ImportType o-- ImportType
+ImportType : +ALL$ ImportType
+ImportType o-- ImportType
+Enum <|.. ImportType
+
+class PdfRealExtractorWindows
+PdfRealExtractorWindows : +extractRealOutlineFromPdf() dynamic
+PdfRealExtractorWindows : -_extractFromBinaryAnalysis() dynamic
+PdfRealExtractorWindows : -_extractFromTextAnalysis() dynamic
+PdfRealExtractorWindows : -_extractPagePatterns() List<Map<String, dynamic>>
+PdfRealExtractorWindows : +analyzeAndExport() dynamic
+PdfRealExtractorWindows : -_isPotentialTitle() bool
+PdfRealExtractorWindows : -_determineTitleLevel() int
+PdfRealExtractorWindows : -_cleanTitle() String
+PdfRealExtractorWindows : -_cleanPdfText() String
+PdfRealExtractorWindows : -_determineLevelFromTitle() int
+PdfRealExtractorWindows : -_analyzeMetadata() dynamic
+PdfRealExtractorWindows : -_calculateStats() Map<String, dynamic>
+PdfRealExtractorWindows : -_prepareForCsv() List<List<dynamic>>
+PdfRealExtractorWindows : -_deduplicateAndSort() List<Map<String, dynamic>>
+PdfRealExtractorWindows : -_generateFallbackOutline() List<Map<String, dynamic>>
+PdfRealExtractorWindows : +generateHtmlOutline() String
+
+class PdfSimpleExtractor
+PdfSimpleExtractor : +extractOutlineFromPdf() dynamic
+PdfSimpleExtractor : +analyzeFileMetadata() dynamic
+
+class DatabaseDiagnostica
+DatabaseDiagnostica : +eseguiDiagnosticaCompleta()$ dynamic
+DatabaseDiagnostica : -_diagnosticaDatabase()$ dynamic
+DatabaseDiagnostica : -_testFTS()$ dynamic
+DatabaseDiagnostica : -_testRicercaSpecifica()$ dynamic
+DatabaseDiagnostica : +riparaFTS()$ dynamic
+DatabaseDiagnostica : -_popolaFTSInBlocchi()$ dynamic
+
+class FileOpener
+FileOpener : +openFile()$ dynamic
+FileOpener : -_openDirectory()$ dynamic
+FileOpener : -_showErrorSnackBar()$ void
+FileOpener : +getTipoMultiFromRow()$ String
+
+class PathUtils
+PathUtils : +getPlatformAppDocumentsPath()$ dynamic
+PathUtils : +buildPdfPath()$ dynamic
+PathUtils : +isWindowsPath()$ bool
+PathUtils : +convertToPlatformPath()$ String
+
+class CustomAppBar
+CustomAppBar : +screenName String
+CustomAppBar : +subtitle1 String?
+CustomAppBar : +subtitle2 String?
+CustomAppBar : +actions List~Widget~?
+CustomAppBar : +backgroundColor Color
+CustomAppBar o-- Color
+CustomAppBar : +centerTitle bool
+CustomAppBar : +preferredSize Size
+CustomAppBar o-- Size
+CustomAppBar : +build() Widget
+StatelessWidget <|-- CustomAppBar
+PreferredSizeWidget <|.. CustomAppBar
+
+class SimpleCustomAppBar
+SimpleCustomAppBar : +screenName String
+SimpleCustomAppBar : +actions List~Widget~?
+SimpleCustomAppBar : +backgroundColor Color
+SimpleCustomAppBar o-- Color
+SimpleCustomAppBar : +preferredSize Size
+SimpleCustomAppBar o-- Size
+SimpleCustomAppBar : +build() Widget
+StatelessWidget <|-- SimpleCustomAppBar
+PreferredSizeWidget <|.. SimpleCustomAppBar
+
+class ImportProgressWidget
+ImportProgressWidget : +progress double
+ImportProgressWidget : +status String
+ImportProgressWidget : +totalFiles int
+ImportProgressWidget : +currentFile int
+ImportProgressWidget : +build() Widget
+ImportProgressWidget : -_buildStepIndicator() Widget
+StatelessWidget <|-- ImportProgressWidget
+
+class MainScaffold
+MainScaffold : +body Widget
+MainScaffold o-- Widget
+MainScaffold : +title String
+MainScaffold : +actions List~Widget~?
+MainScaffold : +showConsole bool
+MainScaffold : +onToggleConsole void Function
+MainScaffold o-- void Function
+MainScaffold : +onChangeBackground void Function
+MainScaffold o-- void Function
+MainScaffold : +databaseStatus String
+MainScaffold : +isLoading bool
+MainScaffold : +onRefresh void Function
+MainScaffold o-- void Function
+MainScaffold : +onClearLog void Function
+MainScaffold o-- void Function
+MainScaffold : +build() Widget
+StatelessWidget <|-- MainScaffold
+
+class PersistentSidebar
+PersistentSidebar : +child Widget
+PersistentSidebar o-- Widget
+PersistentSidebar : +currentAppBarTitle String
+PersistentSidebar : +currentDatabaseStatus String
+PersistentSidebar : +isLoading bool
+PersistentSidebar : +onRefresh void Function
+PersistentSidebar o-- void Function
+PersistentSidebar : +onClearLog void Function
+PersistentSidebar o-- void Function
+PersistentSidebar : +onOpenDbTools void Function?
+PersistentSidebar o-- void Function
+PersistentSidebar : +onOpenPdfTools void Function?
+PersistentSidebar o-- void Function
+PersistentSidebar : +position SidebarPosition
+PersistentSidebar o-- SidebarPosition
+PersistentSidebar : +sidebarSize double
+PersistentSidebar : +createState() State<PersistentSidebar>
+StatefulWidget <|-- PersistentSidebar
+
+class _PersistentSidebarState
+_PersistentSidebarState : -_showGestioneSistema bool
+_PersistentSidebarState : -_showImportExport bool
+_PersistentSidebarState : -_showStrumenti bool
+_PersistentSidebarState : -_navigateToScreen() void
+_PersistentSidebarState : +build() Widget
+_PersistentSidebarState : -_buildVerticalSidebar() Widget
+_PersistentSidebarState : -_buildHorizontalSidebar() Widget
+_PersistentSidebarState : -_buildSidebarContent() Widget
+_PersistentSidebarState : -_buildHorizontalSidebarContent() Widget
+_PersistentSidebarState : -_buildSidebarHeader() Widget
+_PersistentSidebarState : -_buildHorizontalHeader() Widget
+_PersistentSidebarState : -_buildSidebarSection() Widget
+_PersistentSidebarState : -_buildHorizontalSection() Widget
+_PersistentSidebarState : -_buildSidebarItem() Widget
+_PersistentSidebarState : -_buildHorizontalItem() Widget
+_PersistentSidebarState : -_buildActionButtons() Widget
+State <|-- _PersistentSidebarState
+
+class SidebarPosition
+<<enumeration>> SidebarPosition
+SidebarPosition : +index int
+SidebarPosition : +values$ List~SidebarPosition~
+SidebarPosition : +left$ SidebarPosition
+SidebarPosition o-- SidebarPosition
+SidebarPosition : +top$ SidebarPosition
+SidebarPosition o-- SidebarPosition
+Enum <|.. SidebarPosition

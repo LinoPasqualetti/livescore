@@ -1,0 +1,48 @@
+﻿@startuml
+title LiveScore - Simple Architecture
+left to right direction
+
+package "User Interface" {
+  [Csv Viewer] as CSV
+  [Main Screen] as MAIN
+  [Dashboard] as DASH
+}
+
+package "Business Logic" {
+  [Database Service] as DB_SERVICE
+  [CSV Processor] as CSV_PROC
+}
+
+package "Data Layer" {
+  [SQLite Database] as DB
+  [Brano Model] as BRANO
+  [PDF Models] as PDF
+}
+
+package "Utilities" {
+  [Database Helper] as DB_HELP
+  [File Manager] as FILE_MGR
+}
+
+User -> CSV : views files
+User -> MAIN : manages data
+User -> DASH : sees stats
+
+CSV -> CSV_PROC : processes
+CSV -> DB_SERVICE : queries
+MAIN -> DB_SERVICE : CRUD ops
+DASH -> DB_SERVICE : analytics
+
+DB_SERVICE -> DB : SQL queries
+DB_SERVICE -> BRANO : handles
+DB_SERVICE -> PDF : manages
+
+DB_SERVICE -> DB_HELP : utilities
+CSV_PROC -> FILE_MGR : file ops
+
+note right of DB_SERVICE
+  Central service for all
+  database operations
+end note
+
+@enduml

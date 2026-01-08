@@ -1,4 +1,4 @@
-// lib/screens/funzioni_variazione_dati_screen.dart - VERSIONE RIPRISTINATA ORIGINALE
+// lib/screens/funzioni_variazione_dati_screen.dart - VERSIONE MODIFICATA
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -63,9 +63,30 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
   String _processSimpleSearchTerms(String searchText) {
     final text = searchText.trim();
     if (text.isEmpty) return '';
-    final words = text.split(' ').where((w) => w.isNotEmpty).map((w) => w.trim()).toList();
-    final processed = words.map((w) => (w.length >= 3 && !w.endsWith('*')) ? '$w*' : w).toList();
-    return processed.join(' AND ');
+
+    // Rimuovi apostrofi e caratteri speciali problematici
+    final cleanedText = text.replaceAll("'", " ").replaceAll("’", " ").replaceAll("`", " ");
+
+    final words = cleanedText.split(' ').where((w) => w.isNotEmpty).map((w) => w.trim()).toList();
+
+    // Per parole di almeno 3 caratteri, aggiungi wildcard *
+    final processed = words.map((w) {
+      // Rimuovi eventuali punteggiatura finale
+      final cleanWord = w.replaceAll(RegExp(r'[.,;:!?]$'), '');
+      if (cleanWord.length >= 3 && !cleanWord.endsWith('*')) {
+        return '$cleanWord*';
+      }
+      return cleanWord;
+    }).toList();
+
+    // Crea una query che cerca tutte le parole (AND) sia in titolo che autore
+    if (processed.isEmpty) return '';
+
+    // Crea query per titolo e autore separatamente
+    final titleQuery = processed.map((w) => 'titolo:$w').join(' AND ');
+    final authorQuery = processed.map((w) => 'autore:$w').join(' AND ');
+
+    return '($titleQuery) OR ($authorQuery)';
   }
 
   Future<void> _executeQuery() async {
@@ -83,7 +104,22 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
         final ftsOperators = [' OR ', ' AND ', ' NOT ', ' NEAR(', '*', '"', '(', ')', '-', ':'];
         final isAdvanced = ftsOperators.any((op) => searchText.toUpperCase().contains(op));
 
-        String match = isAdvanced ? searchText : '(titolo:${_processSimpleSearchTerms(searchText)}) OR (autore:${_processSimpleSearchTerms(searchText)})';
+        String match;
+        if (isAdvanced) {
+          match = searchText;
+        } else {
+          // Usa la funzione migliorata che gestisce apostrofi
+          match = _processSimpleSearchTerms(searchText);
+
+          // DEBUG: Stampa la query generata
+          debugPrint('🔍 Query FTS generata: $match');
+
+          // Se la query è vuota dopo il processamento, cerca comunque la stringa originale
+          if (match.isEmpty) {
+            match = '(titolo:$searchText*) OR (autore:$searchText*)';
+          }
+        }
+
         // MODIFICATO: Utilizzo di IdBra come chiave primaria per il join con FTS
         whereClauses.add('a.IdBra IN (SELECT rowid FROM spartiti_fts WHERE spartiti_fts MATCH ?)');
         whereArgs.add(match);
@@ -155,7 +191,12 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
           children: [
             TextField(
               controller: _ricercaController,
-              decoration: const InputDecoration(hintText: 'Cerca brano o autore...', border: OutlineInputBorder(), isDense: true),
+              decoration: const InputDecoration(
+                hintText: 'Cerca brano o autore...',
+                border: OutlineInputBorder(),
+                isDense: true,
+                suffixIcon: Icon(Icons.search),
+              ),
               onSubmitted: (_) => _executeQuery(),
             ),
             const SizedBox(height: 10),

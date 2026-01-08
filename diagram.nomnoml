@@ -1,0 +1,2038 @@
+[CsvViewerScreen
+  |
+  +State<CsvViewerScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[CsvViewerScreen]
+
+[_CsvViewerScreenState
+  |
+  -_csvData: List<List<dynamic>>;
+  -_filteredCsvData: List<List<dynamic>>;
+  -_searchController: TextEditingController;
+  -_basePdfPath: String;
+  -_columnIndexMap: Map<String, int>;
+  -_csvHeaders: List<String>;
+  -_csvHasHeaders: bool;
+  <static>+fixedIndexTitolo: int;
+  <static>+fixedIndexNumPag: int;
+  <static>+fixedIndexNumOrig: int;
+  <static>+fixedIndexVolume: int;
+  <static>+fixedIndexAutore: int;
+  <static>+fixedIndexStrumento: int;
+  <static>+fixedIndexProvenienza: int;
+  <static>+fixedIndexIdBra: int;
+  <static>+fixedIndexPrimoLink: int;
+  <static>+keyTitolo: String;
+  <static>+keyNumPag: String;
+  <static>+keyVolume: String;
+  <static>+keyPercRadice: String;
+  <static>+keyPercResto: String;
+  <static>+keyAutore: String;
+  <static>+keyStrumento: String;
+  <static>+keyIdBra: String;
+  <static>+keyPrimoLink: String;
+  <static>+keyNumOrig: String;
+  <static>+keyTipoDocu: String;
+  <static>+keyArchivioProvenienza: String;
+  <static>+keyTipoMulti: String;
+  <static>+keyIdVolume: String;
+  +$numPag: String?
+  |
+  -String _getCellValue();
+  -Map<String, int> _createColumnIndexMap();
+  -dynamic _openPdfInExternalBrowser();
+  -String _getValueFromRow();
+  +void initState();
+  +void dispose();
+  -dynamic _pickAndLoadCsv();
+  -void _filterData();
+  -void _handleOpenPdfAction();
+  -dynamic _askForBasePath();
+  +Widget build()
+]
+
+[_CsvViewerScreenState]o-[TextEditingController]
+[<abstract>State]<:-[_CsvViewerScreenState]
+
+[DatabaseHelper
+  |
+  <static>-_dbName: String;
+  <static>-_dbVersion: int;
+  <static>+tableAppSystemData: String;
+  <static>+colId: String;
+  <static>+colKey: String;
+  <static>+colValue: String;
+  <static>+instance: DatabaseHelper;
+  <static>-_database: Database?;
+  +database: dynamic
+  |
+  -dynamic _initDatabase();
+  -dynamic _onCreate();
+  -dynamic _seedAppSystemData();
+  +dynamic upsertSystemData();
+  +dynamic getSystemData();
+  +dynamic getAllSystemData()
+]
+
+[DatabaseHelper]o-[DatabaseHelper]
+[DatabaseHelper]o-[<abstract>Database]
+
+[DatabaseService
+  |
+  <static>-_instance: DatabaseService;
+  <static>-_database: Database?;
+  +database: dynamic
+  |
+  -dynamic _initDatabase();
+  -dynamic _onCreate();
+  +dynamic importBraniFromCsv()
+]
+
+[DatabaseService]o-[DatabaseService]
+[DatabaseService]o-[<abstract>Database]
+
+[FilePathResult
+  |
+  +exists: bool;
+  +fullPath: String?;
+  +message: String;
+  +isSuccess: bool
+]
+
+[ValidaPercorso
+  |
+  <static>+dynamic checkGenericFilePath()
+]
+
+[FilePathResult
+  |
+  +exists: bool;
+  +fullPath: String?;
+  +message: String;
+  +isSuccess: bool
+]
+
+[ValidaPercorso
+  |
+  <static>+dynamic checkGenericFilePath()
+]
+
+[MyApp
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[MyApp]
+
+[MainScreen
+  |
+  +State<MainScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[MainScreen]
+
+[_MainScreenState
+  |
+  -_isInitializing: bool;
+  -_initError: String?
+  |
+  +void initState();
+  +Widget build()
+]
+
+[<abstract>State]<:-[_MainScreenState]
+
+[MyApp
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[MyApp]
+
+[ErrorApp
+  |
+  +error: String;
+  +stackTrace: String
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[ErrorApp]
+
+[MyApp
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[MyApp]
+
+[Brano
+  |
+  +idBra: int?;
+  +tipoMulti: String?;
+  +tipoDocu: String?;
+  +titolo: String;
+  +autore: String?;
+  +strum: String?;
+  +archivioProvenienza: String?;
+  +volume: String?;
+  +numPag: int?;
+  +numOrig: int?;
+  +primoLink: String?
+  |
+  +Map<String, dynamic> toMap();
+  +String toString()
+]
+
+[PdfPage
+  |
+  +pageNumber: int;
+  +rawText: String;
+  +tables: List<PdfTable>;
+  +paragraphs: List<String>;
+  +pageSize: dynamic
+]
+
+[PdfTable
+  |
+  +pageNumber: int;
+  +bounds: dynamic;
+  +rows: List<List<String>>;
+  +headers: List<String>;
+  +type: TableType;
+  +columnCount: int;
+  +rowCount: int
+]
+
+[PdfTable]o-[TableType]
+
+[ExtractionResult
+  |
+  +pdfPath: String;
+  +extractionDate: DateTime;
+  +pages: List<PdfPage>;
+  +allTables: List<PdfTable>;
+  +allText: List<String>;
+  +stats: ExtractionStats;
+  +csvOutputPath: String?
+]
+
+[ExtractionResult]o-[ExtractionStats]
+
+[ExtractionStats
+  |
+  +totalPages: int;
+  +tablesFound: int;
+  +rowsExtracted: int;
+  +columnsFound: int;
+  +extractionTime: Duration;
+  +warnings: List<String>;
+  +errors: List<String>
+]
+
+[TableType
+  |
+  +index: int;
+  <static>+values: List<TableType>;
+  <static>+UNKNOWN: TableType;
+  <static>+CATALOG: TableType;
+  <static>+INVENTORY: TableType;
+  <static>+PRICE_LIST: TableType;
+  <static>+CONTACT_LIST: TableType;
+  <static>+SCHEDULE: TableType
+]
+
+[TableType]o-[TableType]
+[Enum]<:--[TableType]
+
+[PdfExtractorService
+  |
+  <static>-_instance: PdfExtractorService;
+  -_pdfParser: dynamic;
+  -_tableDetector: TableDetector;
+  -_textProcessor: TextProcessor;
+  -_csvGenerator: dynamic
+  |
+  +dynamic extractFromPdf();
+  +dynamic extractTextOnly();
+  +dynamic extractTablesWithPattern();
+  +dynamic convertPdfToCsv();
+  +dynamic extractImagesFromPdf();
+  +dynamic analyzePdfStructure();
+  +dynamic extractPdfMetadata();
+  -String _extractTextFromPage();
+  -bool _hasTablePattern()
+]
+
+[PdfExtractorService]o-[PdfExtractorService]
+[PdfExtractorService]o-[TableDetector]
+[PdfExtractorService]o-[TextProcessor]
+
+[ExtractionConfig
+  |
+  +extractText: bool;
+  +detectTables: bool;
+  +generateCsv: bool;
+  +tableDetection: TableDetectionConfig;
+  +csvConfig: CsvConfig;
+  +extractImages: bool;
+  +preserveFormatting: bool
+  |
+  +String toString()
+]
+
+[ExtractionConfig]o-[TableDetectionConfig]
+[ExtractionConfig]o-[CsvConfig]
+
+[TableDetectionConfig
+  |
+  +minConfidence: double;
+  +minRows: int;
+  +minColumns: int;
+  +detectHeaders: bool;
+  +knownHeaders: List<String>;
+  +mergeAdjacentTables: bool
+]
+
+[CsvConfig
+  |
+  +separator: String;
+  +includeHeaders: bool;
+  +escapeSpecialChars: bool;
+  +encoding: String;
+  +addBom: bool;
+  +dateFormat: String
+]
+
+[PdfStructure
+  |
+  +pdfPath: String;
+  +totalPages: int;
+  +pages: List<PageStructure>;
+  +analysisTime: Duration;
+  +error: String?
+]
+
+[PageStructure
+  |
+  +pageNumber: int;
+  +wordCount: int;
+  +lineCount: int;
+  +paragraphCount: int;
+  +hasTablePattern: bool;
+  +dimensions: String
+]
+
+[PdfMetadata
+  |
+  +fileName: String;
+  +fileSize: int?;
+  +pageCount: int?;
+  +creationDate: DateTime?;
+  +modificationDate: DateTime?;
+  +author: String?;
+  +title: String?;
+  +subject: String?;
+  +keywords: String?;
+  +producer: String?;
+  +creator: String?
+]
+
+[TableRegion
+  |
+  +pageNumber: int;
+  +boundingBox: Rectangle<double>;
+  +cells: List<TableCell>;
+  +confidence: double
+  |
+  +Map<String, dynamic> toJson()
+]
+
+[TableRegion]o-[Rectangle]
+
+[TableCell
+  |
+  +boundingBox: Rectangle<double>;
+  +text: String;
+  +row: int;
+  +column: int;
+  +rowSpan: int;
+  +colSpan: int
+]
+
+[TableCell]o-[Rectangle]
+
+[TableDetectionConfig
+  |
+  +minCellWidth: double;
+  +minCellHeight: double;
+  +maxGapX: double;
+  +maxGapY: double;
+  +minRows: double;
+  +minCols: double;
+  +minTableWidth: double;
+  +minTableHeight: double;
+  +textDensityThreshold: double
+]
+
+[TableDetector
+  |
+  +config: TableDetectionConfig
+  |
+  +List<TableRegion> detectTables();
+  -List<TableRegion> _detectTablesInPage();
+  -List<TableCell> _groupTextIntoPotentialCells();
+  -List<TableCell> _mergeHorizontalCells();
+  -List<TableCell> _mergeVerticalCells();
+  -List<List<TableCell>> _groupCellsIntoRows();
+  -List<List<TableCell>> _groupCellsIntoColumns();
+  -List<TableStructure> _identifyTableStructures();
+  -List<TableCell> _getCellsInRegion();
+  -bool _isValidTableStructure();
+  -TableRegion? _createTableRegion();
+  -double _calculateConfidence();
+  -double _calculateVerticalOverlap();
+  -double _calculateHorizontalOverlap()
+]
+
+[TableDetector]o-[TableDetectionConfig]
+
+[TableStructure
+  |
+  +rows: List<List<TableCell>>;
+  +columns: List<List<TableCell>>;
+  +startRow: int;
+  +endRow: int;
+  +startCol: int;
+  +endCol: int
+]
+
+[TextProcessor
+  |
+  +dynamic processPageText();
+  -String _cleanTextLine();
+  -bool _isEndOfParagraph()
+]
+
+[<abstract>OpenerPlatformInterface
+  |
+  <static>+instance: OpenerPlatformInterface
+  |
+  +dynamic openPdf()
+]
+
+[<abstract>OpenerPlatformInterface]o-[<abstract>OpenerPlatformInterface]
+
+[OtherOpener
+  |
+  +dynamic openPdf()
+]
+
+[<abstract>OpenerPlatformInterface]<:--[OtherOpener]
+
+[WebOpener
+  |
+  +dynamic openPdf()
+]
+
+[<abstract>OpenerPlatformInterface]<:--[WebOpener]
+
+[WindowsOpener
+  |
+  +dynamic openPdf();
+  -dynamic _showErrorDialog()
+]
+
+[<abstract>OpenerPlatformInterface]<:--[WindowsOpener]
+
+[AddBranoScreen
+  |
+  +State<AddBranoScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[AddBranoScreen]
+
+[_AddBranoScreenState
+  |
+  -_formKey: GlobalKey<FormState>;
+  -_databaseService: DatabaseService;
+  -_titoloController: TextEditingController;
+  -_tipoMultiController: TextEditingController;
+  -_tipoDocuController: TextEditingController;
+  -_autoreController: TextEditingController;
+  -_strumController: TextEditingController;
+  -_archivioProvenienzaController: TextEditingController;
+  -_volumeController: TextEditingController;
+  -_numPagController: TextEditingController;
+  -_numOrigController: TextEditingController;
+  -_primoLinkController: TextEditingController
+  |
+  -dynamic _saveBrano();
+  +void dispose();
+  +Widget build()
+]
+
+[_AddBranoScreenState]o-[<abstract>GlobalKey]
+[_AddBranoScreenState]o-[DatabaseService]
+[_AddBranoScreenState]o-[TextEditingController]
+[<abstract>State]<:-[_AddBranoScreenState]
+
+[CsvViewerScreen
+  |
+  +State<CsvViewerScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[CsvViewerScreen]
+
+[_CsvViewerScreenState
+  |
+  -_csvData: List<List<dynamic>>;
+  -_filteredCsvData: List<List<dynamic>>;
+  -_searchController: TextEditingController;
+  -_basePdfPath: String;
+  -_columnIndexMap: Map<String, int>;
+  -_csvHeaders: List<String>;
+  -_csvHasHeaders: bool;
+  <static>+fixedIndexTitolo: int;
+  <static>+fixedIndexNumPag: int;
+  <static>+fixedIndexNumOrig: int;
+  <static>+fixedIndexVolume: int;
+  <static>+fixedIndexAutore: int;
+  <static>+fixedIndexStrumento: int;
+  <static>+fixedIndexProvenienza: int;
+  <static>+fixedIndexIdBra: int;
+  <static>+fixedIndexPrimoLink: int;
+  <static>+keyTitolo: String;
+  <static>+keyNumPag: String;
+  <static>+keyVolume: String;
+  <static>+keyAutore: String;
+  <static>+keyStrumento: String;
+  <static>+keyIdBra: String;
+  <static>+keyPrimoLink: String;
+  <static>+keyNumOrig: String;
+  <static>+keyTipoDocu: String;
+  <static>+keyArchivioProvenienza: String;
+  <static>+keyTipoMulti: String;
+  <static>+keyIdVolume: String;
+  +$numPag: String?
+  |
+  -String _getCellValue();
+  -Map<String, int> _createColumnIndexMap();
+  -dynamic _openPdfInExternalBrowser();
+  -String _getValueFromRow();
+  +void initState();
+  +void dispose();
+  -dynamic _pickAndLoadCsv();
+  -void _filterData();
+  -void _handleOpenPdfAction();
+  -dynamic _askForBasePath();
+  +dynamic ()
+]
+
+[_CsvViewerScreenState]o-[TextEditingController]
+[<abstract>State]<:-[_CsvViewerScreenState]
+
+[CsvViewerScreen
+  |
+  +State<CsvViewerScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[CsvViewerScreen]
+
+[_CsvViewerScreenState
+  |
+  -_cercaTitoloController: TextEditingController;
+  -_cercaAutoreController: TextEditingController;
+  -_cercaProvenienzaController: TextEditingController;
+  -_cercaVolumeController: TextEditingController;
+  -_cercaTipoMultiController: TextEditingController;
+  -_cercaStrumentoController: TextEditingController;
+  -_csvData: List<List<dynamic>>;
+  -_filteredCsvData: List<List<dynamic>>;
+  -_queryTitolo: String;
+  -_queryAutore: String;
+  -_queryProvenienza: String;
+  -_queryVolume: String;
+  -_queryTipoMulti: String;
+  -_queryStrumento: String;
+  +Laricerca: String;
+  -_columnIndexMap: Map<String, int>;
+  -_csvHeaders: List<String>;
+  -_percorsoPdfForAppBar: String;
+  +wantKeepAlive: bool
+  |
+  +void initState();
+  -dynamic _loadGlobalConfig();
+  +void dispose();
+  -dynamic _showAdvancedFiltersDialog();
+  -void _openFileFromRow();
+  -String _getCellValue();
+  -Map<String, int> _createColumnIndexMap();
+  -dynamic _pickAndLoadCsv();
+  -void _filterData();
+  +Widget build();
+  -Widget _buildEmptyState();
+  -Widget _buildCsvList()
+]
+
+[_CsvViewerScreenState]o-[TextEditingController]
+[<abstract>State]<:-[_CsvViewerScreenState]
+[<abstract>AutomaticKeepAliveClientMixin]<:-[_CsvViewerScreenState]
+
+[CsvViewerScreen
+  |
+  +State<CsvViewerScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[CsvViewerScreen]
+
+[_CsvViewerScreenState
+  |
+  -_cercaTitoloController: TextEditingController;
+  -_cercaAutoreController: TextEditingController;
+  -_cercaProvenienzaController: TextEditingController;
+  -_cercaVolumeController: TextEditingController;
+  -_cercaTipoMultiController: TextEditingController;
+  -_cercaStrumentoController: TextEditingController;
+  -_csvData: List<List<dynamic>>;
+  -_filteredCsvData: List<List<dynamic>>;
+  -_queryTitolo: String;
+  -_queryAutore: String;
+  -_queryProvenienza: String;
+  -_queryVolume: String;
+  -_queryTipoMulti: String;
+  -_queryStrumento: String;
+  +Laricerca: String;
+  -_currentFilePath: String;
+  -_columnIndexMap: Map<String, int>;
+  -_csvHeaders: List<String>;
+  -_percorsoPdfForAppBar: String;
+  -_tempCsvFiles: List<String>;
+  -_selectedTempFile: String?;
+  -_isLoading: bool;
+  +wantKeepAlive: bool
+  |
+  +void initState();
+  -dynamic _loadGlobalConfig();
+  -dynamic _loadTempCsvFiles();
+  -dynamic _loadCsvFile();
+  -dynamic _loadMostRecentCsv();
+  -List<String> _parseCsvLine();
+  -Map<String, int> _createColumnIndexMap();
+  -String _getCellValue();
+  -void _resetCsvData();
+  -dynamic _pickAndLoadCsv();
+  -dynamic _processCsvContent();
+  -dynamic _showTempFilesDialog();
+  -void _showSnackBar();
+  -String _formatBytes();
+  +void dispose();
+  -dynamic _showAdvancedFiltersDialog();
+  -void _openFileFromRow();
+  -Widget _buildCsvList();
+  -void _filterData();
+  -void _clearAllData();
+  +Widget build();
+  -Widget _buildEmptyState()
+]
+
+[_CsvViewerScreenState]o-[TextEditingController]
+[<abstract>State]<:-[_CsvViewerScreenState]
+[<abstract>AutomaticKeepAliveClientMixin]<:-[_CsvViewerScreenState]
+
+[DashboardScreen
+  |
+  +_DashboardScreenState createState()
+]
+
+[<abstract>StatefulWidget]<:-[DashboardScreen]
+
+[_DashboardScreenState
+  |
+  -_pageController: PageController;
+  -_currentIndex: int;
+  -_pages: List<Widget>
+  |
+  +void initState();
+  +void dispose();
+  -void _onTabTapped();
+  +Widget build()
+]
+
+[_DashboardScreenState]o-[PageController]
+[<abstract>State]<:-[_DashboardScreenState]
+
+[DeviceSelectionScreen
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[DeviceSelectionScreen]
+
+[DichiarazioneFileVolumeScreen
+  |
+  +_DichiarazioneFileVolumeScreenState createState()
+]
+
+[<abstract>StatefulWidget]<:-[DichiarazioneFileVolumeScreen]
+
+[_DichiarazioneFileVolumeScreenState
+  |
+  -_selectedFilePath: String?;
+  -_selectedFileType: String?;
+  -_csvPreviewData: List<Map<String, dynamic>>;
+  -_csvHeaders: List<String>;
+  -_csvTotalRows: int;
+  -_isPreviewLoaded: bool;
+  -_columnMapping: Map<String, String>;
+  -_availableDbColumns: List<String>;
+  -_deduplicateVolumes: bool;
+  -_createMissingVolumes: bool;
+  -_preserveExisting: bool;
+  -_importMode: String;
+  -_duplicateResolution: String;
+  -_importStats: Map<String, dynamic>;
+  -_cataloghiDisponibili: List<Map<String, dynamic>>;
+  -_selectedCatalogDbName: String?;
+  -_tempCsvFiles: List<Map<String, dynamic>>;
+  -_selectedTempFile: String?;
+  -_isLoading: bool;
+  -_isImporting: bool;
+  -_currentImportProgress: int;
+  -_totalToImport: int
+  |
+  +void initState();
+  -void _resetColumnMapping();
+  -dynamic _loadCataloghi();
+  -dynamic _loadTempCsvFiles();
+  -dynamic _loadCsvPreview();
+  -void _autoMapColumns();
+  -dynamic _pickFile();
+  -dynamic _pickFileFromCache();
+  -dynamic _importFileAdvanced();
+  -dynamic _importFileSimple();
+  -void _showSuccessDialog();
+  -void _showAdvancedSuccessDialog();
+  -String _getDuplicateResolutionDescription();
+  -void _showSnackBar();
+  -Widget _buildCsvPreview();
+  -Widget _buildColumnMapping();
+  -Widget _buildImportOptions();
+  -Widget _buildFileInfo();
+  -Widget _buildCacheInfo();
+  -Widget _buildImportProgress();
+  +Widget build()
+]
+
+[<abstract>State]<:-[_DichiarazioneFileVolumeScreenState]
+
+[ElencoVolumiCatalogoScreen
+  |
+  +State<ElencoVolumiCatalogoScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[ElencoVolumiCatalogoScreen]
+
+[_ElencoVolumiCatalogoScreenState
+  |
+  -_gruppiVolumi: Map<String, List<Map<String, dynamic>>>;
+  -_nomiArchivi: List<String>;
+  -_isLoading: bool;
+  -_error: String?;
+  -_searchController: TextEditingController
+  |
+  +void initState();
+  +void dispose();
+  -dynamic _loadVolumi();
+  -dynamic _deleteVolumeIfEmpty();
+  +Widget build();
+  -Widget _buildBody();
+  -Widget _buildVolumeRow()
+]
+
+[_ElencoVolumiCatalogoScreenState]o-[TextEditingController]
+[<abstract>State]<:-[_ElencoVolumiCatalogoScreenState]
+
+[EsportaCatalogoCsvScreen
+  |
+  +State<EsportaCatalogoCsvScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[EsportaCatalogoCsvScreen]
+
+[_EsportaCatalogoCsvScreenState
+  |
+  +databaseService: DatabaseService;
+  -_exportType: String;
+  -_status: String;
+  -_progress: double;
+  -_isProcessing: bool;
+  -_generatedFilePath: String?;
+  -_exportedRecords: int;
+  -_fileNameController: TextEditingController;
+  -_volumeTextController: TextEditingController;
+  -_archivioTextController: TextEditingController;
+  -_autoreTextController: TextEditingController;
+  -_strumentoTextController: TextEditingController;
+  -_idVolumeController: TextEditingController;
+  -_selectedVolume: String?;
+  -_selectedArchivio: String?;
+  -_selectedAutore: String?;
+  -_selectedStrumento: String?;
+  -_consoleOutput: List<String>;
+  -_consoleScrollController: ScrollController;
+  -_exportOptions: List<Map<String, dynamic>>;
+  -_volumes: List<String>;
+  -_archivi: List<String>;
+  -_autori: List<String>;
+  -_strumenti: List<String>
+  |
+  +void initState();
+  -void _generateDefaultFileName();
+  -void _updateFileName();
+  -dynamic _loadCatalogData();
+  -void _addConsoleOutput();
+  -String _sanitizeFileName();
+  -void _showError();
+  -dynamic _saveExportLog();
+  -dynamic _exportToCsv();
+  -void _updateProgress();
+  -dynamic _createFallbackStatsFile();
+  -void _copyToClipboard();
+  -void _openFileExplorer();
+  -void _clearConsole();
+  -Widget _buildExportTypeInputs();
+  +Widget build()
+]
+
+[_EsportaCatalogoCsvScreenState]o-[DatabaseService]
+[_EsportaCatalogoCsvScreenState]o-[TextEditingController]
+[_EsportaCatalogoCsvScreenState]o-[ScrollController]
+[<abstract>State]<:-[_EsportaCatalogoCsvScreenState]
+
+[ExportCsvScreen
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[ExportCsvScreen]
+
+[FunzioniVariazioneDatiScreen
+  |
+  +State<FunzioniVariazioneDatiScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[FunzioniVariazioneDatiScreen]
+
+[_FunzioniVariazioneDatiScreenState
+  |
+  -_isQueryRunning: bool;
+  -_error: String?;
+  -_queryResults: List<Map<String, dynamic>>;
+  -_dbQueryTime: Duration?;
+  -_ricercaController: TextEditingController;
+  -_strumentoController: TextEditingController;
+  -_volumeController: TextEditingController;
+  -_provenienzaController: TextEditingController;
+  -_tipoMultiController: TextEditingController;
+  -_autoreController: TextEditingController;
+  +wantKeepAlive: bool
+  |
+  +void initState();
+  +void dispose();
+  -void _onDbChange();
+  -String _processSimpleSearchTerms();
+  -dynamic _executeQuery();
+  -dynamic _openPdfFromRow();
+  +Widget build();
+  -Widget _buildResultsSection();
+  -void _showFiltersModal()
+]
+
+[_FunzioniVariazioneDatiScreenState]o-[TextEditingController]
+[<abstract>State]<:-[_FunzioniVariazioneDatiScreenState]
+[<abstract>AutomaticKeepAliveClientMixin]<:-[_FunzioniVariazioneDatiScreenState]
+
+[GeneraIndiciFtsScreen
+  |
+  +State<GeneraIndiciFtsScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[GeneraIndiciFtsScreen]
+
+[_GeneraIndiciFtsScreenState
+  |
+  -_isProcessing: bool;
+  -_status: String;
+  -_progress: double
+  |
+  -dynamic _generateFtsIndices();
+  +Widget build()
+]
+
+[<abstract>State]<:-[_GeneraIndiciFtsScreenState]
+
+[GestioneDatiGlobaliScreen
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[GestioneDatiGlobaliScreen]
+
+[GestioneIndiciScreen
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[GestioneIndiciScreen]
+
+[GestioneVariazioniScreen
+  |
+  +State<GestioneVariazioniScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[GestioneVariazioniScreen]
+
+[_GestioneVariazioniScreenState
+  |
+  +databaseService: DatabaseService;
+  -_cataloghi: List<Map<String, dynamic>>;
+  -_isLoading: bool;
+  -_status: String;
+  -_showGestioneSistema: bool;
+  -_showImportExport: bool;
+  -_showStrumenti: bool;
+  -_showConsole: bool;
+  -_consoleOutput: List<String>;
+  -_consoleScrollController: ScrollController;
+  -_backgroundImage: String;
+  -_backgroundColor: Color;
+  -_useImageBackground: bool
+  |
+  +void initState();
+  -void _addConsoleOutput();
+  -dynamic _caricaCataloghi();
+  -dynamic _produciSommarioDaPDF();
+  -Widget _buildPdfOptionsDialog();
+  -Widget _buildOptionChip();
+  -dynamic _showSummaryPreview();
+  -Color _getLevelColor();
+  -dynamic _importSummaryToCatalog();
+  -dynamic _exportSummaryToCsv();
+  -dynamic _cambiaBackground();
+  -Widget _buildColorOption();
+  -dynamic _selezionaImmagineDispositivo();
+  +Widget build();
+  -Widget _buildConsoleArea();
+  -Widget _buildEmptyArea();
+  -Widget _buildSidebarSection();
+  -Widget _buildSidebarItem();
+  -Widget _buildConsoleOutput();
+  -void _clearConsole();
+  -void _mostraMessaggio();
+  -void _mostraStrumentiDB();
+  -Widget _buildDialogButton();
+  -void _mostraSviluppo();
+  -void _sincronizzaFTS();
+  -void _ottimizzaDatabase();
+  -void _eseguiDiagnostica();
+  -void _puliziaDatabase()
+]
+
+[_GestioneVariazioniScreenState]o-[DatabaseService]
+[_GestioneVariazioniScreenState]o-[ScrollController]
+[_GestioneVariazioniScreenState]o-[Color]
+[<abstract>State]<:-[_GestioneVariazioniScreenState]
+
+[GestioneVariazioniScreen
+  |
+  +State<GestioneVariazioniScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[GestioneVariazioniScreen]
+
+[_GestioneVariazioniScreenState
+  |
+  +databaseService: DatabaseService;
+  -_cataloghi: List<Map<String, dynamic>>;
+  -_isLoading: bool;
+  -_status: String;
+  -_showGestioneSistema: bool;
+  -_showImportExport: bool;
+  -_showStrumenti: bool;
+  -_showConsole: bool;
+  -_consoleOutput: List<String>;
+  -_consoleScrollController: ScrollController;
+  -_backgroundImage: String;
+  -_backgroundColor: Color;
+  -_useImageBackground: bool
+  |
+  +void initState();
+  -void _addConsoleOutput();
+  -dynamic _caricaCataloghi();
+  -dynamic _produciSommarioDaPDF();
+  -Widget _buildPdfOptionsDialog();
+  -Widget _buildOptionChip();
+  -dynamic _showSummaryPreview();
+  -Color _getLevelColor();
+  -dynamic _importSummaryToCatalog();
+  -dynamic _exportSummaryToCsv();
+  -dynamic _cambiaBackground();
+  -Widget _buildColorOption();
+  -dynamic _selezionaImmagineDispositivo();
+  -Widget _buildConsoleOutput();
+  -void _clearConsole();
+  -void _mostraMessaggio();
+  -void _mostraStrumentiDB();
+  -Widget _buildDialogButton();
+  -void _mostraSviluppo();
+  -void _sincronizzaFTS();
+  -void _ottimizzaDatabase();
+  -void _eseguiDiagnostica();
+  -void _puliziaDatabase();
+  +Widget build()
+]
+
+[_GestioneVariazioniScreenState]o-[DatabaseService]
+[_GestioneVariazioniScreenState]o-[ScrollController]
+[_GestioneVariazioniScreenState]o-[Color]
+[<abstract>State]<:-[_GestioneVariazioniScreenState]
+
+[GestisciElencoCataloghi
+  |
+  +State<GestisciElencoCataloghi> createState()
+]
+
+[<abstract>StatefulWidget]<:-[GestisciElencoCataloghi]
+
+[_GestisciElencoCataloghiState
+  |
+  -_cataloghi: List<Map<String, dynamic>>;
+  -_isLoading: bool;
+  -_error: String?;
+  -_activeCatalogId: int?
+  |
+  +void initState();
+  -dynamic _loadCataloghi();
+  -dynamic _handleActivateCatalog();
+  -dynamic _navigateToVariaScreen();
+  +Widget build();
+  -Widget _buildBody()
+]
+
+[<abstract>State]<:-[_GestisciElencoCataloghiState]
+
+[GestisciElencoCataloghi
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[GestisciElencoCataloghi]
+
+[ImportSettingsScreen
+  |
+  +_ImportSettingsScreenState createState()
+]
+
+[<abstract>StatefulWidget]<:-[ImportSettingsScreen]
+
+[_ImportSettingsScreenState
+  |
+  -_csvSeparator: String;
+  -_csvEncoding: String;
+  -_autoDetectTables: bool;
+  -_extractImages: bool;
+  -_preserveFormatting: bool;
+  -_confidenceThreshold: double;
+  -_separators: List<String>;
+  -_encodings: List<String>
+  |
+  +Widget build();
+  -void _saveSettings();
+  -void _selectOutputFolder();
+  -void _selectInputFolder();
+  -void _clearCache();
+  -void _resetToDefaults()
+]
+
+[<abstract>State]<:-[_ImportSettingsScreenState]
+
+[InserisciNuoviIndiciScreen
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[InserisciNuoviIndiciScreen]
+
+[JamListScreen
+  |
+  +State<JamListScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[JamListScreen]
+
+[_JamListScreenState
+  |
+  -_databaseService: DatabaseService;
+  -_braniFuture: dynamic;
+  -_searchController: TextEditingController;
+  -_debounce: Timer?
+  |
+  +void initState();
+  +void dispose();
+  -void _refreshBrani();
+  -void _onSearchChanged();
+  +Widget build()
+]
+
+[_JamListScreenState]o-[DatabaseService]
+[_JamListScreenState]o-[TextEditingController]
+[_JamListScreenState]o-[Timer]
+[<abstract>State]<:-[_JamListScreenState]
+
+[ListaSpartitiCatalogoScreen
+  |
+  +catalogoId: int;
+  +nomeCatalogo: String;
+  +dbName: String;
+  +filtroVolume: String?;
+  +idVolumeFiltro: String?
+  |
+  +State<ListaSpartitiCatalogoScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[ListaSpartitiCatalogoScreen]
+
+[_ListaSpartitiCatalogoScreenState
+  |
+  -_isLoading: bool;
+  -_isFetchingMore: bool;
+  -_hasMoreData: bool;
+  -_error: String?;
+  -_spartiti: List<Map<String, dynamic>>;
+  -_limit: int;
+  -_offset: int;
+  -_scrollController: ScrollController
+  |
+  +void initState();
+  +void dispose();
+  -void _handleDatabaseChange();
+  -void _onScroll();
+  -dynamic _loadInitialData();
+  -dynamic _loadMoreSpartiti();
+  +Widget build();
+  -Widget _buildBody();
+  -dynamic _openPdf()
+]
+
+[_ListaSpartitiCatalogoScreenState]o-[ScrollController]
+[<abstract>State]<:-[_ListaSpartitiCatalogoScreenState]
+
+[MainScreen
+  |
+  +_MainScreenState createState()
+]
+
+[<abstract>StatefulWidget]<:-[MainScreen]
+
+[_MainScreenState
+  |
+  -_selectedIndex: int;
+  -_currentVolume: Map<String, dynamic>
+  |
+  +void initState();
+  +void dispose();
+  -dynamic _loadCurrentVolume();
+  -void _navigateTo();
+  -Widget _buildCurrentScreen();
+  +Widget build()
+]
+
+[<abstract>State]<:-[_MainScreenState]
+
+[HomePage
+  |
+  +currentVolume: Map<String, dynamic>;
+  +navigateTo: dynamic Function(int)
+  |
+  +State<HomePage> createState()
+]
+
+[HomePage]o-[dynamic Function(int)]
+[<abstract>StatefulWidget]<:-[HomePage]
+
+[_HomePageState
+  |
+  -_isReindexing: bool;
+  -_reindexProgress: double
+  |
+  -dynamic _reindexFTS();
+  +Widget build();
+  -Widget _buildMenuButton()
+]
+
+[<abstract>State]<:-[_HomePageState]
+
+[GestioneVariazioniScreen
+  |
+  +State<GestioneVariazioniScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[GestioneVariazioniScreen]
+
+[_GestioneVariazioniScreenState
+  |
+  +databaseService: DatabaseService;
+  -_cataloghi: List<Map<String, dynamic>>;
+  -_isLoading: bool;
+  -_status: String;
+  -_showGestioneSistema: bool;
+  -_showImportExport: bool;
+  -_showStrumenti: bool;
+  -_showConsole: bool;
+  -_consoleOutput: List<String>;
+  -_consoleScrollController: ScrollController;
+  -_backgroundImage: String;
+  -_backgroundColor: Color;
+  -_useImageBackground: bool
+  |
+  +void initState();
+  -void _addConsoleOutput();
+  -dynamic _caricaCataloghi();
+  -dynamic _produciSommarioDaPDF();
+  -Widget _buildPdfOptionsDialog();
+  -Widget _buildOptionChip();
+  -dynamic _showSummaryPreview();
+  -Color _getLevelColor();
+  -dynamic _importSummaryToCatalog();
+  -dynamic _exportSummaryToCsv();
+  -dynamic _cambiaBackground();
+  -Widget _buildColorOption();
+  -dynamic _selezionaImmagineDispositivo();
+  +Widget build();
+  -Widget _buildConsoleArea();
+  -Widget _buildEmptyArea();
+  -Widget _buildSidebarSection();
+  -Widget _buildSidebarItem();
+  -Widget _buildConsoleOutput();
+  -void _clearConsole();
+  -void _mostraMessaggio();
+  -void _mostraStrumentiDB();
+  -Widget _buildDialogButton();
+  -void _mostraSviluppo();
+  -void _sincronizzaFTS();
+  -void _ottimizzaDatabase();
+  -void _eseguiDiagnostica();
+  -void _puliziaDatabase()
+]
+
+[_GestioneVariazioniScreenState]o-[DatabaseService]
+[_GestioneVariazioniScreenState]o-[ScrollController]
+[_GestioneVariazioniScreenState]o-[Color]
+[<abstract>State]<:-[_GestioneVariazioniScreenState]
+
+[PdfImportScreen
+  |
+  +initialSport: String?;
+  +initialImportType: ImportType?
+  |
+  +_PdfImportScreenState createState()
+]
+
+[PdfImportScreen]o-[ImportType]
+[<abstract>StatefulWidget]<:-[PdfImportScreen]
+
+[_PdfImportScreenState
+  |
+  -_importService: PdfCatalogService;
+  -_selectedImportType: ImportType;
+  -_selectedSport: String;
+  -_selectedLeague: String?;
+  -_selectedSeason: String?;
+  -_isImporting: bool;
+  -_importProgress: double;
+  -_currentStatus: String;
+  -_selectedFiles: List<dynamic>;
+  -_importResults: List<ImportResult>;
+  -_sports: List<String>;
+  -_importTypeLabels: Map<ImportType, String>
+  |
+  +void initState();
+  +Widget build();
+  -Widget _buildImportControls();
+  -Widget _buildSelectedFiles();
+  -Widget _buildImportProgress();
+  -Widget _buildImportResults();
+  -Widget _buildFileSelectionButton();
+  -Widget _buildResultChip();
+  -dynamic _selectFiles();
+  -void _removeFile();
+  -void _clearSelection();
+  -dynamic _startImport();
+  -void _showImportSummary();
+  -void _viewImportedData();
+  -void _openCsv();
+  -void _resetImport()
+]
+
+[_PdfImportScreenState]o-[PdfCatalogService]
+[_PdfImportScreenState]o-[ImportType]
+[<abstract>State]<:-[_PdfImportScreenState]
+
+[ImportedDataScreen
+  |
+  +results: List<ImportResult>
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[ImportedDataScreen]
+
+[PdfViewerScreen
+  |
+  +filePath: String;
+  +initialPage: int
+  |
+  +State<PdfViewerScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[PdfViewerScreen]
+
+[_PdfViewerScreenState
+  |
+  -_controller: Completer<PDFViewController>;
+  +totalPages: int?;
+  +currentPage: int?;
+  +isReady: bool;
+  +errorMessage: String;
+  -_showUI: bool;
+  -_isNightMode: bool;
+  -_focusNode: FocusNode
+  |
+  +void initState();
+  +void dispose();
+  -void _toggleUI();
+  -void _handleKeyEvent();
+  +Widget build();
+  -void _showJumpToPageDialog()
+]
+
+[_PdfViewerScreenState]o-[Completer]
+[_PdfViewerScreenState]o-[FocusNode]
+[<abstract>State]<:-[_PdfViewerScreenState]
+
+[PopolaCataloghiScreen
+  |
+  +Widget build();
+  -Widget _buildCompactButton()
+]
+
+[<abstract>StatelessWidget]<:-[PopolaCataloghiScreen]
+
+[PrimoTestDbScreen
+  |
+  +State<PrimoTestDbScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[PrimoTestDbScreen]
+
+[_PrimoTestDbScreenState
+  |
+  -_isLoading: bool;
+  -_error: String?;
+  -_datiSistemaApp: List<Map<String, dynamic>>;
+  -_elencoCataloghi: List<Map<String, dynamic>>;
+  -_activeCatalogData: Map<String, List<Map<String, dynamic>>>;
+  -_dbGlobalePath: String;
+  -_activeCatalogPath: String
+  |
+  +void initState();
+  -dynamic _loadExistingData();
+  +Widget build();
+  -Widget _buildDataTable()
+]
+
+[<abstract>State]<:-[_PrimoTestDbScreenState]
+
+[ProduciSommarioPdfScreen
+  |
+  +State<ProduciSommarioPdfScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[ProduciSommarioPdfScreen]
+
+[_ProduciSommarioPdfScreenState
+  |
+  -_isProcessing: bool;
+  -_status: String;
+  -_selectedPdf: File?;
+  -_generatedCsv: File?;
+  -_extractedData: List<Map<String, dynamic>>
+  |
+  +Widget build();
+  -Widget _buildBody();
+  -Color _getLevelColor();
+  -dynamic _selectPdfFile();
+  -dynamic _extractSummary();
+  -dynamic _saveHtmlPreview();
+  -dynamic _exportFullReport();
+  -void _showDetailedReport();
+  -dynamic _exportToCsv();
+  -void _clearSelection()
+]
+
+[_ProduciSommarioPdfScreenState]o-[File]
+[<abstract>State]<:-[_ProduciSommarioPdfScreenState]
+
+[ProduzioneIndiciFileScreen
+  |
+  +Widget build()
+]
+
+[<abstract>StatelessWidget]<:-[ProduzioneIndiciFileScreen]
+
+[TestAperturaFileScreen
+  |
+  +_TestAperturaFileScreenState createState()
+]
+
+[<abstract>StatefulWidget]<:-[TestAperturaFileScreen]
+
+[_TestAperturaFileScreenState
+  |
+  -_fileNameController: TextEditingController;
+  -_pageNumberController: TextEditingController;
+  -_basePdfPath: String?;
+  -_isLoading: bool
+  |
+  +void initState();
+  +void dispose();
+  -dynamic _loadBasePath();
+  -dynamic _testOpenFile();
+  +Widget build()
+]
+
+[_TestAperturaFileScreenState]o-[TextEditingController]
+[<abstract>State]<:-[_TestAperturaFileScreenState]
+
+[TestPdfScreen
+  |
+  +State<TestPdfScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[TestPdfScreen]
+
+[_TestPdfScreenState
+  |
+  -_pathController: TextEditingController;
+  -_pageController: TextEditingController
+  |
+  +void initState();
+  +void dispose();
+  -void _openPdf();
+  +Widget build()
+]
+
+[_TestPdfScreenState]o-[TextEditingController]
+[<abstract>State]<:-[_TestPdfScreenState]
+
+[VariabiliAmbienteScreen
+  |
+  +State<VariabiliAmbienteScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[VariabiliAmbienteScreen]
+
+[_VariabiliAmbienteScreenState
+  |
+  -_percorsoController: TextEditingController;
+  -_isLoading: bool
+  |
+  +void initState();
+  -dynamic _loadPercorso();
+  -dynamic _savePercorso();
+  -dynamic _selectFolder();
+  +void dispose();
+  +Widget build()
+]
+
+[_VariabiliAmbienteScreenState]o-[TextEditingController]
+[<abstract>State]<:-[_VariabiliAmbienteScreenState]
+
+[VariaCatalogoScreen
+  |
+  +initialData: Map<String, dynamic>?;
+  +totalCataloghi: int
+  |
+  +State<VariaCatalogoScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[VariaCatalogoScreen]
+
+[_VariaCatalogoScreenState
+  |
+  -_formKey: GlobalKey<FormState>;
+  -_controllers: Map<String, TextEditingController>;
+  -_isNewRecord: bool;
+  -_isActive: bool;
+  -_isSaving: bool;
+  -_isPopulating: bool
+  |
+  +void initState();
+  +void dispose();
+  -dynamic _checkIfActive();
+  -dynamic _popolaDaMaster();
+  -dynamic _activateCatalog();
+  -dynamic _saveData();
+  +Widget build()
+]
+
+[_VariaCatalogoScreenState]o-[<abstract>GlobalKey]
+[<abstract>State]<:-[_VariaCatalogoScreenState]
+
+[VariazioneDatiGeneraliScreen
+  |
+  +State<VariazioneDatiGeneraliScreen> createState()
+]
+
+[<abstract>StatefulWidget]<:-[VariazioneDatiGeneraliScreen]
+
+[_VariazioneDatiGeneraliScreenState
+  |
+  -_formKey: GlobalKey<FormState>;
+  -_isLoading: bool;
+  -_error: String?;
+  -_controllers: Map<String, TextEditingController>;
+  -_elencoCataloghi: List<Map<String, dynamic>>;
+  -_selectedCatalogoId: int?;
+  -_dbPathForAppBar: String
+  |
+  +void initState();
+  -dynamic _loadData();
+  -dynamic _saveData();
+  -dynamic _exportDatabase();
+  -dynamic _importDatabase();
+  -dynamic _pickFolder();
+  +Widget build()
+]
+
+[_VariazioneDatiGeneraliScreenState]o-[<abstract>GlobalKey]
+[<abstract>State]<:-[_VariazioneDatiGeneraliScreenState]
+
+[DatabaseService
+  |
+  <static>-_instance: DatabaseService?;
+  -_dbGlobale: Database?;
+  -_dbCatalogoAttivo: Database?;
+  <static>-_dbGlobaleName: String;
+  <static>-_vecchioDbName: String;
+  -_percorsoPdf: String;
+  -_databasePath: String;
+  -_activeCatalogDbName: String;
+  +dbGlobale: Database?;
+  +dbCatalogoAttivo: Database?;
+  +percorsoPdf: String;
+  +databasePath: String;
+  +activeCatalogDbName: String;
+  +isDatabaseLoaded: bool
+  |
+  +dynamic initialize();
+  +dynamic reloadConfig();
+  -dynamic _creaSchemaDbGlobale();
+  -dynamic _popolaDatiGlobaliDefault();
+  -dynamic _verificaMigrazioneSchema();
+  -dynamic _loadConfigFromDb();
+  -dynamic _caricaCatalogoAttivo();
+  -dynamic _diagnosticaImmediataDatabase();
+  +dynamic getCurrentVolume();
+  +dynamic getAvailableVolumes();
+  +dynamic switchVolume();
+  +dynamic synchronizeCatalogs();
+  +dynamic getTempCsvFiles();
+  -String _formatFileSize();
+  -dynamic _creaSchemaECopiaDatiConTrigger();
+  -dynamic _copiaDatiDaAssetConIndicizzazioneAutomatica();
+  +dynamic syncAllCatalogCounts();
+  +dynamic createCatalogoDatabase();
+  -dynamic _creaSchemaCatalogoCompleto();
+  -dynamic _creaTriggerFTS();
+  +dynamic risincronizzaFTSCompleta();
+  +dynamic searchFTS();
+  -dynamic _searchFallback();
+  +dynamic getFTSStatus();
+  +dynamic importFromCsv();
+  -IOSink _createCsvSink();
+  -bool _containsNonAscii();
+  -String _escapeCsvField();
+  -void _writeCsvRow();
+  +dynamic exportFullCatalogToCsv();
+  +dynamic exportVolumeToCsv();
+  +dynamic exportArchiveToCsv();
+  +dynamic exportAuthorToCsv();
+  +dynamic exportInstrumentToCsv();
+  +dynamic exportByVolumeId();
+  +dynamic exportVolumeRecordsToCsv();
+  +dynamic exportPieceRecordsToCsv();
+  +dynamic exportCatalogStatsToCsv();
+  -dynamic _verifyTableStructure();
+  -List<String> _parseCsvLine();
+  -dynamic _disableTriggers();
+  -dynamic _enableTriggers();
+  -dynamic _rebuildFTS();
+  -dynamic _updateCatalogCount();
+  -String _sanitizeFileName();
+  +dynamic getDistinctVolumes();
+  +dynamic getDistinctArchivi();
+  +dynamic getDistinctAutori();
+  +dynamic getDistinctStrumenti();
+  +dynamic getVolumiWithIds();
+  +dynamic populateCatalogFromMaster();
+  +dynamic runDiagnostics();
+  +dynamic testSmallImport();
+  +dynamic cleanupOldCsvFiles();
+  +dynamic close();
+  +dynamic createNewCatalog();
+  +dynamic deleteCatalog();
+  +dynamic updateCatalogInfo();
+  +dynamic getRecordCount();
+  +dynamic advancedCsvImport();
+  -dynamic _importFromCsvWithVolumeLogic();
+  -dynamic _importVolumeRecords();
+  -dynamic _createImplicitVolume();
+  -dynamic _deduplicateVolumes();
+  -int _calculateRecordCompleteness();
+  -dynamic _mergeVolumeData();
+  -dynamic _getDatabaseStats();
+  -dynamic _readAndParseCsv()
+]
+
+[DatabaseService]o-[DatabaseService]
+[DatabaseService]o-[<abstract>Database]
+[ChangeNotifier]<:-[DatabaseService]
+
+[DatabaseServiceIbrido
+  |
+  <static>-_instance: DatabaseServiceIbrido?;
+  -_dbGlobale: Database?;
+  <static>-_dbGlobaleName: String;
+  <static>-_vecchioDbName: String;
+  +gPercorsoPdf: String;
+  +gActiveCatalogDbName: String;
+  +gDatabasePath: String;
+  -_dbCatalogoAttivo: Database?;
+  +dbGlobale: dynamic;
+  +dbCatalogoAttivo: dynamic
+  |
+  +dynamic inizializzaDopoVecchioSistema();
+  -dynamic _inizializzaDbGlobale();
+  -dynamic _verificaStrutturaDbGlobale();
+  +dynamic getAvailableVolumes();
+  +dynamic switchVolume();
+  +dynamic getCurrentVolume();
+  +dynamic aggiungiCatalogo();
+  +dynamic aggiornaPercorsoPdf();
+  -dynamic _caricaCatalogoAttivo();
+  -dynamic _ricaricaCatalogoAttivo();
+  +dynamic diagnosticaCompleta();
+  +void sincronizzaConMain()
+]
+
+[DatabaseServiceIbrido]o-[DatabaseServiceIbrido]
+[DatabaseServiceIbrido]o-[<abstract>Database]
+
+[DatabaseService
+  |
+  <static>-_instance: DatabaseService;
+  +dbGlobale: Database?;
+  +dbCatalogoAttivo: Database?;
+  -_activeCatalogDbName: String;
+  +percorsoPdf: String;
+  +databasePath: String;
+  +activeCatalogDbName: String
+  |
+  +dynamic initialize();
+  -dynamic _loadConfig();
+  -dynamic _loadActiveCatalog();
+  +dynamic reloadConfig();
+  +dynamic runDiagnostics();
+  +dynamic getCurrentVolume();
+  +dynamic getAvailableVolumes();
+  +dynamic switchVolume();
+  +dynamic importFromCsv();
+  +dynamic populateCatalogFromMaster();
+  +dynamic synchronizeCatalogs();
+  -dynamic _assetExists();
+  -dynamic _copyAssetDatabase();
+  -dynamic _updateBraniCount();
+  +dynamic createCatalogoDatabase();
+  -dynamic _onCreateGlobale();
+  -dynamic _onCreateCatalogo();
+  -dynamic _creaTabellaSpartiti();
+  -dynamic _creaTabellaFTS();
+  -dynamic _creaTriggerFTS();
+  -dynamic _creaIndici();
+  +dynamic getConteggioSpartiti();
+  +dynamic updateConteggioBrani();
+  +dynamic close()
+]
+
+[DatabaseService]o-[DatabaseService]
+[DatabaseService]o-[<abstract>Database]
+[ChangeNotifier]<:-[DatabaseService]
+
+[DatabaseService
+  |
+  <static>-_instance: DatabaseService?;
+  -_dbGlobale: Database?;
+  -_dbCatalogoAttivo: Database?;
+  <static>-_dbGlobaleName: String;
+  <static>-_vecchioDbName: String;
+  -_percorsoPdf: String;
+  -_databasePath: String;
+  -_activeCatalogDbName: String;
+  +dbGlobale: Database?;
+  +dbCatalogoAttivo: Database?;
+  +percorsoPdf: String;
+  +databasePath: String;
+  +activeCatalogDbName: String
+  |
+  +dynamic initialize();
+  +dynamic reloadConfig();
+  -dynamic _creaSchemaDbGlobale();
+  -dynamic _popolaDatiGlobaliDefault();
+  -dynamic _verificaMigrazioneSchema();
+  +dynamic createCatalogoDatabase();
+  -dynamic _creaIndiciFTS();
+  +dynamic populateCatalogFromMaster();
+  -dynamic _importaDatiDaAsset();
+  +dynamic synchronizeCatalogs();
+  -dynamic _loadConfigFromDb();
+  -dynamic _verificaESincronizzaFTS();
+  -dynamic _getDefaultPdfPath();
+  -bool _isPathInvalidForCurrentPlatform();
+  +dynamic getCurrentVolume();
+  +dynamic getAvailableVolumes();
+  +dynamic switchVolume();
+  +dynamic runDiagnostics()
+]
+
+[DatabaseService]o-[DatabaseService]
+[DatabaseService]o-[<abstract>Database]
+
+[PdfCatalogService
+  |
+  <static>-_instance: PdfCatalogService;
+  -_extractor: PdfExtractorService
+  |
+  +dynamic importCatalogFromPdf();
+  +dynamic importMatchScheduleFromPdf();
+  +dynamic importResultsFromPdf();
+  +dynamic importStandingsFromPdf();
+  +dynamic importPlayerStatsFromPdf();
+  +dynamic batchImportFromPdfs();
+  -dynamic _generateLiveScoreCsv();
+  -List<String> _getSportHeaders();
+  -List<String> _getMatchHeaders();
+  -List<String> _getStandingsHeaders();
+  -dynamic _importSingleFile()
+]
+
+[PdfCatalogService]o-[PdfCatalogService]
+[PdfCatalogService]o-[PdfExtractorService]
+
+[SportCatalog
+  |
+  +sport: String;
+  +league: String?;
+  +season: String?;
+  +items: List<CatalogItem>;
+  +importDate: DateTime
+]
+
+[CatalogItem
+  |
+  +id: String;
+  +name: String;
+  +category: String;
+  +description: String?;
+  +date: DateTime?;
+  +time: String?;
+  +venue: String?;
+  +homeTeam: String?;
+  +awayTeam: String?;
+  +prediction: String?;
+  +importance: int;
+  +status: String
+]
+
+[CatalogImportResult
+  |
+  +catalog: SportCatalog?;
+  +itemsImported: List<CatalogItem>?;
+  +extractionStats: dynamic
+]
+
+[CatalogImportResult]o-[SportCatalog]
+[<abstract>ImportResult]<:-[CatalogImportResult]
+
+[MatchScheduleImportResult
+  |
+  +matches: List<Match>?;
+  +totalMatches: int?
+]
+
+[<abstract>ImportResult]<:-[MatchScheduleImportResult]
+
+[ResultsImportResult
+  |
+  +results: List<dynamic>?;
+  +totalResults: int?
+]
+
+[<abstract>ImportResult]<:-[ResultsImportResult]
+
+[StandingsImportResult
+  |
+  +standings: List<dynamic>?;
+  +league: String?;
+  +seasonYear: int?
+]
+
+[<abstract>ImportResult]<:-[StandingsImportResult]
+
+[PlayerStatsImportResult
+  |
+  +playerStats: List<dynamic>?;
+  +team: String?;
+  +season: String?
+]
+
+[<abstract>ImportResult]<:-[PlayerStatsImportResult]
+
+[BatchImportResult
+  |
+  +totalFiles: int;
+  +successfulImports: int;
+  +failedImports: int;
+  +results: List<ImportResult>;
+  +importType: ImportType;
+  +importDate: DateTime
+]
+
+[BatchImportResult]o-[ImportType]
+
+[<abstract>ImportResult
+  |
+  +success: bool;
+  +pdfFile: File?;
+  +csvFile: File?;
+  +error: String?;
+  +importTime: Duration?
+]
+
+[<abstract>ImportResult]o-[File]
+
+[CatalogType
+  |
+  +index: int;
+  <static>+values: List<CatalogType>;
+  <static>+AUTODETECT: CatalogType;
+  <static>+MATCH_SCHEDULE: CatalogType;
+  <static>+PLAYER_STATS: CatalogType;
+  <static>+STANDINGS: CatalogType;
+  <static>+RESULTS: CatalogType;
+  <static>+TEAM_INFO: CatalogType
+]
+
+[CatalogType]o-[CatalogType]
+[Enum]<:--[CatalogType]
+
+[ImportType
+  |
+  +index: int;
+  <static>+values: List<ImportType>;
+  <static>+CATALOG: ImportType;
+  <static>+MATCH_SCHEDULE: ImportType;
+  <static>+RESULTS: ImportType;
+  <static>+STANDINGS: ImportType;
+  <static>+PLAYER_STATS: ImportType;
+  <static>+ALL: ImportType
+]
+
+[ImportType]o-[ImportType]
+[Enum]<:--[ImportType]
+
+[PdfRealExtractorWindows
+  |
+  +dynamic extractRealOutlineFromPdf();
+  -dynamic _extractFromBinaryAnalysis();
+  -dynamic _extractFromTextAnalysis();
+  -List<Map<String, dynamic>> _extractPagePatterns();
+  +dynamic analyzeAndExport();
+  -bool _isPotentialTitle();
+  -int _determineTitleLevel();
+  -String _cleanTitle();
+  -String _cleanPdfText();
+  -int _determineLevelFromTitle();
+  -dynamic _analyzeMetadata();
+  -Map<String, dynamic> _calculateStats();
+  -List<List<dynamic>> _prepareForCsv();
+  -List<Map<String, dynamic>> _deduplicateAndSort();
+  -List<Map<String, dynamic>> _generateFallbackOutline();
+  +String generateHtmlOutline()
+]
+
+[PdfSimpleExtractor
+  |
+  +dynamic extractOutlineFromPdf();
+  +dynamic analyzeFileMetadata()
+]
+
+[DatabaseDiagnostica
+  |
+  <static>+dynamic eseguiDiagnosticaCompleta();
+  <static>-dynamic _diagnosticaDatabase();
+  <static>-dynamic _testFTS();
+  <static>-dynamic _testRicercaSpecifica();
+  <static>+dynamic riparaFTS();
+  <static>-dynamic _popolaFTSInBlocchi()
+]
+
+[FileOpener
+  |
+  <static>+dynamic openFile();
+  <static>-dynamic _openDirectory();
+  <static>-void _showErrorSnackBar();
+  <static>+String getTipoMultiFromRow()
+]
+
+[PathUtils
+  |
+  <static>+dynamic getPlatformAppDocumentsPath();
+  <static>+dynamic buildPdfPath();
+  <static>+bool isWindowsPath();
+  <static>+String convertToPlatformPath()
+]
+
+[CustomAppBar
+  |
+  +screenName: String;
+  +subtitle1: String?;
+  +subtitle2: String?;
+  +actions: List<Widget>?;
+  +backgroundColor: Color;
+  +centerTitle: bool;
+  +preferredSize: Size
+  |
+  +Widget build()
+]
+
+[CustomAppBar]o-[Color]
+[CustomAppBar]o-[Size]
+[<abstract>StatelessWidget]<:-[CustomAppBar]
+[<abstract>PreferredSizeWidget]<:--[CustomAppBar]
+
+[SimpleCustomAppBar
+  |
+  +screenName: String;
+  +actions: List<Widget>?;
+  +backgroundColor: Color;
+  +preferredSize: Size
+  |
+  +Widget build()
+]
+
+[SimpleCustomAppBar]o-[Color]
+[SimpleCustomAppBar]o-[Size]
+[<abstract>StatelessWidget]<:-[SimpleCustomAppBar]
+[<abstract>PreferredSizeWidget]<:--[SimpleCustomAppBar]
+
+[ImportProgressWidget
+  |
+  +progress: double;
+  +status: String;
+  +totalFiles: int;
+  +currentFile: int
+  |
+  +Widget build();
+  -Widget _buildStepIndicator()
+]
+
+[<abstract>StatelessWidget]<:-[ImportProgressWidget]
+
+[MainScaffold
+  |
+  +body: Widget;
+  +title: String;
+  +actions: List<Widget>?;
+  +showConsole: bool;
+  +onToggleConsole: void Function();
+  +onChangeBackground: void Function();
+  +databaseStatus: String;
+  +isLoading: bool;
+  +onRefresh: void Function();
+  +onClearLog: void Function()
+  |
+  +Widget build()
+]
+
+[MainScaffold]o-[<abstract>Widget]
+[MainScaffold]o-[void Function()]
+[<abstract>StatelessWidget]<:-[MainScaffold]
+
+[PersistentSidebar
+  |
+  +child: Widget;
+  +currentAppBarTitle: String;
+  +currentDatabaseStatus: String;
+  +isLoading: bool;
+  +onRefresh: void Function();
+  +onClearLog: void Function();
+  +onOpenDbTools: void Function()?;
+  +onOpenPdfTools: void Function()?;
+  +position: SidebarPosition;
+  +sidebarSize: double
+  |
+  +State<PersistentSidebar> createState()
+]
+
+[PersistentSidebar]o-[<abstract>Widget]
+[PersistentSidebar]o-[void Function()]
+[PersistentSidebar]o-[void Function()?]
+[PersistentSidebar]o-[SidebarPosition]
+[<abstract>StatefulWidget]<:-[PersistentSidebar]
+
+[_PersistentSidebarState
+  |
+  -_showGestioneSistema: bool;
+  -_showImportExport: bool;
+  -_showStrumenti: bool
+  |
+  -void _navigateToScreen();
+  +Widget build();
+  -Widget _buildVerticalSidebar();
+  -Widget _buildHorizontalSidebar();
+  -Widget _buildSidebarContent();
+  -Widget _buildHorizontalSidebarContent();
+  -Widget _buildSidebarHeader();
+  -Widget _buildHorizontalHeader();
+  -Widget _buildSidebarSection();
+  -Widget _buildHorizontalSection();
+  -Widget _buildSidebarItem();
+  -Widget _buildHorizontalItem();
+  -Widget _buildActionButtons()
+]
+
+[<abstract>State]<:-[_PersistentSidebarState]
+
+[SidebarPosition
+  |
+  +index: int;
+  <static>+values: List<SidebarPosition>;
+  <static>+left: SidebarPosition;
+  <static>+top: SidebarPosition
+]
+
+[SidebarPosition]o-[SidebarPosition]
+[Enum]<:--[SidebarPosition]

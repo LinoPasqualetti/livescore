@@ -1,0 +1,221 @@
+﻿ANALISI COMPLETA ARCHITETTURA FLUTTER - LIVE SCORE
+==================================================
+
+DATA: 03/01/2026 11:31:21
+
+PARTE 1: STATISTICHE
+====================
+Classi totali: 130
+Screen: 36
+State: 31
+Altre classi: 63
+Corrispondenze trovate: 28
+Screen senza State: 8
+
+PARTE 2: ELENCO COMPLETO SCREEN
+================================
+• AddBranoScreen (full: livescore::screens::add_brano_screen.dart::AddBranoScreen)
+• CsvViewerScreen (full: livescore::screens::csv_viewer_screen.dart::CsvViewerScreen)
+• CsvViewerScreen (full: livescore::screens::csv_viewerAPPO.dart::CsvViewerScreen)
+• CsvViewerScreen (full: livescore::screens::AppoggioViewer.dart::CsvViewerScreen)
+• CsvViewerScreen (full: livescore::CSV_VIEWER%20OLD.dart::CsvViewerScreen)
+• DashboardScreen (full: livescore::screens::dashboard_screen.dart::DashboardScreen)
+• DeviceSelectionScreen (full: livescore::screens::device_selection_screen.dart::DeviceSelectionScreen)
+• DichiarazioneFileVolumeScreen (full: livescore::screens::dichiarazione_file_volume_screen.dart::DichiarazioneFileVolumeScreen)
+• ElencoVolumiCatalogoScreen (full: livescore::screens::elenco_volumi_catalogo_screen.dart::ElencoVolumiCatalogoScreen)
+• EsportaCatalogoCsvScreen (full: livescore::screens::esporta_catalogo_csv_screen.dart::EsportaCatalogoCsvScreen)
+• ExportCsvScreen (full: livescore::screens::export_csv_screen.dart::ExportCsvScreen)
+• FunzioniVariazioneDatiScreen (full: livescore::screens::funzioni_variazione_dati_screen.dart::FunzioniVariazioneDatiScreen)
+• GeneraIndiciFtsScreen (full: livescore::screens::genera_indici_fts_screen.dart::GeneraIndiciFtsScreen)
+• GestioneDatiGlobaliScreen (full: livescore::screens::gestione_dati_globali_screen.dart::GestioneDatiGlobaliScreen)
+• GestioneIndiciScreen (full: livescore::screens::gestione_indici_screen.dart::GestioneIndiciScreen)
+• GestioneVariazioniScreen (full: livescore::screens::gestione_variazioni_screen.dart::GestioneVariazioniScreen)
+• GestioneVariazioniScreen (full: livescore::screens::pdf_advanced_analysis_screen.dart::GestioneVariazioniScreen)
+• GestioneVariazioniScreen (full: livescore::screens::gestione_variazioni_screen-COPIA.dart::GestioneVariazioniScreen)
+• ImportedDataScreen (full: livescore::screens::pdf_import_screen.dart::ImportedDataScreen)
+• ImportSettingsScreen (full: livescore::screens::import_settings_screen.dart::ImportSettingsScreen)
+• InserisciNuoviIndiciScreen (full: livescore::screens::inserisci_nuovi_indici_screen.dart::InserisciNuoviIndiciScreen)
+• JamListScreen (full: livescore::screens::jam_list_screen.dart::JamListScreen)
+• ListaSpartitiCatalogoScreen (full: livescore::screens::lista_spartiti_catalogo.dart::ListaSpartitiCatalogoScreen)
+• MainScreen (full: livescore::screens::main_screen.dart::MainScreen)
+• MainScreen (full: livescore::main.DaAreaDoitestDaPersonalizzare.dart::MainScreen)
+• PdfImportScreen (full: livescore::screens::pdf_import_screen.dart::PdfImportScreen)
+• PdfViewerScreen (full: livescore::screens::pdf_viewer_android_screen.dart::PdfViewerScreen)
+• PopolaCataloghiScreen (full: livescore::screens::popola_cataloghi_screen.dart::PopolaCataloghiScreen)
+• PrimoTestDbScreen (full: livescore::screens::primo_test_db_screen.dart::PrimoTestDbScreen)
+• ProduciSommarioPdfScreen (full: livescore::screens::produci_sommario_pdf_screen.dart::ProduciSommarioPdfScreen)
+• ProduzioneIndiciFileScreen (full: livescore::screens::produzione_indici_file_screen.dart::ProduzioneIndiciFileScreen)
+• TestAperturaFileScreen (full: livescore::screens::test_apertura_file_screen.dart::TestAperturaFileScreen)
+• TestPdfScreen (full: livescore::screens::test_pdf_screen.dart::TestPdfScreen)
+• VariabiliAmbienteScreen (full: livescore::screens::variabili_ambiente_screen.dart::VariabiliAmbienteScreen)
+• VariaCatalogoScreen (full: livescore::screens::VariaCatalogo.dart::VariaCatalogoScreen)
+• VariazioneDatiGeneraliScreen (full: livescore::screens::variazione_dati_generali_screen.dart::VariazioneDatiGeneraliScreen)
+
+PARTE 3: ELENCO COMPLETO STATE
+===============================
+• _AddBranoScreenState (full: livescore::screens::add_brano_screen.dart::_AddBranoScreenState)
+• _CsvViewerScreenState (full: livescore::screens::csv_viewer_screen.dart::_CsvViewerScreenState)
+• _CsvViewerScreenState (full: livescore::screens::csv_viewerAPPO.dart::_CsvViewerScreenState)
+• _CsvViewerScreenState (full: livescore::screens::AppoggioViewer.dart::_CsvViewerScreenState)
+• _CsvViewerScreenState (full: livescore::CSV_VIEWER%20OLD.dart::_CsvViewerScreenState)
+• _DashboardScreenState (full: livescore::screens::dashboard_screen.dart::_DashboardScreenState)
+• _DichiarazioneFileVolumeScreenState (full: livescore::screens::dichiarazione_file_volume_screen.dart::_DichiarazioneFileVolumeScreenState)
+• _ElencoVolumiCatalogoScreenState (full: livescore::screens::elenco_volumi_catalogo_screen.dart::_ElencoVolumiCatalogoScreenState)
+• _EsportaCatalogoCsvScreenState (full: livescore::screens::esporta_catalogo_csv_screen.dart::_EsportaCatalogoCsvScreenState)
+• _FunzioniVariazioneDatiScreenState (full: livescore::screens::funzioni_variazione_dati_screen.dart::_FunzioniVariazioneDatiScreenState)
+• _GeneraIndiciFtsScreenState (full: livescore::screens::genera_indici_fts_screen.dart::_GeneraIndiciFtsScreenState)
+• _GestioneVariazioniScreenState (full: livescore::screens::gestione_variazioni_screen.dart::_GestioneVariazioniScreenState)
+• _GestioneVariazioniScreenState (full: livescore::screens::gestione_variazioni_screen-COPIA.dart::_GestioneVariazioniScreenState)
+• _GestioneVariazioniScreenState (full: livescore::screens::pdf_advanced_analysis_screen.dart::_GestioneVariazioniScreenState)
+• _GestisciElencoCataloghiState (full: livescore::screens::GestisciElencoCataloghi.dart::_GestisciElencoCataloghiState)
+• _HomePageState (full: livescore::screens::main_screen.dart::_HomePageState)
+• _ImportSettingsScreenState (full: livescore::screens::import_settings_screen.dart::_ImportSettingsScreenState)
+• _JamListScreenState (full: livescore::screens::jam_list_screen.dart::_JamListScreenState)
+• _ListaSpartitiCatalogoScreenState (full: livescore::screens::lista_spartiti_catalogo.dart::_ListaSpartitiCatalogoScreenState)
+• _MainScreenState (full: livescore::main.DaAreaDoitestDaPersonalizzare.dart::_MainScreenState)
+• _MainScreenState (full: livescore::screens::main_screen.dart::_MainScreenState)
+• _PdfImportScreenState (full: livescore::screens::pdf_import_screen.dart::_PdfImportScreenState)
+• _PdfViewerScreenState (full: livescore::screens::pdf_viewer_android_screen.dart::_PdfViewerScreenState)
+• _PersistentSidebarState (full: livescore::widgets::persistent_sidebar.dart::_PersistentSidebarState)
+• _PrimoTestDbScreenState (full: livescore::screens::primo_test_db_screen.dart::_PrimoTestDbScreenState)
+• _ProduciSommarioPdfScreenState (full: livescore::screens::produci_sommario_pdf_screen.dart::_ProduciSommarioPdfScreenState)
+• _TestAperturaFileScreenState (full: livescore::screens::test_apertura_file_screen.dart::_TestAperturaFileScreenState)
+• _TestPdfScreenState (full: livescore::screens::test_pdf_screen.dart::_TestPdfScreenState)
+• _VariabiliAmbienteScreenState (full: livescore::screens::variabili_ambiente_screen.dart::_VariabiliAmbienteScreenState)
+• _VariaCatalogoScreenState (full: livescore::screens::VariaCatalogo.dart::_VariaCatalogoScreenState)
+• _VariazioneDatiGeneraliScreenState (full: livescore::screens::variazione_dati_generali_screen.dart::_VariazioneDatiGeneraliScreenState)
+
+PARTE 4: CORRISPONDENZE TROVATE
+===============================
+• CsvViewerScreen ↔ _CsvViewerScreenState _CsvViewerScreenState _CsvViewerScreenState _CsvViewerScreenState
+  Screen: livescore::CSV_VIEWER%20OLD.dart::CsvViewerScreen
+  State: livescore::CSV_VIEWER%20OLD.dart::_CsvViewerScreenState livescore::screens::AppoggioViewer.dart::_CsvViewerScreenState livescore::screens::csv_viewerAPPO.dart::_CsvViewerScreenState livescore::screens::csv_viewer_screen.dart::_CsvViewerScreenState
+
+• MainScreen ↔ _MainScreenState _MainScreenState
+  Screen: livescore::main.DaAreaDoitestDaPersonalizzare.dart::MainScreen
+  State: livescore::main.DaAreaDoitestDaPersonalizzare.dart::_MainScreenState livescore::screens::main_screen.dart::_MainScreenState
+
+• AddBranoScreen ↔ _AddBranoScreenState
+  Screen: livescore::screens::add_brano_screen.dart::AddBranoScreen
+  State: livescore::screens::add_brano_screen.dart::_AddBranoScreenState
+
+• CsvViewerScreen ↔ _CsvViewerScreenState _CsvViewerScreenState _CsvViewerScreenState _CsvViewerScreenState
+  Screen: livescore::screens::AppoggioViewer.dart::CsvViewerScreen
+  State: livescore::CSV_VIEWER%20OLD.dart::_CsvViewerScreenState livescore::screens::AppoggioViewer.dart::_CsvViewerScreenState livescore::screens::csv_viewerAPPO.dart::_CsvViewerScreenState livescore::screens::csv_viewer_screen.dart::_CsvViewerScreenState
+
+• CsvViewerScreen ↔ _CsvViewerScreenState _CsvViewerScreenState _CsvViewerScreenState _CsvViewerScreenState
+  Screen: livescore::screens::csv_viewerAPPO.dart::CsvViewerScreen
+  State: livescore::CSV_VIEWER%20OLD.dart::_CsvViewerScreenState livescore::screens::AppoggioViewer.dart::_CsvViewerScreenState livescore::screens::csv_viewerAPPO.dart::_CsvViewerScreenState livescore::screens::csv_viewer_screen.dart::_CsvViewerScreenState
+
+• CsvViewerScreen ↔ _CsvViewerScreenState _CsvViewerScreenState _CsvViewerScreenState _CsvViewerScreenState
+  Screen: livescore::screens::csv_viewer_screen.dart::CsvViewerScreen
+  State: livescore::CSV_VIEWER%20OLD.dart::_CsvViewerScreenState livescore::screens::AppoggioViewer.dart::_CsvViewerScreenState livescore::screens::csv_viewerAPPO.dart::_CsvViewerScreenState livescore::screens::csv_viewer_screen.dart::_CsvViewerScreenState
+
+• DashboardScreen ↔ _DashboardScreenState
+  Screen: livescore::screens::dashboard_screen.dart::DashboardScreen
+  State: livescore::screens::dashboard_screen.dart::_DashboardScreenState
+
+• DichiarazioneFileVolumeScreen ↔ _DichiarazioneFileVolumeScreenState
+  Screen: livescore::screens::dichiarazione_file_volume_screen.dart::DichiarazioneFileVolumeScreen
+  State: livescore::screens::dichiarazione_file_volume_screen.dart::_DichiarazioneFileVolumeScreenState
+
+• ElencoVolumiCatalogoScreen ↔ _ElencoVolumiCatalogoScreenState
+  Screen: livescore::screens::elenco_volumi_catalogo_screen.dart::ElencoVolumiCatalogoScreen
+  State: livescore::screens::elenco_volumi_catalogo_screen.dart::_ElencoVolumiCatalogoScreenState
+
+• EsportaCatalogoCsvScreen ↔ _EsportaCatalogoCsvScreenState
+  Screen: livescore::screens::esporta_catalogo_csv_screen.dart::EsportaCatalogoCsvScreen
+  State: livescore::screens::esporta_catalogo_csv_screen.dart::_EsportaCatalogoCsvScreenState
+
+• FunzioniVariazioneDatiScreen ↔ _FunzioniVariazioneDatiScreenState
+  Screen: livescore::screens::funzioni_variazione_dati_screen.dart::FunzioniVariazioneDatiScreen
+  State: livescore::screens::funzioni_variazione_dati_screen.dart::_FunzioniVariazioneDatiScreenState
+
+• GeneraIndiciFtsScreen ↔ _GeneraIndiciFtsScreenState
+  Screen: livescore::screens::genera_indici_fts_screen.dart::GeneraIndiciFtsScreen
+  State: livescore::screens::genera_indici_fts_screen.dart::_GeneraIndiciFtsScreenState
+
+• GestioneVariazioniScreen ↔ _GestioneVariazioniScreenState _GestioneVariazioniScreenState _GestioneVariazioniScreenState
+  Screen: livescore::screens::gestione_variazioni_screen-COPIA.dart::GestioneVariazioniScreen
+  State: livescore::screens::gestione_variazioni_screen-COPIA.dart::_GestioneVariazioniScreenState livescore::screens::gestione_variazioni_screen.dart::_GestioneVariazioniScreenState livescore::screens::pdf_advanced_analysis_screen.dart::_GestioneVariazioniScreenState
+
+• GestioneVariazioniScreen ↔ _GestioneVariazioniScreenState _GestioneVariazioniScreenState _GestioneVariazioniScreenState
+  Screen: livescore::screens::gestione_variazioni_screen.dart::GestioneVariazioniScreen
+  State: livescore::screens::gestione_variazioni_screen-COPIA.dart::_GestioneVariazioniScreenState livescore::screens::gestione_variazioni_screen.dart::_GestioneVariazioniScreenState livescore::screens::pdf_advanced_analysis_screen.dart::_GestioneVariazioniScreenState
+
+• ImportSettingsScreen ↔ _ImportSettingsScreenState
+  Screen: livescore::screens::import_settings_screen.dart::ImportSettingsScreen
+  State: livescore::screens::import_settings_screen.dart::_ImportSettingsScreenState
+
+• JamListScreen ↔ _JamListScreenState
+  Screen: livescore::screens::jam_list_screen.dart::JamListScreen
+  State: livescore::screens::jam_list_screen.dart::_JamListScreenState
+
+• ListaSpartitiCatalogoScreen ↔ _ListaSpartitiCatalogoScreenState
+  Screen: livescore::screens::lista_spartiti_catalogo.dart::ListaSpartitiCatalogoScreen
+  State: livescore::screens::lista_spartiti_catalogo.dart::_ListaSpartitiCatalogoScreenState
+
+• MainScreen ↔ _MainScreenState _MainScreenState
+  Screen: livescore::screens::main_screen.dart::MainScreen
+  State: livescore::main.DaAreaDoitestDaPersonalizzare.dart::_MainScreenState livescore::screens::main_screen.dart::_MainScreenState
+
+• GestioneVariazioniScreen ↔ _GestioneVariazioniScreenState _GestioneVariazioniScreenState _GestioneVariazioniScreenState
+  Screen: livescore::screens::pdf_advanced_analysis_screen.dart::GestioneVariazioniScreen
+  State: livescore::screens::gestione_variazioni_screen-COPIA.dart::_GestioneVariazioniScreenState livescore::screens::gestione_variazioni_screen.dart::_GestioneVariazioniScreenState livescore::screens::pdf_advanced_analysis_screen.dart::_GestioneVariazioniScreenState
+
+• PdfImportScreen ↔ _PdfImportScreenState
+  Screen: livescore::screens::pdf_import_screen.dart::PdfImportScreen
+  State: livescore::screens::pdf_import_screen.dart::_PdfImportScreenState
+
+• PdfViewerScreen ↔ _PdfViewerScreenState
+  Screen: livescore::screens::pdf_viewer_android_screen.dart::PdfViewerScreen
+  State: livescore::screens::pdf_viewer_android_screen.dart::_PdfViewerScreenState
+
+• PrimoTestDbScreen ↔ _PrimoTestDbScreenState
+  Screen: livescore::screens::primo_test_db_screen.dart::PrimoTestDbScreen
+  State: livescore::screens::primo_test_db_screen.dart::_PrimoTestDbScreenState
+
+• ProduciSommarioPdfScreen ↔ _ProduciSommarioPdfScreenState
+  Screen: livescore::screens::produci_sommario_pdf_screen.dart::ProduciSommarioPdfScreen
+  State: livescore::screens::produci_sommario_pdf_screen.dart::_ProduciSommarioPdfScreenState
+
+• TestAperturaFileScreen ↔ _TestAperturaFileScreenState
+  Screen: livescore::screens::test_apertura_file_screen.dart::TestAperturaFileScreen
+  State: livescore::screens::test_apertura_file_screen.dart::_TestAperturaFileScreenState
+
+• TestPdfScreen ↔ _TestPdfScreenState
+  Screen: livescore::screens::test_pdf_screen.dart::TestPdfScreen
+  State: livescore::screens::test_pdf_screen.dart::_TestPdfScreenState
+
+• VariabiliAmbienteScreen ↔ _VariabiliAmbienteScreenState
+  Screen: livescore::screens::variabili_ambiente_screen.dart::VariabiliAmbienteScreen
+  State: livescore::screens::variabili_ambiente_screen.dart::_VariabiliAmbienteScreenState
+
+• VariaCatalogoScreen ↔ _VariaCatalogoScreenState
+  Screen: livescore::screens::VariaCatalogo.dart::VariaCatalogoScreen
+  State: livescore::screens::VariaCatalogo.dart::_VariaCatalogoScreenState
+
+• VariazioneDatiGeneraliScreen ↔ _VariazioneDatiGeneraliScreenState
+  Screen: livescore::screens::variazione_dati_generali_screen.dart::VariazioneDatiGeneraliScreen
+  State: livescore::screens::variazione_dati_generali_screen.dart::_VariazioneDatiGeneraliScreenState
+
+PARTE 5: SCREEN SENZA STATE
+===========================
+livescore::screens::device_selection_screen.dart::DeviceSelectionScreen
+livescore::screens::export_csv_screen.dart::ExportCsvScreen
+livescore::screens::gestione_dati_globali_screen.dart::GestioneDatiGlobaliScreen
+livescore::screens::gestione_indici_screen.dart::GestioneIndiciScreen
+livescore::screens::inserisci_nuovi_indici_screen.dart::InserisciNuoviIndiciScreen
+livescore::screens::pdf_import_screen.dart::ImportedDataScreen
+livescore::screens::popola_cataloghi_screen.dart::PopolaCataloghiScreen
+livescore::screens::produzione_indici_file_screen.dart::ProduzioneIndiciFileScreen
+
+PARTE 6: SERVIZI E HELPER
+=========================
+• DatabaseHelper (livescore::database::database_helper.dart::DatabaseHelper)
+• DatabaseService (livescore::database::database_service.dart::DatabaseService)
+• PdfExtractorService (livescore::pdf_extractor::pdf_extractor_service.dart::PdfExtractorService)
+• DatabaseService (livescore::services::database_service.dart::DatabaseService)
+• DatabaseService (livescore::services::database_service_NEW_backup.dart::DatabaseService)
+• DatabaseService (livescore::services::database_service_NEW_with_bugs.dart::DatabaseService)
+• PdfCatalogService (livescore::services::pdf_catalog_service.dart::PdfCatalogService)

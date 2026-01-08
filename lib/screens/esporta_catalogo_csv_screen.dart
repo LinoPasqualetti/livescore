@@ -26,13 +26,12 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
 
   final TextEditingController _fileNameController = TextEditingController();
   final TextEditingController _volumeTextController = TextEditingController();
-  final TextEditingController _archivioTextController = TextEditingController();
+  final TextEditingController _CollezioneTextController = TextEditingController();
   final TextEditingController _autoreTextController = TextEditingController();
   final TextEditingController _strumentoTextController = TextEditingController();
-  final TextEditingController _idVolumeController = TextEditingController();
 
   String? _selectedVolume;
-  String? _selectedArchivio;
+  String? _selectedCollezione;
   String? _selectedAutore;
   String? _selectedStrumento;
 
@@ -41,14 +40,10 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
 
   final List<Map<String, dynamic>> _exportOptions = [
     {'value': 'completo', 'label': 'Catalogo completo'},
+    {'value': 'Collezione', 'label': 'Per Collezione'},
     {'value': 'volume', 'label': 'Per volume'},
-    {'value': 'archivio', 'label': 'Per archivio'},
     {'value': 'autore', 'label': 'Per autore'},
     {'value': 'strumento', 'label': 'Per strumento'},
-    {'value': 'id_volume', 'label': 'Per ID volume'},
-    {'value': 'solo_volumi', 'label': 'Solo record volume'},
-    {'value': 'solo_brani', 'label': 'Solo record brani'},
-    {'value': 'statistiche', 'label': 'Statistiche catalogo'},
   ];
 
   List<String> _volumes = [];
@@ -64,7 +59,7 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
   }
 
   // Genera il nome file di default in base al tipo di esportazione
-  void _generateDefaultFileName() {
+  String _generateDefaultFileName() {
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     String fileName = '';
 
@@ -80,12 +75,12 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
           fileName = 'volume_$timestamp.csv';
         }
         break;
-      case 'archivio':
-        final archivioName = _selectedArchivio ?? _archivioTextController.text;
-        if (archivioName.isNotEmpty) {
-          fileName = '${_sanitizeFileName(archivioName)}_$timestamp.csv';
+      case 'Collezione':
+        final CollezioneName = _selectedCollezione ?? _CollezioneTextController.text;
+        if (CollezioneName.isNotEmpty) {
+          fileName = '${_sanitizeFileName(CollezioneName)}_$timestamp.csv';
         } else {
-          fileName = 'archivio_$timestamp.csv';
+          fileName = 'Collezione_$timestamp.csv';
         }
         break;
       case 'autore':
@@ -104,33 +99,17 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
           fileName = 'strumento_$timestamp.csv';
         }
         break;
-      case 'id_volume':
-        final idVolume = _idVolumeController.text;
-        if (idVolume.isNotEmpty) {
-          fileName = 'id_volume_${_sanitizeFileName(idVolume)}_$timestamp.csv';
-        } else {
-          fileName = 'id_volume_$timestamp.csv';
-        }
-        break;
-      case 'solo_volumi':
-        fileName = 'solo_record_volume_$timestamp.csv';
-        break;
-      case 'solo_brani':
-        fileName = 'solo_record_brani_$timestamp.csv';
-        break;
-      case 'statistiche':
-        fileName = 'statistiche_catalogo_$timestamp.csv';
-        break;
       default:
         fileName = 'esportazione_$timestamp.csv';
     }
 
-    _fileNameController.text = fileName;
+    return fileName;
   }
 
-  // Aggiorna il nome file quando cambia il tipo di esportazione o i filtri
+  // Aggiorna il nome file visualizzato
   void _updateFileName() {
-    _generateDefaultFileName();
+    final fileName = _generateDefaultFileName();
+    _fileNameController.text = fileName;
   }
 
   Future<void> _loadCatalogData() async {
@@ -196,32 +175,62 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
     _addConsoleOutput('❌ $message');
   }
 
-  Future<void> _saveExportLog(String filePath, int recordCount, Duration duration) async {
-    try {
-      final appDocDir = await getApplicationSupportDirectory();
-      final logFile = File(p.join(appDocDir.path, 'csv_exports_log.csv'));
+  Future<bool> _confirmFileName() async {
+    final generatedName = _generateDefaultFileName();
 
-      final logEntry = '${DateTime.now().toIso8601String()};'
-          '${p.basename(filePath)};'
-          '$_exportType;'
-          '$recordCount;'
-          '${duration.inSeconds} secondi;'
-          '${databaseService.activeCatalogDbName}\n';
-
-      String logContent = '';
-      if (await logFile.exists()) {
-        logContent = await logFile.readAsString();
-      } else {
-        logContent = 'Data;NomeFile;Tipo;Record;Durata;Catalogo\n';
-      }
-
-      logContent += logEntry;
-      await logFile.writeAsString(logContent);
-
-      _addConsoleOutput('📋 Log salvato in: ${logFile.path}');
-    } catch (e) {
-      _addConsoleOutput('⚠️ Errore salvataggio log: $e');
+    // Se l'utente ha già modificato manualmente il nome file, non chiedere conferma
+    if (_fileNameController.text != generatedName && _fileNameController.text.isNotEmpty) {
+      _addConsoleOutput('ℹ️ Usando nome file personalizzato dall\'utente');
+      return true;
     }
+
+    // Altrimenti, propone il nome generato automaticamente
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Conferma nome file'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Nome file generato automaticamente:'),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                generatedName,
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text('Vuoi usare questo nome o modificarlo?'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false), // Modifica manualmente
+            child: const Text('Modifica'),
+          ),
+          TextButton(
+            onPressed: () {
+              _fileNameController.text = generatedName;
+              Navigator.pop(context, true); // Conferma automatico
+            },
+            child: const Text('Usa automatico'),
+          ),
+        ],
+      ),
+    );
+
+    return result ?? false;
   }
 
   Future<void> _exportToCsv() async {
@@ -236,10 +245,10 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
         _showError('Inserire un volume');
         return;
       }
-    } else if (_exportType == 'archivio') {
-      filterValue = _selectedArchivio ?? _archivioTextController.text;
+    } else if (_exportType == 'Collezione') {
+      filterValue = _selectedCollezione ?? _CollezioneTextController.text;
       if (filterValue.isEmpty) {
-        _showError('Inserire un archivio');
+        _showError('Inserire un Collezione');
         return;
       }
     } else if (_exportType == 'autore') {
@@ -254,15 +263,19 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
         _showError('Inserire uno strumento');
         return;
       }
-    } else if (_exportType == 'id_volume' && _idVolumeController.text.isEmpty) {
-      _showError('Inserire un ID volume');
-      return;
+    }
+
+    // Chiedi conferma del nome file
+    final confirmed = await _confirmFileName();
+    if (!confirmed) {
+      _addConsoleOutput('⏸️ Esportazione annullata dall\'utente');
+      return; // L'utente vuole modificare manualmente il nome
     }
 
     // Validazione nome file
     String fileName = _fileNameController.text.trim();
     if (fileName.isEmpty) {
-      _showError('Inserire un nome per il file CSV');
+      _showError('Nome file non valido');
       return;
     }
 
@@ -276,6 +289,7 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
     // Assicurati che abbia estensione .csv
     if (!fileName.toLowerCase().endsWith('.csv')) {
       fileName = '$fileName.csv';
+      _fileNameController.text = fileName;
     }
 
     setState(() {
@@ -301,7 +315,7 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
       // DEBUG: Stampa informazioni prima della chiamata
       _addConsoleOutput('🔍 DEBUG: Chiamata al DatabaseService in corso...');
       _addConsoleOutput('🔍 DEBUG: Tipo esportazione: $_exportType');
-      _addConsoleOutput('🔍 DEBUG: Filtro: ${filterValue ?? _idVolumeController.text}');
+      _addConsoleOutput('🔍 DEBUG: Filtro: ${filterValue ?? ""}');
 
       switch (_exportType) {
         case 'completo':
@@ -314,8 +328,8 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
           csvPath = await databaseService.exportVolumeToCsv(filterValue!);
           break;
 
-        case 'archivio':
-          _addConsoleOutput('🏛️ Avvio esportazione per archivio: "$filterValue"');
+        case 'Collezione':
+          _addConsoleOutput('🏛️ Avvio esportazione per Collezione: "$filterValue"');
           csvPath = await databaseService.exportArchiveToCsv(filterValue!);
           break;
 
@@ -327,44 +341,6 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
         case 'strumento':
           _addConsoleOutput('🎵 Avvio esportazione per strumento: "$filterValue"');
           csvPath = await databaseService.exportInstrumentToCsv(filterValue!);
-          break;
-
-        case 'id_volume':
-          _addConsoleOutput('🔢 Avvio esportazione per ID volume: "${_idVolumeController.text}"');
-          csvPath = await databaseService.exportByVolumeId(_idVolumeController.text);
-          break;
-
-        case 'solo_volumi':
-          _addConsoleOutput('📗 Avvio esportazione solo record volume');
-          csvPath = await databaseService.exportVolumeRecordsToCsv();
-          break;
-
-        case 'solo_brani':
-          _addConsoleOutput('📘 Avvio esportazione solo record brani');
-          csvPath = await databaseService.exportPieceRecordsToCsv();
-          break;
-
-        case 'statistiche':
-          _addConsoleOutput('📊 Avvio esportazione statistiche catalogo');
-
-          try {
-            // Usa il timeout per le statistiche
-            csvPath = await databaseService.exportCatalogStatsToCsv()
-                .timeout(
-              const Duration(seconds: 15),
-              onTimeout: () {
-                _addConsoleOutput('⏰ Timeout: Creazione versione semplificata...');
-                // Crea un file di fallback
-                return _createFallbackStatsFile();
-              },
-            );
-          } on TimeoutException catch (e) {
-            _addConsoleOutput('⚠️ Timeout durante l\'esportazione statistiche');
-            csvPath = await _createFallbackStatsFile();
-          } catch (e) {
-            _addConsoleOutput('❌ Errore esportazione statistiche: $e');
-            csvPath = await _createFallbackStatsFile(e.toString());
-          }
           break;
       }
 
@@ -385,9 +361,7 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
       final file = File(csvPath);
       final stats = file.statSync();
       final lines = await file.readAsLines();
-      final recordCount = _exportType == 'statistiche'
-          ? lines.length - 1 // esclude l'header
-          : lines.length - 1;
+      final recordCount = lines.length - 1; // esclude l'header
 
       final endTime = DateTime.now();
       final duration = endTime.difference(startTime);
@@ -452,10 +426,7 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
       _addConsoleOutput('📊 Record esportati: $recordCount');
       _addConsoleOutput('⏱️ Durata totale: ${duration.inSeconds} secondi');
       _addConsoleOutput('🕐 Orario completamento: ${endTime.toString().split(' ')[1]}');
-
-      if (_exportType != 'statistiche') {
-        _addConsoleOutput('📋 Campi per record: ${lines.isNotEmpty ? lines[0].split(';').length : 0}');
-      }
+      _addConsoleOutput('📋 Campi per record: ${lines.isNotEmpty ? lines[0].split(';').length : 0}');
 
       // Salva info in un file di log
       await _saveExportLog(csvPath, recordCount, duration);
@@ -483,6 +454,34 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
     }
   }
 
+  Future<void> _saveExportLog(String filePath, int recordCount, Duration duration) async {
+    try {
+      final appDocDir = await getApplicationSupportDirectory();
+      final logFile = File(p.join(appDocDir.path, 'csv_exports_log.csv'));
+
+      final logEntry = '${DateTime.now().toIso8601String()};'
+          '${p.basename(filePath)};'
+          '$_exportType;'
+          '$recordCount;'
+          '${duration.inSeconds} secondi;'
+          '${databaseService.activeCatalogDbName}\n';
+
+      String logContent = '';
+      if (await logFile.exists()) {
+        logContent = await logFile.readAsString();
+      } else {
+        logContent = 'Data;NomeFile;Tipo;Record;Durata;Catalogo\n';
+      }
+
+      logContent += logEntry;
+      await logFile.writeAsString(logContent);
+
+      _addConsoleOutput('📋 Log salvato in: ${logFile.path}');
+    } catch (e) {
+      _addConsoleOutput('⚠️ Errore salvataggio log: $e');
+    }
+  }
+
   // Metodo per aggiornare lo stato e il progresso
   void _updateProgress(String status, double progress) {
     if (mounted) {
@@ -491,36 +490,6 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
         _progress = progress;
       });
     }
-  }
-
-  // Metodi helper per creare file di fallback
-  Future<String> _createFallbackStatsFile([String? errorMessage]) async {
-    final tempDir = await getTemporaryDirectory();
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final fileName = errorMessage != null
-        ? 'statistiche_errore_$timestamp.csv'
-        : 'statistiche_semplici_$timestamp.csv';
-
-    final csvPath = p.join(tempDir.path, fileName);
-
-    final csvBuffer = StringBuffer();
-    csvBuffer.write('Statistiche Catalogo - Informazioni limitate\n');
-    csvBuffer.write('===========================================\n\n');
-    csvBuffer.write('Data generazione;${DateTime.now().toLocal().toString()}\n');
-    csvBuffer.write('Catalogo attivo;${databaseService.activeCatalogDbName}\n');
-
-    if (errorMessage != null) {
-      csvBuffer.write('Errore;$errorMessage\n');
-      csvBuffer.write('Nota;Non è stato possibile generare statistiche complete\n');
-    } else {
-      csvBuffer.write('Nota;Statistiche semplificate generate automaticamente\n');
-      csvBuffer.write('Informazioni;Prova ad esportare il catalogo completo per statistiche dettagliate\n');
-    }
-
-    await File(csvPath).writeAsString(csvBuffer.toString());
-
-    _addConsoleOutput('📄 Creato file fallback: ${p.basename(csvPath)}');
-    return csvPath;
   }
 
   void _copyToClipboard() {
@@ -614,8 +583,6 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
                 onChanged: _isProcessing ? null : (value) {
                   setState(() {
                     _selectedVolume = value;
-                    // Aggiorna il nome file quando si seleziona un volume
-                    _updateFileName();
                   });
                 },
                 decoration: const InputDecoration(
@@ -627,10 +594,6 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
             const Text('Oppure inserisci manualmente:'),
             TextField(
               controller: _volumeTextController,
-              onChanged: (value) {
-                // Aggiorna il nome file quando si digita manualmente
-                _updateFileName();
-              },
               decoration: const InputDecoration(
                 hintText: 'Nome del volume',
                 border: OutlineInputBorder(),
@@ -640,39 +603,37 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
           ],
         );
 
-      case 'archivio':
+      case 'Collezione':
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Archivio:', style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text('Collezione:', style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             if (_archivi.isNotEmpty)
               DropdownButtonFormField<String>(
-                value: _selectedArchivio,
-                items: _archivi.map((archivio) {
+                value: _selectedCollezione,
+                items: _archivi.map((Collezione) {
                   return DropdownMenuItem<String>(
-                    value: archivio,
-                    child: Text(archivio),
+                    value: Collezione,
+                    child: Text(Collezione),
                   );
                 }).toList(),
                 onChanged: _isProcessing ? null : (value) {
                   setState(() {
-                    _selectedArchivio = value;
-                    _updateFileName();
+                    _selectedCollezione = value;
                   });
                 },
                 decoration: const InputDecoration(
-                  hintText: 'Seleziona un archivio',
+                  hintText: 'Seleziona un Collezione',
                   border: OutlineInputBorder(),
                 ),
               ),
             const SizedBox(height: 8),
             const Text('Oppure inserisci manualmente:'),
             TextField(
-              controller: _archivioTextController,
-              onChanged: (value) => _updateFileName(),
+              controller: _CollezioneTextController,
               decoration: const InputDecoration(
-                hintText: 'Nome dell\'archivio',
+                hintText: 'Nome della Collezione',
                 border: OutlineInputBorder(),
               ),
               enabled: !_isProcessing,
@@ -698,7 +659,6 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
                 onChanged: _isProcessing ? null : (value) {
                   setState(() {
                     _selectedAutore = value;
-                    _updateFileName();
                   });
                 },
                 decoration: const InputDecoration(
@@ -710,7 +670,6 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
             const Text('Oppure inserisci manualmente:'),
             TextField(
               controller: _autoreTextController,
-              onChanged: (value) => _updateFileName(),
               decoration: const InputDecoration(
                 hintText: 'Nome dell\'autore',
                 border: OutlineInputBorder(),
@@ -738,7 +697,6 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
                 onChanged: _isProcessing ? null : (value) {
                   setState(() {
                     _selectedStrumento = value;
-                    _updateFileName();
                   });
                 },
                 decoration: const InputDecoration(
@@ -750,27 +708,8 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
             const Text('Oppure inserisci manualmente:'),
             TextField(
               controller: _strumentoTextController,
-              onChanged: (value) => _updateFileName(),
               decoration: const InputDecoration(
                 hintText: 'Nome dello strumento',
-                border: OutlineInputBorder(),
-              ),
-              enabled: !_isProcessing,
-            ),
-          ],
-        );
-
-      case 'id_volume':
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('ID Volume:', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _idVolumeController,
-              onChanged: (value) => _updateFileName(),
-              decoration: const InputDecoration(
-                hintText: 'Inserisci ID volume',
                 border: OutlineInputBorder(),
               ),
               enabled: !_isProcessing,
@@ -787,7 +726,7 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Esporta Porzioni di Catalogo in CSV'),
+        title: const Text('Esporta da Catalogo Attivo in formato CSV'),
         actions: [
           if (_consoleOutput.isNotEmpty)
             IconButton(
@@ -817,8 +756,6 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
                 if (value != null) {
                   setState(() {
                     _exportType = value;
-                    // Aggiorna il nome file quando si cambia il tipo di esportazione
-                    _updateFileName();
                   });
                 }
               },
@@ -855,7 +792,7 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Puoi modificare il nome generato automaticamente',
+              'Puoi modificare il nome generato automaticamente prima di esportare',
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
 

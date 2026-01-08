@@ -1,4 +1,5 @@
 // lib/screens/csv_viewer_screen.dart - VERSIONE AGGIORNATA CON CORREZIONE CARTELLA CACHE
+///// INDICAZIONE ESPOSIZIONE E FILTRI PER UN FILE CSF
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';

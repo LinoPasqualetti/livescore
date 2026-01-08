@@ -1,3 +1,4 @@
+////// gestione_dati_globali_screen.dart
 import 'package:flutter/material.dart';
 import 'package:livescore/main.dart';
 import 'package:livescore/screens/GestisciElencoCataloghi.dart';

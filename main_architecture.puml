@@ -1,0 +1,55 @@
+﻿@startuml
+title LiveScore - Main Screens Architecture
+skinparam component {
+    BackgroundColor White
+    BorderColor DarkGray
+    ArrowColor #666666
+}
+skinparam node {
+    BackgroundColor<<Core>> #FFEBCD
+    BackgroundColor<<Utility>> #E6E6FA
+    BackgroundColor<<Data>> #F0FFF0
+}
+component "CsvViewerScreen" <<Core>>
+component "MainScreen" <<Core>>
+component "DashboardScreen" <<Core>>
+
+rectangle "Services" {
+  component "DatabaseHelper"
+  component "DatabaseService"
+  component "PdfExtractorService"
+  component "DatabaseService"
+  component "DatabaseService"
+  component "DatabaseService"
+  component "PdfCatalogService"
+}
+
+database "Models" {
+  component "Brano"
+}
+' ========== MAIN RELATIONSHIPS ==========
+CsvViewerScreen --> DatabaseService : queries
+MainScreen --> DatabaseService : manages
+DashboardScreen --> DatabaseService : monitors
+
+DatabaseService --> DatabaseHelper : uses
+DatabaseService --> Brano : handles
+DatabaseService --> "SQLite DB" : accesses
+
+' ========== DATA FLOW ==========
+User --> CsvViewerScreen : views CSV
+User --> MainScreen : manages DB
+User --> DashboardScreen : monitors
+
+CsvViewerScreen --> Brano : displays
+MainScreen --> "SQLite DB" : modifies
+
+' ========== LEGEND ==========
+legend right
+  <color:#FFEBCD>■</color> Core Screen
+  <color:#E6E6FA>■</color> Services
+  <color:#F0FFF0>■</color> Data/Models
+  --> : dependency/interaction
+endlegend
+
+@enduml

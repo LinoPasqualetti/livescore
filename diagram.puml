@@ -1,0 +1,1770 @@
+@startuml
+set namespaceSeparator ::
+
+class "livescore::CSV_VIEWER%20OLD.dart::CsvViewerScreen" {
+  +State<CsvViewerScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::CSV_VIEWER%20OLD.dart::CsvViewerScreen"
+
+class "livescore::CSV_VIEWER%20OLD.dart::_CsvViewerScreenState" {
+  -List<List<dynamic>> _csvData
+  -List<List<dynamic>> _filteredCsvData
+  -TextEditingController _searchController
+  -String _basePdfPath
+  -Map<String, int> _columnIndexMap
+  -List<String> _csvHeaders
+  -bool _csvHasHeaders
+  {static} +int fixedIndexTitolo
+  {static} +int fixedIndexNumPag
+  {static} +int fixedIndexNumOrig
+  {static} +int fixedIndexVolume
+  {static} +int fixedIndexAutore
+  {static} +int fixedIndexStrumento
+  {static} +int fixedIndexProvenienza
+  {static} +int fixedIndexIdBra
+  {static} +int fixedIndexPrimoLink
+  {static} +String keyTitolo
+  {static} +String keyNumPag
+  {static} +String keyVolume
+  {static} +String keyPercRadice
+  {static} +String keyPercResto
+  {static} +String keyAutore
+  {static} +String keyStrumento
+  {static} +String keyIdBra
+  {static} +String keyPrimoLink
+  {static} +String keyNumOrig
+  {static} +String keyTipoDocu
+  {static} +String keyArchivioProvenienza
+  {static} +String keyTipoMulti
+  {static} +String keyIdVolume
+  +String? $numPag
+  -String _getCellValue()
+  -Map<String, int> _createColumnIndexMap()
+  -dynamic _openPdfInExternalBrowser()
+  -String _getValueFromRow()
+  +void initState()
+  +void dispose()
+  -dynamic _pickAndLoadCsv()
+  -void _filterData()
+  -void _handleOpenPdfAction()
+  -dynamic _askForBasePath()
+  +Widget build()
+}
+
+"livescore::CSV_VIEWER%20OLD.dart::_CsvViewerScreenState" o-- "flutter::src::widgets::editable_text.dart::TextEditingController"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::CSV_VIEWER%20OLD.dart::_CsvViewerScreenState"
+
+class "livescore::database::database_helper.dart::DatabaseHelper" {
+  {static} -String _dbName
+  {static} -int _dbVersion
+  {static} +String tableAppSystemData
+  {static} +String colId
+  {static} +String colKey
+  {static} +String colValue
+  {static} +DatabaseHelper instance
+  {static} -Database? _database
+  +dynamic database
+  -dynamic _initDatabase()
+  -dynamic _onCreate()
+  -dynamic _seedAppSystemData()
+  +dynamic upsertSystemData()
+  +dynamic getSystemData()
+  +dynamic getAllSystemData()
+}
+
+"livescore::database::database_helper.dart::DatabaseHelper" o-- "livescore::database::database_helper.dart::DatabaseHelper"
+"livescore::database::database_helper.dart::DatabaseHelper" o-- "sqflite_common::sqlite_api.dart::Database"
+
+class "livescore::database::database_service.dart::DatabaseService" {
+  {static} -DatabaseService _instance
+  {static} -Database? _database
+  +dynamic database
+  -dynamic _initDatabase()
+  -dynamic _onCreate()
+  +dynamic importBraniFromCsv()
+}
+
+"livescore::database::database_service.dart::DatabaseService" o-- "livescore::database::database_service.dart::DatabaseService"
+"livescore::database::database_service.dart::DatabaseService" o-- "sqflite_common::sqlite_api.dart::Database"
+
+class "livescore::file_path_validator.dart::FilePathResult" {
+  +bool exists
+  +String? fullPath
+  +String message
+  +bool isSuccess
+}
+
+class "livescore::file_path_validator.dart::ValidaPercorso" {
+  {static} +dynamic checkGenericFilePath()
+}
+
+class "livescore::file_path_validator_old.dart::FilePathResult" {
+  +bool exists
+  +String? fullPath
+  +String message
+  +bool isSuccess
+}
+
+class "livescore::file_path_validator_old.dart::ValidaPercorso" {
+  {static} +dynamic checkGenericFilePath()
+}
+
+class "livescore::main.dart::MyApp" {
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::main.dart::MyApp"
+
+class "livescore::main.dart::ErrorApp" {
+  +String error
+  +String stackTrace
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::main.dart::ErrorApp"
+
+class "livescore::main.old.dart::MyApp" {
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::main.old.dart::MyApp"
+
+class "livescore::models::brano.dart::Brano" {
+  +int? idBra
+  +String? tipoMulti
+  +String? tipoDocu
+  +String titolo
+  +String? autore
+  +String? strum
+  +String? archivioProvenienza
+  +String? volume
+  +int? numPag
+  +int? numOrig
+  +String? primoLink
+  +Map<String, dynamic> toMap()
+  +String toString()
+}
+
+class "livescore::pdf_extractor::models::pdf_page.dart::PdfPage" {
+  +int pageNumber
+  +String rawText
+  +List<PdfTable> tables
+  +List<String> paragraphs
+  +dynamic pageSize
+}
+
+class "livescore::pdf_extractor::models::pdf_page.dart::PdfTable" {
+  +int pageNumber
+  +dynamic bounds
+  +List<List<String>> rows
+  +List<String> headers
+  +TableType type
+  +int columnCount
+  +int rowCount
+}
+
+"livescore::pdf_extractor::models::pdf_page.dart::PdfTable" o-- "livescore::pdf_extractor::models::pdf_page.dart::TableType"
+
+class "livescore::pdf_extractor::models::pdf_page.dart::ExtractionResult" {
+  +String pdfPath
+  +DateTime extractionDate
+  +List<PdfPage> pages
+  +List<PdfTable> allTables
+  +List<String> allText
+  +ExtractionStats stats
+  +String? csvOutputPath
+}
+
+"livescore::pdf_extractor::models::pdf_page.dart::ExtractionResult" o-- "livescore::pdf_extractor::models::pdf_page.dart::ExtractionStats"
+
+class "livescore::pdf_extractor::models::pdf_page.dart::ExtractionStats" {
+  +int totalPages
+  +int tablesFound
+  +int rowsExtracted
+  +int columnsFound
+  +Duration extractionTime
+  +List<String> warnings
+  +List<String> errors
+}
+
+class "livescore::pdf_extractor::models::pdf_page.dart::TableType" {
+  +int index
+  {static} +List<TableType> values
+  {static} +TableType UNKNOWN
+  {static} +TableType CATALOG
+  {static} +TableType INVENTORY
+  {static} +TableType PRICE_LIST
+  {static} +TableType CONTACT_LIST
+  {static} +TableType SCHEDULE
+}
+
+"livescore::pdf_extractor::models::pdf_page.dart::TableType" o-- "livescore::pdf_extractor::models::pdf_page.dart::TableType"
+"dart::core::Enum" <|-- "livescore::pdf_extractor::models::pdf_page.dart::TableType"
+
+class "livescore::pdf_extractor::pdf_extractor_service.dart::PdfExtractorService" {
+  {static} -PdfExtractorService _instance
+  -dynamic _pdfParser
+  -TableDetector _tableDetector
+  -TextProcessor _textProcessor
+  -dynamic _csvGenerator
+  +dynamic extractFromPdf()
+  +dynamic extractTextOnly()
+  +dynamic extractTablesWithPattern()
+  +dynamic convertPdfToCsv()
+  +dynamic extractImagesFromPdf()
+  +dynamic analyzePdfStructure()
+  +dynamic extractPdfMetadata()
+  -String _extractTextFromPage()
+  -bool _hasTablePattern()
+}
+
+"livescore::pdf_extractor::pdf_extractor_service.dart::PdfExtractorService" o-- "livescore::pdf_extractor::pdf_extractor_service.dart::PdfExtractorService"
+"livescore::pdf_extractor::pdf_extractor_service.dart::PdfExtractorService" o-- "livescore::pdf_extractor::table_detector.dart::TableDetector"
+"livescore::pdf_extractor::pdf_extractor_service.dart::PdfExtractorService" o-- "livescore::pdf_extractor::text_processor.dart::TextProcessor"
+
+class "livescore::pdf_extractor::pdf_extractor_service.dart::ExtractionConfig" {
+  +bool extractText
+  +bool detectTables
+  +bool generateCsv
+  +TableDetectionConfig tableDetection
+  +CsvConfig csvConfig
+  +bool extractImages
+  +bool preserveFormatting
+  +String toString()
+}
+
+"livescore::pdf_extractor::pdf_extractor_service.dart::ExtractionConfig" o-- "livescore::pdf_extractor::pdf_extractor_service.dart::TableDetectionConfig"
+"livescore::pdf_extractor::pdf_extractor_service.dart::ExtractionConfig" o-- "livescore::pdf_extractor::pdf_extractor_service.dart::CsvConfig"
+
+class "livescore::pdf_extractor::pdf_extractor_service.dart::TableDetectionConfig" {
+  +double minConfidence
+  +int minRows
+  +int minColumns
+  +bool detectHeaders
+  +List<String> knownHeaders
+  +bool mergeAdjacentTables
+}
+
+class "livescore::pdf_extractor::pdf_extractor_service.dart::CsvConfig" {
+  +String separator
+  +bool includeHeaders
+  +bool escapeSpecialChars
+  +String encoding
+  +bool addBom
+  +String dateFormat
+}
+
+class "livescore::pdf_extractor::pdf_extractor_service.dart::PdfStructure" {
+  +String pdfPath
+  +int totalPages
+  +List<PageStructure> pages
+  +Duration analysisTime
+  +String? error
+}
+
+class "livescore::pdf_extractor::pdf_extractor_service.dart::PageStructure" {
+  +int pageNumber
+  +int wordCount
+  +int lineCount
+  +int paragraphCount
+  +bool hasTablePattern
+  +String dimensions
+}
+
+class "livescore::pdf_extractor::pdf_extractor_service.dart::PdfMetadata" {
+  +String fileName
+  +int? fileSize
+  +int? pageCount
+  +DateTime? creationDate
+  +DateTime? modificationDate
+  +String? author
+  +String? title
+  +String? subject
+  +String? keywords
+  +String? producer
+  +String? creator
+}
+
+class "livescore::pdf_extractor::table_detector.dart::TableRegion" {
+  +int pageNumber
+  +Rectangle<double> boundingBox
+  +List<TableCell> cells
+  +double confidence
+  +Map<String, dynamic> toJson()
+}
+
+"livescore::pdf_extractor::table_detector.dart::TableRegion" o-- "dart::math::Rectangle<double>"
+
+class "livescore::pdf_extractor::table_detector.dart::TableCell" {
+  +Rectangle<double> boundingBox
+  +String text
+  +int row
+  +int column
+  +int rowSpan
+  +int colSpan
+}
+
+"livescore::pdf_extractor::table_detector.dart::TableCell" o-- "dart::math::Rectangle<double>"
+
+class "livescore::pdf_extractor::table_detector.dart::TableDetectionConfig" {
+  +double minCellWidth
+  +double minCellHeight
+  +double maxGapX
+  +double maxGapY
+  +double minRows
+  +double minCols
+  +double minTableWidth
+  +double minTableHeight
+  +double textDensityThreshold
+}
+
+class "livescore::pdf_extractor::table_detector.dart::TableDetector" {
+  +TableDetectionConfig config
+  +List<TableRegion> detectTables()
+  -List<TableRegion> _detectTablesInPage()
+  -List<TableCell> _groupTextIntoPotentialCells()
+  -List<TableCell> _mergeHorizontalCells()
+  -List<TableCell> _mergeVerticalCells()
+  -List<List<TableCell>> _groupCellsIntoRows()
+  -List<List<TableCell>> _groupCellsIntoColumns()
+  -List<TableStructure> _identifyTableStructures()
+  -List<TableCell> _getCellsInRegion()
+  -bool _isValidTableStructure()
+  -TableRegion? _createTableRegion()
+  -double _calculateConfidence()
+  -double _calculateVerticalOverlap()
+  -double _calculateHorizontalOverlap()
+}
+
+"livescore::pdf_extractor::table_detector.dart::TableDetector" o-- "livescore::pdf_extractor::table_detector.dart::TableDetectionConfig"
+
+class "livescore::pdf_extractor::table_detector.dart::TableStructure" {
+  +List<List<TableCell>> rows
+  +List<List<TableCell>> columns
+  +int startRow
+  +int endRow
+  +int startCol
+  +int endCol
+}
+
+class "livescore::pdf_extractor::text_processor.dart::TextProcessor" {
+  +dynamic processPageText()
+  -String _cleanTextLine()
+  -bool _isEndOfParagraph()
+}
+
+abstract class "livescore::platform::opener_platform_interface.dart::OpenerPlatformInterface" {
+  {static} +OpenerPlatformInterface instance
+  +dynamic openPdf()
+}
+
+"livescore::platform::opener_platform_interface.dart::OpenerPlatformInterface" o-- "livescore::platform::opener_platform_interface.dart::OpenerPlatformInterface"
+
+class "livescore::platform::other_opener.dart::OtherOpener" {
+  +dynamic openPdf()
+}
+
+"livescore::platform::opener_platform_interface.dart::OpenerPlatformInterface" <|-- "livescore::platform::other_opener.dart::OtherOpener"
+
+class "livescore::platform::web_opener.dart::WebOpener" {
+  +dynamic openPdf()
+}
+
+"livescore::platform::opener_platform_interface.dart::OpenerPlatformInterface" <|-- "livescore::platform::web_opener.dart::WebOpener"
+
+class "livescore::platform::windows_opener.dart::WindowsOpener" {
+  +dynamic openPdf()
+  -dynamic _showErrorDialog()
+}
+
+"livescore::platform::opener_platform_interface.dart::OpenerPlatformInterface" <|-- "livescore::platform::windows_opener.dart::WindowsOpener"
+
+class "livescore::screens::add_brano_screen.dart::AddBranoScreen" {
+  +State<AddBranoScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::add_brano_screen.dart::AddBranoScreen"
+
+class "livescore::screens::add_brano_screen.dart::_AddBranoScreenState" {
+  -GlobalKey<FormState> _formKey
+  -DatabaseService _databaseService
+  -TextEditingController _titoloController
+  -TextEditingController _tipoMultiController
+  -TextEditingController _tipoDocuController
+  -TextEditingController _autoreController
+  -TextEditingController _strumController
+  -TextEditingController _archivioProvenienzaController
+  -TextEditingController _volumeController
+  -TextEditingController _numPagController
+  -TextEditingController _numOrigController
+  -TextEditingController _primoLinkController
+  -dynamic _saveBrano()
+  +void dispose()
+  +Widget build()
+}
+
+"livescore::screens::add_brano_screen.dart::_AddBranoScreenState" o-- "flutter::src::widgets::framework.dart::GlobalKey<FormState>"
+"livescore::screens::add_brano_screen.dart::_AddBranoScreenState" o-- "livescore::database::database_service.dart::DatabaseService"
+"livescore::screens::add_brano_screen.dart::_AddBranoScreenState" o-- "flutter::src::widgets::editable_text.dart::TextEditingController"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::add_brano_screen.dart::_AddBranoScreenState"
+
+class "livescore::screens::AppoggioViewer.dart::CsvViewerScreen" {
+  +State<CsvViewerScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::AppoggioViewer.dart::CsvViewerScreen"
+
+class "livescore::screens::AppoggioViewer.dart::_CsvViewerScreenState" {
+  -List<List<dynamic>> _csvData
+  -List<List<dynamic>> _filteredCsvData
+  -TextEditingController _searchController
+  -String _basePdfPath
+  -Map<String, int> _columnIndexMap
+  -List<String> _csvHeaders
+  -bool _csvHasHeaders
+  {static} +int fixedIndexTitolo
+  {static} +int fixedIndexNumPag
+  {static} +int fixedIndexNumOrig
+  {static} +int fixedIndexVolume
+  {static} +int fixedIndexAutore
+  {static} +int fixedIndexStrumento
+  {static} +int fixedIndexProvenienza
+  {static} +int fixedIndexIdBra
+  {static} +int fixedIndexPrimoLink
+  {static} +String keyTitolo
+  {static} +String keyNumPag
+  {static} +String keyVolume
+  {static} +String keyAutore
+  {static} +String keyStrumento
+  {static} +String keyIdBra
+  {static} +String keyPrimoLink
+  {static} +String keyNumOrig
+  {static} +String keyTipoDocu
+  {static} +String keyArchivioProvenienza
+  {static} +String keyTipoMulti
+  {static} +String keyIdVolume
+  +String? $numPag
+  -String _getCellValue()
+  -Map<String, int> _createColumnIndexMap()
+  -dynamic _openPdfInExternalBrowser()
+  -String _getValueFromRow()
+  +void initState()
+  +void dispose()
+  -dynamic _pickAndLoadCsv()
+  -void _filterData()
+  -void _handleOpenPdfAction()
+  -dynamic _askForBasePath()
+  +dynamic ()
+}
+
+"livescore::screens::AppoggioViewer.dart::_CsvViewerScreenState" o-- "flutter::src::widgets::editable_text.dart::TextEditingController"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::AppoggioViewer.dart::_CsvViewerScreenState"
+
+class "livescore::screens::csv_viewerAPPO.dart::CsvViewerScreen" {
+  +State<CsvViewerScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::csv_viewerAPPO.dart::CsvViewerScreen"
+
+class "livescore::screens::csv_viewerAPPO.dart::_CsvViewerScreenState" {
+  -TextEditingController _cercaTitoloController
+  -TextEditingController _cercaAutoreController
+  -TextEditingController _cercaProvenienzaController
+  -TextEditingController _cercaVolumeController
+  -TextEditingController _cercaTipoMultiController
+  -TextEditingController _cercaStrumentoController
+  -List<List<dynamic>> _csvData
+  -List<List<dynamic>> _filteredCsvData
+  -String _queryTitolo
+  -String _queryAutore
+  -String _queryProvenienza
+  -String _queryVolume
+  -String _queryTipoMulti
+  -String _queryStrumento
+  +String Laricerca
+  -Map<String, int> _columnIndexMap
+  -List<String> _csvHeaders
+  -String _percorsoPdfForAppBar
+  +bool wantKeepAlive
+  +void initState()
+  -dynamic _loadGlobalConfig()
+  +void dispose()
+  -dynamic _showAdvancedFiltersDialog()
+  -void _openFileFromRow()
+  -String _getCellValue()
+  -Map<String, int> _createColumnIndexMap()
+  -dynamic _pickAndLoadCsv()
+  -void _filterData()
+  +Widget build()
+  -Widget _buildEmptyState()
+  -Widget _buildCsvList()
+}
+
+"livescore::screens::csv_viewerAPPO.dart::_CsvViewerScreenState" o-- "flutter::src::widgets::editable_text.dart::TextEditingController"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::csv_viewerAPPO.dart::_CsvViewerScreenState"
+"flutter::src::widgets::automatic_keep_alive.dart::AutomaticKeepAliveClientMixin" <|-- "livescore::screens::csv_viewerAPPO.dart::_CsvViewerScreenState"
+
+class "livescore::screens::csv_viewer_screen.dart::CsvViewerScreen" {
+  +State<CsvViewerScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::csv_viewer_screen.dart::CsvViewerScreen"
+
+class "livescore::screens::csv_viewer_screen.dart::_CsvViewerScreenState" {
+  -TextEditingController _cercaTitoloController
+  -TextEditingController _cercaAutoreController
+  -TextEditingController _cercaProvenienzaController
+  -TextEditingController _cercaVolumeController
+  -TextEditingController _cercaTipoMultiController
+  -TextEditingController _cercaStrumentoController
+  -List<List<dynamic>> _csvData
+  -List<List<dynamic>> _filteredCsvData
+  -String _queryTitolo
+  -String _queryAutore
+  -String _queryProvenienza
+  -String _queryVolume
+  -String _queryTipoMulti
+  -String _queryStrumento
+  +String Laricerca
+  -String _currentFilePath
+  -Map<String, int> _columnIndexMap
+  -List<String> _csvHeaders
+  -String _percorsoPdfForAppBar
+  -List<String> _tempCsvFiles
+  -String? _selectedTempFile
+  -bool _isLoading
+  +bool wantKeepAlive
+  +void initState()
+  -dynamic _loadGlobalConfig()
+  -dynamic _loadTempCsvFiles()
+  -dynamic _loadCsvFile()
+  -dynamic _loadMostRecentCsv()
+  -List<String> _parseCsvLine()
+  -Map<String, int> _createColumnIndexMap()
+  -String _getCellValue()
+  -void _resetCsvData()
+  -dynamic _pickAndLoadCsv()
+  -dynamic _processCsvContent()
+  -dynamic _showTempFilesDialog()
+  -void _showSnackBar()
+  -String _formatBytes()
+  +void dispose()
+  -dynamic _showAdvancedFiltersDialog()
+  -void _openFileFromRow()
+  -Widget _buildCsvList()
+  -void _filterData()
+  -void _clearAllData()
+  +Widget build()
+  -Widget _buildEmptyState()
+}
+
+"livescore::screens::csv_viewer_screen.dart::_CsvViewerScreenState" o-- "flutter::src::widgets::editable_text.dart::TextEditingController"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::csv_viewer_screen.dart::_CsvViewerScreenState"
+"flutter::src::widgets::automatic_keep_alive.dart::AutomaticKeepAliveClientMixin" <|-- "livescore::screens::csv_viewer_screen.dart::_CsvViewerScreenState"
+
+class "livescore::screens::dashboard_screen.dart::DashboardScreen" {
+  +_DashboardScreenState createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::dashboard_screen.dart::DashboardScreen"
+
+class "livescore::screens::dashboard_screen.dart::_DashboardScreenState" {
+  -PageController _pageController
+  -int _currentIndex
+  -List<Widget> _pages
+  +void initState()
+  +void dispose()
+  -void _onTabTapped()
+  +Widget build()
+}
+
+"livescore::screens::dashboard_screen.dart::_DashboardScreenState" o-- "flutter::src::widgets::page_view.dart::PageController"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::dashboard_screen.dart::_DashboardScreenState"
+
+class "livescore::screens::device_selection_screen.dart::DeviceSelectionScreen" {
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::screens::device_selection_screen.dart::DeviceSelectionScreen"
+
+class "livescore::screens::dichiarazione_file_volume_screen.dart::DichiarazioneFileVolumeScreen" {
+  +_DichiarazioneFileVolumeScreenState createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::dichiarazione_file_volume_screen.dart::DichiarazioneFileVolumeScreen"
+
+class "livescore::screens::dichiarazione_file_volume_screen.dart::_DichiarazioneFileVolumeScreenState" {
+  -String? _selectedFilePath
+  -String? _selectedFileType
+  -List<Map<String, dynamic>> _csvPreviewData
+  -List<String> _csvHeaders
+  -int _csvTotalRows
+  -bool _isPreviewLoaded
+  -Map<String, String> _columnMapping
+  -List<String> _availableDbColumns
+  -bool _deduplicateVolumes
+  -bool _createMissingVolumes
+  -bool _preserveExisting
+  -String _importMode
+  -String _duplicateResolution
+  -Map<String, dynamic> _importStats
+  -List<Map<String, dynamic>> _cataloghiDisponibili
+  -String? _selectedCatalogDbName
+  -List<Map<String, dynamic>> _tempCsvFiles
+  -String? _selectedTempFile
+  -bool _isLoading
+  -bool _isImporting
+  -int _currentImportProgress
+  -int _totalToImport
+  +void initState()
+  -void _resetColumnMapping()
+  -dynamic _loadCataloghi()
+  -dynamic _loadTempCsvFiles()
+  -dynamic _loadCsvPreview()
+  -void _autoMapColumns()
+  -dynamic _pickFile()
+  -dynamic _pickFileFromCache()
+  -dynamic _importFileAdvanced()
+  -dynamic _importFileSimple()
+  -void _showSuccessDialog()
+  -void _showAdvancedSuccessDialog()
+  -String _getDuplicateResolutionDescription()
+  -void _showSnackBar()
+  -Widget _buildCsvPreview()
+  -Widget _buildColumnMapping()
+  -Widget _buildImportOptions()
+  -Widget _buildFileInfo()
+  -Widget _buildCacheInfo()
+  -Widget _buildImportProgress()
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::dichiarazione_file_volume_screen.dart::_DichiarazioneFileVolumeScreenState"
+
+class "livescore::screens::elenco_volumi_catalogo_screen.dart::ElencoVolumiCatalogoScreen" {
+  +State<ElencoVolumiCatalogoScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::elenco_volumi_catalogo_screen.dart::ElencoVolumiCatalogoScreen"
+
+class "livescore::screens::elenco_volumi_catalogo_screen.dart::_ElencoVolumiCatalogoScreenState" {
+  -Map<String, List<Map<String, dynamic>>> _gruppiVolumi
+  -List<String> _nomiArchivi
+  -bool _isLoading
+  -String? _error
+  -TextEditingController _searchController
+  +void initState()
+  +void dispose()
+  -dynamic _loadVolumi()
+  -dynamic _deleteVolumeIfEmpty()
+  +Widget build()
+  -Widget _buildBody()
+  -Widget _buildVolumeRow()
+}
+
+"livescore::screens::elenco_volumi_catalogo_screen.dart::_ElencoVolumiCatalogoScreenState" o-- "flutter::src::widgets::editable_text.dart::TextEditingController"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::elenco_volumi_catalogo_screen.dart::_ElencoVolumiCatalogoScreenState"
+
+class "livescore::screens::esporta_catalogo_csv_screen.dart::EsportaCatalogoCsvScreen" {
+  +State<EsportaCatalogoCsvScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::esporta_catalogo_csv_screen.dart::EsportaCatalogoCsvScreen"
+
+class "livescore::screens::esporta_catalogo_csv_screen.dart::_EsportaCatalogoCsvScreenState" {
+  +DatabaseService databaseService
+  -String _exportType
+  -String _status
+  -double _progress
+  -bool _isProcessing
+  -int _exportedRecords
+  -TextEditingController _fileNameController
+  -TextEditingController _volumeTextController
+  -TextEditingController _archivioTextController
+  -TextEditingController _autoreTextController
+  -TextEditingController _strumentoTextController
+  -TextEditingController _idVolumeController
+  -String? _selectedVolume
+  -String? _selectedArchivio
+  -String? _selectedAutore
+  -String? _selectedStrumento
+  -List<String> _consoleOutput
+  -ScrollController _consoleScrollController
+  -List<Map<String, dynamic>> _exportOptions
+  -List<String> _volumes
+  -List<String> _archivi
+  -List<String> _autori
+  -List<String> _strumenti
+  +void initState()
+  -void _generateDefaultFileName()
+  -void _updateFileName()
+  -dynamic _loadCatalogData()
+  -void _addConsoleOutput()
+  -String _sanitizeFileName()
+  -void _showError()
+  -dynamic _saveExportLog()
+  -dynamic _exportToCsv()
+  -void _updateProgress()
+  -dynamic _createFallbackStatsFile()
+  -void _copyToClipboard()
+  -void _openFileExplorer()
+  -void _clearConsole()
+  -Widget _buildExportTypeInputs()
+  +Widget build()
+}
+
+"livescore::screens::esporta_catalogo_csv_screen.dart::_EsportaCatalogoCsvScreenState" o-- "livescore::services::database_service.dart::DatabaseService"
+"livescore::screens::esporta_catalogo_csv_screen.dart::_EsportaCatalogoCsvScreenState" o-- "flutter::src::widgets::editable_text.dart::TextEditingController"
+"livescore::screens::esporta_catalogo_csv_screen.dart::_EsportaCatalogoCsvScreenState" o-- "flutter::src::widgets::scroll_controller.dart::ScrollController"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::esporta_catalogo_csv_screen.dart::_EsportaCatalogoCsvScreenState"
+
+class "livescore::screens::export_csv_screen.dart::ExportCsvScreen" {
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::screens::export_csv_screen.dart::ExportCsvScreen"
+
+class "livescore::screens::funzioni_variazione_dati_screen.dart::FunzioniVariazioneDatiScreen" {
+  +State<FunzioniVariazioneDatiScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::funzioni_variazione_dati_screen.dart::FunzioniVariazioneDatiScreen"
+
+class "livescore::screens::funzioni_variazione_dati_screen.dart::_FunzioniVariazioneDatiScreenState" {
+  -bool _isQueryRunning
+  -String? _error
+  -List<Map<String, dynamic>> _queryResults
+  -Duration? _dbQueryTime
+  -TextEditingController _ricercaController
+  -TextEditingController _strumentoController
+  -TextEditingController _volumeController
+  -TextEditingController _provenienzaController
+  -TextEditingController _tipoMultiController
+  -TextEditingController _autoreController
+  +bool wantKeepAlive
+  +void initState()
+  +void dispose()
+  -void _onDbChange()
+  -String _processSimpleSearchTerms()
+  -dynamic _executeQuery()
+  -dynamic _openPdfFromRow()
+  +Widget build()
+  -Widget _buildResultsSection()
+  -void _showFiltersModal()
+}
+
+"livescore::screens::funzioni_variazione_dati_screen.dart::_FunzioniVariazioneDatiScreenState" o-- "flutter::src::widgets::editable_text.dart::TextEditingController"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::funzioni_variazione_dati_screen.dart::_FunzioniVariazioneDatiScreenState"
+"flutter::src::widgets::automatic_keep_alive.dart::AutomaticKeepAliveClientMixin" <|-- "livescore::screens::funzioni_variazione_dati_screen.dart::_FunzioniVariazioneDatiScreenState"
+
+class "livescore::screens::genera_indici_fts_screen.dart::GeneraIndiciFtsScreen" {
+  +State<GeneraIndiciFtsScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::genera_indici_fts_screen.dart::GeneraIndiciFtsScreen"
+
+class "livescore::screens::genera_indici_fts_screen.dart::_GeneraIndiciFtsScreenState" {
+  -bool _isProcessing
+  -String _status
+  -double _progress
+  -dynamic _generateFtsIndices()
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::genera_indici_fts_screen.dart::_GeneraIndiciFtsScreenState"
+
+class "livescore::screens::gestione_dati_globali_screen.dart::GestioneDatiGlobaliScreen" {
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::screens::gestione_dati_globali_screen.dart::GestioneDatiGlobaliScreen"
+
+class "livescore::screens::gestione_indici_screen.dart::GestioneIndiciScreen" {
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::screens::gestione_indici_screen.dart::GestioneIndiciScreen"
+
+class "livescore::screens::gestione_variazioni_screen-COPIA.dart::GestioneVariazioniScreen" {
+  +State<GestioneVariazioniScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::gestione_variazioni_screen-COPIA.dart::GestioneVariazioniScreen"
+
+class "livescore::screens::gestione_variazioni_screen-COPIA.dart::_GestioneVariazioniScreenState" {
+  +DatabaseService databaseService
+  -List<Map<String, dynamic>> _cataloghi
+  -bool _isLoading
+  -String _status
+  -bool _showGestioneSistema
+  -bool _showImportExport
+  -bool _showStrumenti
+  -bool _showConsole
+  -List<String> _consoleOutput
+  -ScrollController _consoleScrollController
+  -String _backgroundImage
+  -Color _backgroundColor
+  -bool _useImageBackground
+  +void initState()
+  -void _addConsoleOutput()
+  -dynamic _caricaCataloghi()
+  -dynamic _produciSommarioDaPDF()
+  -Widget _buildPdfOptionsDialog()
+  -Widget _buildOptionChip()
+  -dynamic _showSummaryPreview()
+  -Color _getLevelColor()
+  -dynamic _importSummaryToCatalog()
+  -dynamic _exportSummaryToCsv()
+  -dynamic _cambiaBackground()
+  -Widget _buildColorOption()
+  -dynamic _selezionaImmagineDispositivo()
+  +Widget build()
+  -Widget _buildConsoleArea()
+  -Widget _buildEmptyArea()
+  -Widget _buildSidebarSection()
+  -Widget _buildSidebarItem()
+  -Widget _buildConsoleOutput()
+  -void _clearConsole()
+  -void _mostraMessaggio()
+  -void _mostraStrumentiDB()
+  -Widget _buildDialogButton()
+  -void _mostraSviluppo()
+  -void _sincronizzaFTS()
+  -void _ottimizzaDatabase()
+  -void _eseguiDiagnostica()
+  -void _puliziaDatabase()
+}
+
+"livescore::screens::gestione_variazioni_screen-COPIA.dart::_GestioneVariazioniScreenState" o-- "livescore::services::database_service.dart::DatabaseService"
+"livescore::screens::gestione_variazioni_screen-COPIA.dart::_GestioneVariazioniScreenState" o-- "flutter::src::widgets::scroll_controller.dart::ScrollController"
+"livescore::screens::gestione_variazioni_screen-COPIA.dart::_GestioneVariazioniScreenState" o-- "dart::ui::Color"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::gestione_variazioni_screen-COPIA.dart::_GestioneVariazioniScreenState"
+
+class "livescore::screens::gestione_variazioni_screen.dart::GestioneVariazioniScreen" {
+  +State<GestioneVariazioniScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::gestione_variazioni_screen.dart::GestioneVariazioniScreen"
+
+class "livescore::screens::gestione_variazioni_screen.dart::_GestioneVariazioniScreenState" {
+  +DatabaseService databaseService
+  -List<Map<String, dynamic>> _cataloghi
+  -bool _isLoading
+  -String _status
+  -bool _showGestioneSistema
+  -bool _showImportExport
+  -bool _showStrumenti
+  -bool _showConsole
+  -List<String> _consoleOutput
+  -ScrollController _consoleScrollController
+  -String _backgroundImage
+  -Color _backgroundColor
+  -bool _useImageBackground
+  +void initState()
+  -void _addConsoleOutput()
+  -dynamic _caricaCataloghi()
+  -dynamic _produciSommarioDaPDF()
+  -Widget _buildPdfOptionsDialog()
+  -Widget _buildOptionChip()
+  -dynamic _showSummaryPreview()
+  -Color _getLevelColor()
+  -dynamic _importSummaryToCatalog()
+  -dynamic _exportSummaryToCsv()
+  -dynamic _cambiaBackground()
+  -Widget _buildColorOption()
+  -dynamic _selezionaImmagineDispositivo()
+  -Widget _buildConsoleOutput()
+  -void _clearConsole()
+  -void _mostraMessaggio()
+  -void _mostraStrumentiDB()
+  -Widget _buildDialogButton()
+  -void _mostraSviluppo()
+  -void _sincronizzaFTS()
+  -void _ottimizzaDatabase()
+  -void _eseguiDiagnostica()
+  -void _puliziaDatabase()
+  +Widget build()
+}
+
+"livescore::screens::gestione_variazioni_screen.dart::_GestioneVariazioniScreenState" o-- "livescore::services::database_service.dart::DatabaseService"
+"livescore::screens::gestione_variazioni_screen.dart::_GestioneVariazioniScreenState" o-- "flutter::src::widgets::scroll_controller.dart::ScrollController"
+"livescore::screens::gestione_variazioni_screen.dart::_GestioneVariazioniScreenState" o-- "dart::ui::Color"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::gestione_variazioni_screen.dart::_GestioneVariazioniScreenState"
+
+class "livescore::screens::GestisciElencoCataloghi.dart::GestisciElencoCataloghi" {
+  +State<GestisciElencoCataloghi> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::GestisciElencoCataloghi.dart::GestisciElencoCataloghi"
+
+class "livescore::screens::GestisciElencoCataloghi.dart::_GestisciElencoCataloghiState" {
+  -List<Map<String, dynamic>> _cataloghi
+  -bool _isLoading
+  -String? _error
+  -int? _activeCatalogId
+  +void initState()
+  -dynamic _loadCataloghi()
+  -dynamic _handleActivateCatalog()
+  -dynamic _navigateToVariaScreen()
+  +Widget build()
+  -Widget _buildBody()
+}
+
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::GestisciElencoCataloghi.dart::_GestisciElencoCataloghiState"
+
+class "livescore::screens::gestisci_elenco_cataloghi.dart::GestisciElencoCataloghi" {
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::screens::gestisci_elenco_cataloghi.dart::GestisciElencoCataloghi"
+
+class "livescore::screens::import_settings_screen.dart::ImportSettingsScreen" {
+  +_ImportSettingsScreenState createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::import_settings_screen.dart::ImportSettingsScreen"
+
+class "livescore::screens::import_settings_screen.dart::_ImportSettingsScreenState" {
+  -String _csvSeparator
+  -String _csvEncoding
+  -bool _autoDetectTables
+  -bool _extractImages
+  -bool _preserveFormatting
+  -double _confidenceThreshold
+  -List<String> _separators
+  -List<String> _encodings
+  +Widget build()
+  -void _saveSettings()
+  -void _selectOutputFolder()
+  -void _selectInputFolder()
+  -void _clearCache()
+  -void _resetToDefaults()
+}
+
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::import_settings_screen.dart::_ImportSettingsScreenState"
+
+class "livescore::screens::inserisci_nuovi_indici_screen.dart::InserisciNuoviIndiciScreen" {
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::screens::inserisci_nuovi_indici_screen.dart::InserisciNuoviIndiciScreen"
+
+class "livescore::screens::jam_list_screen.dart::JamListScreen" {
+  +State<JamListScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::jam_list_screen.dart::JamListScreen"
+
+class "livescore::screens::jam_list_screen.dart::_JamListScreenState" {
+  -DatabaseService _databaseService
+  -dynamic _braniFuture
+  -TextEditingController _searchController
+  -Timer? _debounce
+  +void initState()
+  +void dispose()
+  -void _refreshBrani()
+  -void _onSearchChanged()
+  +Widget build()
+}
+
+"livescore::screens::jam_list_screen.dart::_JamListScreenState" o-- "livescore::database::database_service.dart::DatabaseService"
+"livescore::screens::jam_list_screen.dart::_JamListScreenState" o-- "flutter::src::widgets::editable_text.dart::TextEditingController"
+"livescore::screens::jam_list_screen.dart::_JamListScreenState" o-- "dart::async::Timer"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::jam_list_screen.dart::_JamListScreenState"
+
+class "livescore::screens::lista_spartiti_catalogo.dart::ListaSpartitiCatalogoScreen" {
+  +int catalogoId
+  +String nomeCatalogo
+  +String dbName
+  +String? filtroVolume
+  +String? idVolumeFiltro
+  +State<ListaSpartitiCatalogoScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::lista_spartiti_catalogo.dart::ListaSpartitiCatalogoScreen"
+
+class "livescore::screens::lista_spartiti_catalogo.dart::_ListaSpartitiCatalogoScreenState" {
+  -bool _isLoading
+  -bool _isFetchingMore
+  -bool _hasMoreData
+  -String? _error
+  -List<Map<String, dynamic>> _spartiti
+  -int _limit
+  -int _offset
+  -ScrollController _scrollController
+  +void initState()
+  +void dispose()
+  -void _handleDatabaseChange()
+  -void _onScroll()
+  -dynamic _loadInitialData()
+  -dynamic _loadMoreSpartiti()
+  +Widget build()
+  -Widget _buildBody()
+  -dynamic _openPdf()
+}
+
+"livescore::screens::lista_spartiti_catalogo.dart::_ListaSpartitiCatalogoScreenState" o-- "flutter::src::widgets::scroll_controller.dart::ScrollController"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::lista_spartiti_catalogo.dart::_ListaSpartitiCatalogoScreenState"
+
+class "livescore::screens::main_screen.dart::MainScreen" {
+  +_MainScreenState createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::main_screen.dart::MainScreen"
+
+class "livescore::screens::main_screen.dart::_MainScreenState" {
+  -int _selectedIndex
+  -Map<String, dynamic> _currentVolume
+  +void initState()
+  +void dispose()
+  -dynamic _loadCurrentVolume()
+  -void _navigateTo()
+  -Widget _buildCurrentScreen()
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::main_screen.dart::_MainScreenState"
+
+class "livescore::screens::main_screen.dart::HomePage" {
+  +Map<String, dynamic> currentVolume
+  +dynamic Function(int) navigateTo
+  +State<HomePage> createState()
+}
+
+"livescore::screens::main_screen.dart::HomePage" o-- "null::dynamic Function(int)"
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::main_screen.dart::HomePage"
+
+class "livescore::screens::main_screen.dart::_HomePageState" {
+  -bool _isReindexing
+  -double _reindexProgress
+  -dynamic _reindexFTS()
+  +Widget build()
+  -Widget _buildMenuButton()
+}
+
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::main_screen.dart::_HomePageState"
+
+class "livescore::screens::pdf_advanced_analysis_screen.dart::GestioneVariazioniScreen" {
+  +State<GestioneVariazioniScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::pdf_advanced_analysis_screen.dart::GestioneVariazioniScreen"
+
+class "livescore::screens::pdf_advanced_analysis_screen.dart::_GestioneVariazioniScreenState" {
+  +DatabaseService databaseService
+  -List<Map<String, dynamic>> _cataloghi
+  -bool _isLoading
+  -String _status
+  -bool _showGestioneSistema
+  -bool _showImportExport
+  -bool _showStrumenti
+  -bool _showConsole
+  -List<String> _consoleOutput
+  -ScrollController _consoleScrollController
+  -String _backgroundImage
+  -Color _backgroundColor
+  -bool _useImageBackground
+  +void initState()
+  -void _addConsoleOutput()
+  -dynamic _caricaCataloghi()
+  -dynamic _produciSommarioDaPDF()
+  -Widget _buildPdfOptionsDialog()
+  -Widget _buildOptionChip()
+  -dynamic _showSummaryPreview()
+  -Color _getLevelColor()
+  -dynamic _importSummaryToCatalog()
+  -dynamic _exportSummaryToCsv()
+  -dynamic _cambiaBackground()
+  -Widget _buildColorOption()
+  -dynamic _selezionaImmagineDispositivo()
+  +Widget build()
+  -Widget _buildConsoleArea()
+  -Widget _buildEmptyArea()
+  -Widget _buildSidebarSection()
+  -Widget _buildSidebarItem()
+  -Widget _buildConsoleOutput()
+  -void _clearConsole()
+  -void _mostraMessaggio()
+  -void _mostraStrumentiDB()
+  -Widget _buildDialogButton()
+  -void _mostraSviluppo()
+  -void _sincronizzaFTS()
+  -void _ottimizzaDatabase()
+  -void _eseguiDiagnostica()
+  -void _puliziaDatabase()
+}
+
+"livescore::screens::pdf_advanced_analysis_screen.dart::_GestioneVariazioniScreenState" o-- "livescore::services::database_service.dart::DatabaseService"
+"livescore::screens::pdf_advanced_analysis_screen.dart::_GestioneVariazioniScreenState" o-- "flutter::src::widgets::scroll_controller.dart::ScrollController"
+"livescore::screens::pdf_advanced_analysis_screen.dart::_GestioneVariazioniScreenState" o-- "dart::ui::Color"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::pdf_advanced_analysis_screen.dart::_GestioneVariazioniScreenState"
+
+class "livescore::screens::pdf_import_screen.dart::PdfImportScreen" {
+  +String? initialSport
+  +ImportType? initialImportType
+  +_PdfImportScreenState createState()
+}
+
+"livescore::screens::pdf_import_screen.dart::PdfImportScreen" o-- "livescore::services::pdf_catalog_service.dart::ImportType"
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::pdf_import_screen.dart::PdfImportScreen"
+
+class "livescore::screens::pdf_import_screen.dart::_PdfImportScreenState" {
+  -PdfCatalogService _importService
+  -ImportType _selectedImportType
+  -String _selectedSport
+  -String? _selectedLeague
+  -String? _selectedSeason
+  -bool _isImporting
+  -double _importProgress
+  -String _currentStatus
+  -List<dynamic> _selectedFiles
+  -List<ImportResult> _importResults
+  -List<String> _sports
+  -Map<ImportType, String> _importTypeLabels
+  +void initState()
+  +Widget build()
+  -Widget _buildImportControls()
+  -Widget _buildSelectedFiles()
+  -Widget _buildImportProgress()
+  -Widget _buildImportResults()
+  -Widget _buildFileSelectionButton()
+  -Widget _buildResultChip()
+  -dynamic _selectFiles()
+  -void _removeFile()
+  -void _clearSelection()
+  -dynamic _startImport()
+  -void _showImportSummary()
+  -void _viewImportedData()
+  -void _openCsv()
+  -void _resetImport()
+}
+
+"livescore::screens::pdf_import_screen.dart::_PdfImportScreenState" o-- "livescore::services::pdf_catalog_service.dart::PdfCatalogService"
+"livescore::screens::pdf_import_screen.dart::_PdfImportScreenState" o-- "livescore::services::pdf_catalog_service.dart::ImportType"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::pdf_import_screen.dart::_PdfImportScreenState"
+
+class "livescore::screens::pdf_import_screen.dart::ImportedDataScreen" {
+  +List<ImportResult> results
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::screens::pdf_import_screen.dart::ImportedDataScreen"
+
+class "livescore::screens::pdf_viewer_android_screen.dart::PdfViewerScreen" {
+  +String filePath
+  +int initialPage
+  +State<PdfViewerScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::pdf_viewer_android_screen.dart::PdfViewerScreen"
+
+class "livescore::screens::pdf_viewer_android_screen.dart::_PdfViewerScreenState" {
+  -Completer<PDFViewController> _controller
+  +int? totalPages
+  +int? currentPage
+  +bool isReady
+  +String errorMessage
+  -bool _showUI
+  -bool _isNightMode
+  -FocusNode _focusNode
+  +void initState()
+  +void dispose()
+  -void _toggleUI()
+  -void _handleKeyEvent()
+  +Widget build()
+  -void _showJumpToPageDialog()
+}
+
+"livescore::screens::pdf_viewer_android_screen.dart::_PdfViewerScreenState" o-- "dart::async::Completer<PDFViewController>"
+"livescore::screens::pdf_viewer_android_screen.dart::_PdfViewerScreenState" o-- "flutter::src::widgets::focus_manager.dart::FocusNode"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::pdf_viewer_android_screen.dart::_PdfViewerScreenState"
+
+class "livescore::screens::popola_cataloghi_screen.dart::PopolaCataloghiScreen" {
+  +Widget build()
+  -Widget _buildCompactButton()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::screens::popola_cataloghi_screen.dart::PopolaCataloghiScreen"
+
+class "livescore::screens::produci_sommario_pdf_screen.dart::ProduciSommarioPdfScreen" {
+  +State<ProduciSommarioPdfScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::produci_sommario_pdf_screen.dart::ProduciSommarioPdfScreen"
+
+class "livescore::screens::produci_sommario_pdf_screen.dart::_ProduciSommarioPdfScreenState" {
+  -bool _isProcessing
+  -String _status
+  -File? _selectedPdf
+  -List<Map<String, dynamic>> _extractedData
+  +Widget build()
+  -Widget _buildBody()
+  -Color _getLevelColor()
+  -dynamic _selectPdfFile()
+  -dynamic _extractSummary()
+  -dynamic _saveHtmlPreview()
+  -dynamic _exportFullReport()
+  -void _showDetailedReport()
+  -dynamic _exportToCsv()
+  -void _clearSelection()
+}
+
+"livescore::screens::produci_sommario_pdf_screen.dart::_ProduciSommarioPdfScreenState" o-- "dart::io::File"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::produci_sommario_pdf_screen.dart::_ProduciSommarioPdfScreenState"
+
+class "livescore::screens::produzione_indici_file_screen.dart::ProduzioneIndiciFileScreen" {
+  +Widget build()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::screens::produzione_indici_file_screen.dart::ProduzioneIndiciFileScreen"
+
+class "livescore::screens::variabili_ambiente_screen.dart::VariabiliAmbienteScreen" {
+  +State<VariabiliAmbienteScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::variabili_ambiente_screen.dart::VariabiliAmbienteScreen"
+
+class "livescore::screens::variabili_ambiente_screen.dart::_VariabiliAmbienteScreenState" {
+  -TextEditingController _percorsoController
+  -bool _isLoading
+  +void initState()
+  -dynamic _loadPercorso()
+  -dynamic _savePercorso()
+  -dynamic _selectFolder()
+  +void dispose()
+  +Widget build()
+}
+
+"livescore::screens::variabili_ambiente_screen.dart::_VariabiliAmbienteScreenState" o-- "flutter::src::widgets::editable_text.dart::TextEditingController"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::variabili_ambiente_screen.dart::_VariabiliAmbienteScreenState"
+
+class "livescore::screens::VariaCatalogo.dart::VariaCatalogoScreen" {
+  +Map<String, dynamic>? initialData
+  +int totalCataloghi
+  +State<VariaCatalogoScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::VariaCatalogo.dart::VariaCatalogoScreen"
+
+class "livescore::screens::VariaCatalogo.dart::_VariaCatalogoScreenState" {
+  -GlobalKey<FormState> _formKey
+  -Map<String, TextEditingController> _controllers
+  -bool _isNewRecord
+  -bool _isActive
+  -bool _isSaving
+  -bool _isPopulating
+  +void initState()
+  +void dispose()
+  -dynamic _checkIfActive()
+  -dynamic _popolaDaMaster()
+  -dynamic _activateCatalog()
+  -dynamic _saveData()
+  +Widget build()
+}
+
+"livescore::screens::VariaCatalogo.dart::_VariaCatalogoScreenState" o-- "flutter::src::widgets::framework.dart::GlobalKey<FormState>"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::VariaCatalogo.dart::_VariaCatalogoScreenState"
+
+class "livescore::screens::variazione_dati_generali_screen.dart::VariazioneDatiGeneraliScreen" {
+  +State<VariazioneDatiGeneraliScreen> createState()
+}
+
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::screens::variazione_dati_generali_screen.dart::VariazioneDatiGeneraliScreen"
+
+class "livescore::screens::variazione_dati_generali_screen.dart::_VariazioneDatiGeneraliScreenState" {
+  -GlobalKey<FormState> _formKey
+  -bool _isLoading
+  -String? _error
+  -Map<String, TextEditingController> _controllers
+  -List<Map<String, dynamic>> _elencoCataloghi
+  -int? _selectedCatalogoId
+  -String _dbPathForAppBar
+  +void initState()
+  -dynamic _loadData()
+  -dynamic _saveData()
+  -dynamic _exportDatabase()
+  -dynamic _importDatabase()
+  -dynamic _pickFolder()
+  +Widget build()
+}
+
+"livescore::screens::variazione_dati_generali_screen.dart::_VariazioneDatiGeneraliScreenState" o-- "flutter::src::widgets::framework.dart::GlobalKey<FormState>"
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::screens::variazione_dati_generali_screen.dart::_VariazioneDatiGeneraliScreenState"
+
+class "livescore::services::database_service.dart::DatabaseService" {
+  {static} -DatabaseService? _instance
+  -Database? _dbGlobale
+  -Database? _dbCatalogoAttivo
+  {static} -String _dbGlobaleName
+  {static} -String _vecchioDbName
+  -String _percorsoPdf
+  -String _databasePath
+  -String _activeCatalogDbName
+  +Database? dbGlobale
+  +Database? dbCatalogoAttivo
+  +String percorsoPdf
+  +String databasePath
+  +String activeCatalogDbName
+  +bool isDatabaseLoaded
+  +dynamic initialize()
+  +dynamic reloadConfig()
+  -dynamic _creaSchemaDbGlobale()
+  -dynamic _popolaDatiGlobaliDefault()
+  -dynamic _verificaMigrazioneSchema()
+  -dynamic _loadConfigFromDb()
+  -dynamic _caricaCatalogoAttivo()
+  -dynamic _diagnosticaImmediataDatabase()
+  +dynamic getCurrentVolume()
+  +dynamic getAvailableVolumes()
+  +dynamic switchVolume()
+  +dynamic synchronizeCatalogs()
+  +dynamic getTempCsvFiles()
+  -String _formatFileSize()
+  -dynamic _creaSchemaECopiaDatiConTrigger()
+  -dynamic _copiaDatiDaAssetConIndicizzazioneAutomatica()
+  +dynamic syncAllCatalogCounts()
+  +dynamic createCatalogoDatabase()
+  -dynamic _creaSchemaCatalogoCompleto()
+  -dynamic _creaTriggerFTS()
+  +dynamic risincronizzaFTSCompleta()
+  +dynamic searchFTS()
+  -dynamic _searchFallback()
+  +dynamic getFTSStatus()
+  +dynamic importFromCsv()
+  -IOSink _createCsvSink()
+  -bool _containsNonAscii()
+  -String _escapeCsvField()
+  -void _writeCsvRow()
+  +dynamic exportFullCatalogToCsv()
+  +dynamic exportVolumeToCsv()
+  +dynamic exportArchiveToCsv()
+  +dynamic exportAuthorToCsv()
+  +dynamic exportInstrumentToCsv()
+  +dynamic exportByVolumeId()
+  +dynamic exportVolumeRecordsToCsv()
+  +dynamic exportPieceRecordsToCsv()
+  +dynamic exportCatalogStatsToCsv()
+  -dynamic _verifyTableStructure()
+  -List<String> _parseCsvLine()
+  -dynamic _disableTriggers()
+  -dynamic _enableTriggers()
+  -dynamic _rebuildFTS()
+  -dynamic _updateCatalogCount()
+  -String _sanitizeFileName()
+  +dynamic getDistinctVolumes()
+  +dynamic getDistinctArchivi()
+  +dynamic getDistinctAutori()
+  +dynamic getDistinctStrumenti()
+  +dynamic getVolumiWithIds()
+  +dynamic populateCatalogFromMaster()
+  +dynamic runDiagnostics()
+  +dynamic cleanupOldCsvFiles()
+  +dynamic close()
+  +dynamic createNewCatalog()
+  +dynamic deleteCatalog()
+  +dynamic updateCatalogInfo()
+  +dynamic getRecordCount()
+  +dynamic advancedCsvImport()
+  -dynamic _importFromCsvWithVolumeLogic()
+  -dynamic _importVolumeRecords()
+  -dynamic _createImplicitVolume()
+  -dynamic _deduplicateVolumes()
+  -int _calculateRecordCompleteness()
+  -dynamic _mergeVolumeData()
+  -dynamic _getDatabaseStats()
+  -dynamic _readAndParseCsv()
+}
+
+"livescore::services::database_service.dart::DatabaseService" o-- "livescore::services::database_service.dart::DatabaseService"
+"livescore::services::database_service.dart::DatabaseService" o-- "sqflite_common::sqlite_api.dart::Database"
+"flutter::src::foundation::change_notifier.dart::ChangeNotifier" <|-- "livescore::services::database_service.dart::DatabaseService"
+
+class "livescore::services::database_service_ibrido.dart::DatabaseServiceIbrido" {
+  {static} -DatabaseServiceIbrido? _instance
+  -Database? _dbGlobale
+  {static} -String _dbGlobaleName
+  {static} -String _vecchioDbName
+  +String gPercorsoPdf
+  +String gActiveCatalogDbName
+  +String gDatabasePath
+  -Database? _dbCatalogoAttivo
+  +dynamic dbGlobale
+  +dynamic dbCatalogoAttivo
+  +dynamic inizializzaDopoVecchioSistema()
+  -dynamic _inizializzaDbGlobale()
+  -dynamic _verificaStrutturaDbGlobale()
+  +dynamic getAvailableVolumes()
+  +dynamic switchVolume()
+  +dynamic getCurrentVolume()
+  +dynamic aggiungiCatalogo()
+  +dynamic aggiornaPercorsoPdf()
+  -dynamic _caricaCatalogoAttivo()
+  -dynamic _ricaricaCatalogoAttivo()
+  +dynamic diagnosticaCompleta()
+  +void sincronizzaConMain()
+}
+
+"livescore::services::database_service_ibrido.dart::DatabaseServiceIbrido" o-- "livescore::services::database_service_ibrido.dart::DatabaseServiceIbrido"
+"livescore::services::database_service_ibrido.dart::DatabaseServiceIbrido" o-- "sqflite_common::sqlite_api.dart::Database"
+
+class "livescore::services::database_service_NEW_backup.dart::DatabaseService" {
+  {static} -DatabaseService _instance
+  +Database? dbGlobale
+  +Database? dbCatalogoAttivo
+  -String _activeCatalogDbName
+  +String percorsoPdf
+  +String databasePath
+  +String activeCatalogDbName
+  +dynamic initialize()
+  -dynamic _loadConfig()
+  -dynamic _loadActiveCatalog()
+  +dynamic reloadConfig()
+  +dynamic runDiagnostics()
+  +dynamic getCurrentVolume()
+  +dynamic getAvailableVolumes()
+  +dynamic switchVolume()
+  +dynamic importFromCsv()
+  +dynamic populateCatalogFromMaster()
+  +dynamic synchronizeCatalogs()
+  -dynamic _assetExists()
+  -dynamic _copyAssetDatabase()
+  -dynamic _updateBraniCount()
+  +dynamic createCatalogoDatabase()
+  -dynamic _onCreateGlobale()
+  -dynamic _onCreateCatalogo()
+  -dynamic _creaTabellaSpartiti()
+  -dynamic _creaTabellaFTS()
+  -dynamic _creaTriggerFTS()
+  -dynamic _creaIndici()
+  +dynamic getConteggioSpartiti()
+  +dynamic updateConteggioBrani()
+  +dynamic close()
+}
+
+"livescore::services::database_service_NEW_backup.dart::DatabaseService" o-- "livescore::services::database_service_NEW_backup.dart::DatabaseService"
+"livescore::services::database_service_NEW_backup.dart::DatabaseService" o-- "sqflite_common::sqlite_api.dart::Database"
+"flutter::src::foundation::change_notifier.dart::ChangeNotifier" <|-- "livescore::services::database_service_NEW_backup.dart::DatabaseService"
+
+class "livescore::services::database_service_NEW_with_bugs.dart::DatabaseService" {
+  {static} -DatabaseService? _instance
+  -Database? _dbGlobale
+  -Database? _dbCatalogoAttivo
+  {static} -String _dbGlobaleName
+  {static} -String _vecchioDbName
+  -String _percorsoPdf
+  -String _databasePath
+  -String _activeCatalogDbName
+  +Database? dbGlobale
+  +Database? dbCatalogoAttivo
+  +String percorsoPdf
+  +String databasePath
+  +String activeCatalogDbName
+  +dynamic initialize()
+  +dynamic reloadConfig()
+  -dynamic _creaSchemaDbGlobale()
+  -dynamic _popolaDatiGlobaliDefault()
+  -dynamic _verificaMigrazioneSchema()
+  +dynamic createCatalogoDatabase()
+  -dynamic _creaIndiciFTS()
+  +dynamic populateCatalogFromMaster()
+  -dynamic _importaDatiDaAsset()
+  +dynamic synchronizeCatalogs()
+  -dynamic _loadConfigFromDb()
+  -dynamic _verificaESincronizzaFTS()
+  -dynamic _getDefaultPdfPath()
+  -bool _isPathInvalidForCurrentPlatform()
+  +dynamic getCurrentVolume()
+  +dynamic getAvailableVolumes()
+  +dynamic switchVolume()
+  +dynamic runDiagnostics()
+}
+
+"livescore::services::database_service_NEW_with_bugs.dart::DatabaseService" o-- "livescore::services::database_service_NEW_with_bugs.dart::DatabaseService"
+"livescore::services::database_service_NEW_with_bugs.dart::DatabaseService" o-- "sqflite_common::sqlite_api.dart::Database"
+
+class "livescore::services::pdf_catalog_service.dart::PdfCatalogService" {
+  {static} -PdfCatalogService _instance
+  -PdfExtractorService _extractor
+  +dynamic importCatalogFromPdf()
+  +dynamic importMatchScheduleFromPdf()
+  +dynamic importResultsFromPdf()
+  +dynamic importStandingsFromPdf()
+  +dynamic importPlayerStatsFromPdf()
+  +dynamic batchImportFromPdfs()
+  -dynamic _generateLiveScoreCsv()
+  -List<String> _getSportHeaders()
+  -List<String> _getMatchHeaders()
+  -List<String> _getStandingsHeaders()
+  -dynamic _importSingleFile()
+}
+
+"livescore::services::pdf_catalog_service.dart::PdfCatalogService" o-- "livescore::services::pdf_catalog_service.dart::PdfCatalogService"
+"livescore::services::pdf_catalog_service.dart::PdfCatalogService" o-- "livescore::pdf_extractor::pdf_extractor_service.dart::PdfExtractorService"
+
+class "livescore::services::pdf_catalog_service.dart::SportCatalog" {
+  +String sport
+  +String? league
+  +String? season
+  +List<CatalogItem> items
+  +DateTime importDate
+}
+
+class "livescore::services::pdf_catalog_service.dart::CatalogItem" {
+  +String id
+  +String name
+  +String category
+  +String? description
+  +DateTime? date
+  +String? time
+  +String? venue
+  +String? homeTeam
+  +String? awayTeam
+  +String? prediction
+  +int importance
+  +String status
+}
+
+class "livescore::services::pdf_catalog_service.dart::CatalogImportResult" {
+  +SportCatalog? catalog
+  +List<CatalogItem>? itemsImported
+  +dynamic extractionStats
+}
+
+"livescore::services::pdf_catalog_service.dart::CatalogImportResult" o-- "livescore::services::pdf_catalog_service.dart::SportCatalog"
+"livescore::services::pdf_catalog_service.dart::ImportResult" <|-- "livescore::services::pdf_catalog_service.dart::CatalogImportResult"
+
+class "livescore::services::pdf_catalog_service.dart::MatchScheduleImportResult" {
+  +List<Match>? matches
+  +int? totalMatches
+}
+
+"livescore::services::pdf_catalog_service.dart::ImportResult" <|-- "livescore::services::pdf_catalog_service.dart::MatchScheduleImportResult"
+
+class "livescore::services::pdf_catalog_service.dart::ResultsImportResult" {
+  +List<dynamic>? results
+  +int? totalResults
+}
+
+"livescore::services::pdf_catalog_service.dart::ImportResult" <|-- "livescore::services::pdf_catalog_service.dart::ResultsImportResult"
+
+class "livescore::services::pdf_catalog_service.dart::StandingsImportResult" {
+  +List<dynamic>? standings
+  +String? league
+  +int? seasonYear
+}
+
+"livescore::services::pdf_catalog_service.dart::ImportResult" <|-- "livescore::services::pdf_catalog_service.dart::StandingsImportResult"
+
+class "livescore::services::pdf_catalog_service.dart::PlayerStatsImportResult" {
+  +List<dynamic>? playerStats
+  +String? team
+  +String? season
+}
+
+"livescore::services::pdf_catalog_service.dart::ImportResult" <|-- "livescore::services::pdf_catalog_service.dart::PlayerStatsImportResult"
+
+class "livescore::services::pdf_catalog_service.dart::BatchImportResult" {
+  +int totalFiles
+  +int successfulImports
+  +int failedImports
+  +List<ImportResult> results
+  +ImportType importType
+  +DateTime importDate
+}
+
+"livescore::services::pdf_catalog_service.dart::BatchImportResult" o-- "livescore::services::pdf_catalog_service.dart::ImportType"
+
+abstract class "livescore::services::pdf_catalog_service.dart::ImportResult" {
+  +bool success
+  +File? pdfFile
+  +File? csvFile
+  +String? error
+  +Duration? importTime
+}
+
+"livescore::services::pdf_catalog_service.dart::ImportResult" o-- "dart::io::File"
+
+class "livescore::services::pdf_catalog_service.dart::CatalogType" {
+  +int index
+  {static} +List<CatalogType> values
+  {static} +CatalogType AUTODETECT
+  {static} +CatalogType MATCH_SCHEDULE
+  {static} +CatalogType PLAYER_STATS
+  {static} +CatalogType STANDINGS
+  {static} +CatalogType RESULTS
+  {static} +CatalogType TEAM_INFO
+}
+
+"livescore::services::pdf_catalog_service.dart::CatalogType" o-- "livescore::services::pdf_catalog_service.dart::CatalogType"
+"dart::core::Enum" <|-- "livescore::services::pdf_catalog_service.dart::CatalogType"
+
+class "livescore::services::pdf_catalog_service.dart::ImportType" {
+  +int index
+  {static} +List<ImportType> values
+  {static} +ImportType CATALOG
+  {static} +ImportType MATCH_SCHEDULE
+  {static} +ImportType RESULTS
+  {static} +ImportType STANDINGS
+  {static} +ImportType PLAYER_STATS
+  {static} +ImportType ALL
+}
+
+"livescore::services::pdf_catalog_service.dart::ImportType" o-- "livescore::services::pdf_catalog_service.dart::ImportType"
+"dart::core::Enum" <|-- "livescore::services::pdf_catalog_service.dart::ImportType"
+
+class "livescore::services::pdf_real_extractor_windows.dart::PdfRealExtractorWindows" {
+  +dynamic extractRealOutlineFromPdf()
+  -dynamic _extractFromBinaryAnalysis()
+  -dynamic _extractFromTextAnalysis()
+  -List<Map<String, dynamic>> _extractPagePatterns()
+  +dynamic analyzeAndExport()
+  -bool _isPotentialTitle()
+  -int _determineTitleLevel()
+  -String _cleanTitle()
+  -String _cleanPdfText()
+  -int _determineLevelFromTitle()
+  -dynamic _analyzeMetadata()
+  -Map<String, dynamic> _calculateStats()
+  -List<List<dynamic>> _prepareForCsv()
+  -List<Map<String, dynamic>> _deduplicateAndSort()
+  -List<Map<String, dynamic>> _generateFallbackOutline()
+  +String generateHtmlOutline()
+}
+
+class "livescore::services::pdf_simple_extractor.dart::PdfSimpleExtractor" {
+  +dynamic extractOutlineFromPdf()
+  +dynamic analyzeFileMetadata()
+}
+
+class "livescore::utils::database_diagnostica.dart::DatabaseDiagnostica" {
+  {static} +dynamic eseguiDiagnosticaCompleta()
+  {static} -dynamic _diagnosticaDatabase()
+  {static} +dynamic riparaFTS()
+  {static} -dynamic _popolaFTSInBlocchi()
+}
+
+class "livescore::utils::file_opener.dart::FileOpener" {
+  {static} +dynamic openFile()
+  {static} -dynamic _openDirectory()
+  {static} -void _showErrorSnackBar()
+  {static} +String getTipoMultiFromRow()
+}
+
+class "livescore::utils::path_utils.dart::PathUtils" {
+  {static} +dynamic getPlatformAppDocumentsPath()
+  {static} +dynamic buildPdfPath()
+  {static} +bool isWindowsPath()
+  {static} +String convertToPlatformPath()
+}
+
+class "livescore::widgets::custom_app_bar.dart::CustomAppBar" {
+  +String screenName
+  +String? subtitle1
+  +String? subtitle2
+  +List<Widget>? actions
+  +Color backgroundColor
+  +bool centerTitle
+  +Size preferredSize
+  +Widget build()
+}
+
+"livescore::widgets::custom_app_bar.dart::CustomAppBar" o-- "dart::ui::Color"
+"livescore::widgets::custom_app_bar.dart::CustomAppBar" o-- "dart::ui::Size"
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::widgets::custom_app_bar.dart::CustomAppBar"
+"flutter::src::widgets::preferred_size.dart::PreferredSizeWidget" <|-- "livescore::widgets::custom_app_bar.dart::CustomAppBar"
+
+class "livescore::widgets::custom_app_bar.dart::SimpleCustomAppBar" {
+  +String screenName
+  +List<Widget>? actions
+  +Color backgroundColor
+  +Size preferredSize
+  +Widget build()
+}
+
+"livescore::widgets::custom_app_bar.dart::SimpleCustomAppBar" o-- "dart::ui::Color"
+"livescore::widgets::custom_app_bar.dart::SimpleCustomAppBar" o-- "dart::ui::Size"
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::widgets::custom_app_bar.dart::SimpleCustomAppBar"
+"flutter::src::widgets::preferred_size.dart::PreferredSizeWidget" <|-- "livescore::widgets::custom_app_bar.dart::SimpleCustomAppBar"
+
+class "livescore::widgets::import_progress_widget.dart::ImportProgressWidget" {
+  +double progress
+  +String status
+  +int totalFiles
+  +int currentFile
+  +Widget build()
+  -Widget _buildStepIndicator()
+}
+
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::widgets::import_progress_widget.dart::ImportProgressWidget"
+
+class "livescore::widgets::main_scaffold.dart::MainScaffold" {
+  +Widget body
+  +String title
+  +List<Widget>? actions
+  +bool showConsole
+  +void Function() onToggleConsole
+  +void Function() onChangeBackground
+  +String databaseStatus
+  +bool isLoading
+  +void Function() onRefresh
+  +void Function() onClearLog
+  +Widget build()
+}
+
+"livescore::widgets::main_scaffold.dart::MainScaffold" o-- "flutter::src::widgets::framework.dart::Widget"
+"livescore::widgets::main_scaffold.dart::MainScaffold" o-- "dart::ui::void Function()"
+"flutter::src::widgets::framework.dart::StatelessWidget" <|-- "livescore::widgets::main_scaffold.dart::MainScaffold"
+
+class "livescore::widgets::persistent_sidebar.dart::PersistentSidebar" {
+  +Widget child
+  +String currentAppBarTitle
+  +String currentDatabaseStatus
+  +bool isLoading
+  +void Function() onRefresh
+  +void Function() onClearLog
+  +void Function()? onOpenDbTools
+  +void Function()? onOpenPdfTools
+  +SidebarPosition position
+  +double sidebarSize
+  +State<PersistentSidebar> createState()
+}
+
+"livescore::widgets::persistent_sidebar.dart::PersistentSidebar" o-- "flutter::src::widgets::framework.dart::Widget"
+"livescore::widgets::persistent_sidebar.dart::PersistentSidebar" o-- "dart::ui::void Function()"
+"livescore::widgets::persistent_sidebar.dart::PersistentSidebar" o-- "livescore::widgets::persistent_sidebar.dart::SidebarPosition"
+"flutter::src::widgets::framework.dart::StatefulWidget" <|-- "livescore::widgets::persistent_sidebar.dart::PersistentSidebar"
+
+class "livescore::widgets::persistent_sidebar.dart::_PersistentSidebarState" {
+  -bool _showGestioneSistema
+  -bool _showImportExport
+  -bool _showStrumenti
+  -void _navigateToScreen()
+  +Widget build()
+  -Widget _buildVerticalSidebar()
+  -Widget _buildHorizontalSidebar()
+  -Widget _buildSidebarContent()
+  -Widget _buildHorizontalSidebarContent()
+  -Widget _buildSidebarHeader()
+  -Widget _buildHorizontalHeader()
+  -Widget _buildSidebarSection()
+  -Widget _buildHorizontalSection()
+  -Widget _buildSidebarItem()
+  -Widget _buildHorizontalItem()
+  -Widget _buildActionButtons()
+}
+
+"flutter::src::widgets::framework.dart::State" <|-- "livescore::widgets::persistent_sidebar.dart::_PersistentSidebarState"
+
+class "livescore::widgets::persistent_sidebar.dart::SidebarPosition" {
+  +int index
+  {static} +List<SidebarPosition> values
+  {static} +SidebarPosition left
+  {static} +SidebarPosition top
+}
+
+"livescore::widgets::persistent_sidebar.dart::SidebarPosition" o-- "livescore::widgets::persistent_sidebar.dart::SidebarPosition"
+"dart::core::Enum" <|-- "livescore::widgets::persistent_sidebar.dart::SidebarPosition"
+
+
+@enduml
