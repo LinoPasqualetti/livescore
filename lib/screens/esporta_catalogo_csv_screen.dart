@@ -1,5 +1,6 @@
 // lib/screens/esporta_catalogo_csv_screen.dart
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -30,10 +31,11 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
   final TextEditingController _autoreTextController = TextEditingController();
   final TextEditingController _strumentoTextController = TextEditingController();
 
-  String? _selectedVolume;
-  String? _selectedCollezione;
-  String? _selectedAutore;
-  String? _selectedStrumento;
+  // Supporto per selezioni multiple
+  List<String> _selectedVolumes = [];
+  List<String> _selectedCollezioni = [];
+  List<String> _selectedAutori = [];
+  List<String> _selectedStrumenti = [];
 
   List<String> _consoleOutput = [];
   final ScrollController _consoleScrollController = ScrollController();
@@ -51,6 +53,23 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
   List<String> _autori = [];
   List<String> _strumenti = [];
 
+  // CORREZIONE: Usa controllers separati per la ricerca
+  final TextEditingController _searchVolumeController = TextEditingController();
+  final TextEditingController _searchArchivioController = TextEditingController();
+  final TextEditingController _searchAutoreController = TextEditingController();
+  final TextEditingController _searchStrumentoController = TextEditingController();
+
+  List<String> _filteredArchivi = [];
+  List<String> _filteredVolumes = [];
+  List<String> _filteredAutori = [];
+  List<String> _filteredStrumenti = [];
+
+  // Stato per comprimere/espandere le liste
+  bool _expandedVolumes = false;
+  bool _expandedArchivi = false;
+  bool _expandedAutori = false;
+  bool _expandedStrumenti = false;
+
   @override
   void initState() {
     super.initState();
@@ -58,7 +77,16 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
     _loadCatalogData();
   }
 
-  // Genera il nome file di default in base al tipo di esportazione
+  @override
+  void dispose() {
+    // Pulizia dei controllers
+    _searchVolumeController.dispose();
+    _searchArchivioController.dispose();
+    _searchAutoreController.dispose();
+    _searchStrumentoController.dispose();
+    super.dispose();
+  }
+
   String _generateDefaultFileName() {
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     String fileName = '';
@@ -68,33 +96,41 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
         fileName = 'catalogo_completo_$timestamp.csv';
         break;
       case 'volume':
-        final volumeName = _selectedVolume ?? _volumeTextController.text;
-        if (volumeName.isNotEmpty) {
-          fileName = '${_sanitizeFileName(volumeName)}_$timestamp.csv';
+        if (_selectedVolumes.isNotEmpty) {
+          final names = _selectedVolumes.take(3).map(_sanitizeFileName).join('_');
+          fileName = 'volumi_${names}_$timestamp.csv';
+        } else if (_volumeTextController.text.isNotEmpty) {
+          fileName = 'volume_${_sanitizeFileName(_volumeTextController.text)}_$timestamp.csv';
         } else {
           fileName = 'volume_$timestamp.csv';
         }
         break;
       case 'Collezione':
-        final CollezioneName = _selectedCollezione ?? _CollezioneTextController.text;
-        if (CollezioneName.isNotEmpty) {
-          fileName = '${_sanitizeFileName(CollezioneName)}_$timestamp.csv';
+        if (_selectedCollezioni.isNotEmpty) {
+          final names = _selectedCollezioni.take(3).map(_sanitizeFileName).join('_');
+          fileName = 'collezioni_${names}_$timestamp.csv';
+        } else if (_CollezioneTextController.text.isNotEmpty) {
+          fileName = 'collezione_${_sanitizeFileName(_CollezioneTextController.text)}_$timestamp.csv';
         } else {
-          fileName = 'Collezione_$timestamp.csv';
+          fileName = 'collezione_$timestamp.csv';
         }
         break;
       case 'autore':
-        final autoreName = _selectedAutore ?? _autoreTextController.text;
-        if (autoreName.isNotEmpty) {
-          fileName = '${_sanitizeFileName(autoreName)}_$timestamp.csv';
+        if (_selectedAutori.isNotEmpty) {
+          final names = _selectedAutori.take(3).map(_sanitizeFileName).join('_');
+          fileName = 'autori_${names}_$timestamp.csv';
+        } else if (_autoreTextController.text.isNotEmpty) {
+          fileName = 'autore_${_sanitizeFileName(_autoreTextController.text)}_$timestamp.csv';
         } else {
           fileName = 'autore_$timestamp.csv';
         }
         break;
       case 'strumento':
-        final strumentoName = _selectedStrumento ?? _strumentoTextController.text;
-        if (strumentoName.isNotEmpty) {
-          fileName = '${_sanitizeFileName(strumentoName)}_$timestamp.csv';
+        if (_selectedStrumenti.isNotEmpty) {
+          final names = _selectedStrumenti.take(3).map(_sanitizeFileName).join('_');
+          fileName = 'strumenti_${names}_$timestamp.csv';
+        } else if (_strumentoTextController.text.isNotEmpty) {
+          fileName = 'strumento_${_sanitizeFileName(_strumentoTextController.text)}_$timestamp.csv';
         } else {
           fileName = 'strumento_$timestamp.csv';
         }
@@ -106,7 +142,6 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
     return fileName;
   }
 
-  // Aggiorna il nome file visualizzato
   void _updateFileName() {
     final fileName = _generateDefaultFileName();
     _fileNameController.text = fileName;
@@ -114,12 +149,25 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
 
   Future<void> _loadCatalogData() async {
     try {
+      _addConsoleOutput('🔍 Caricamento dati dal catalogo attivo...');
+
       await databaseService.initialize();
 
       _volumes = await databaseService.getDistinctVolumes();
       _archivi = await databaseService.getDistinctArchivi();
       _autori = await databaseService.getDistinctAutori();
       _strumenti = await databaseService.getDistinctStrumenti();
+
+      _filteredArchivi = List.from(_archivi);
+      _filteredVolumes = List.from(_volumes);
+      _filteredAutori = List.from(_autori);
+      _filteredStrumenti = List.from(_strumenti);
+
+      _addConsoleOutput('✅ Dati caricati:');
+      _addConsoleOutput('   • Volumi: ${_volumes.length}');
+      _addConsoleOutput('   • Archivi/Collezioni: ${_archivi.length}');
+      _addConsoleOutput('   • Autori: ${_autori.length}');
+      _addConsoleOutput('   • Strumenti: ${_strumenti.length}');
 
       if (mounted) {
         setState(() {});
@@ -150,15 +198,10 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
   }
 
   String _sanitizeFileName(String fileName) {
-    // Rimuovi caratteri non validi per i nomi file
     final invalidChars = RegExp(r'[<>:"/\\|?*]');
-    // Sostituisci spazi multipli con un singolo underscore
     fileName = fileName.replaceAll(invalidChars, '_').replaceAll(RegExp(r'\s+'), '_').trim();
-    // Rimuovi underscore multipli consecutivi
     fileName = fileName.replaceAll(RegExp(r'_+'), '_');
-    // Rimuovi underscore a inizio/fine
     fileName = fileName.replaceAll(RegExp(r'^_+|_+$'), '');
-    // Limita la lunghezza del nome file
     if (fileName.length > 100) {
       fileName = '${fileName.substring(0, 97)}...';
     }
@@ -178,13 +221,11 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
   Future<bool> _confirmFileName() async {
     final generatedName = _generateDefaultFileName();
 
-    // Se l'utente ha già modificato manualmente il nome file, non chiedere conferma
     if (_fileNameController.text != generatedName && _fileNameController.text.isNotEmpty) {
       _addConsoleOutput('ℹ️ Usando nome file personalizzato dall\'utente');
       return true;
     }
 
-    // Altrimenti, propone il nome generato automaticamente
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -216,13 +257,13 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false), // Modifica manualmente
+            onPressed: () => Navigator.pop(context, false),
             child: const Text('Modifica'),
           ),
           TextButton(
             onPressed: () {
               _fileNameController.text = generatedName;
-              Navigator.pop(context, true); // Conferma automatico
+              Navigator.pop(context, true);
             },
             child: const Text('Usa automatico'),
           ),
@@ -236,57 +277,47 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
   Future<void> _exportToCsv() async {
     if (_isProcessing) return;
 
-    // Validazioni
-    String? filterValue;
-
+    // Validazione in base al tipo di esportazione
     if (_exportType == 'volume') {
-      filterValue = _selectedVolume ?? _volumeTextController.text;
-      if (filterValue.isEmpty) {
-        _showError('Inserire un volume');
+      if (_selectedVolumes.isEmpty && _volumeTextController.text.isEmpty) {
+        _showError('Seleziona almeno un volume o inseriscine uno manualmente');
         return;
       }
     } else if (_exportType == 'Collezione') {
-      filterValue = _selectedCollezione ?? _CollezioneTextController.text;
-      if (filterValue.isEmpty) {
-        _showError('Inserire un Collezione');
+      if (_selectedCollezioni.isEmpty && _CollezioneTextController.text.isEmpty) {
+        _showError('Seleziona almeno una collezione o inseriscine una manualmente');
         return;
       }
     } else if (_exportType == 'autore') {
-      filterValue = _selectedAutore ?? _autoreTextController.text;
-      if (filterValue.isEmpty) {
-        _showError('Inserire un autore');
+      if (_selectedAutori.isEmpty && _autoreTextController.text.isEmpty) {
+        _showError('Seleziona almeno un autore o inseriscine uno manualmente');
         return;
       }
     } else if (_exportType == 'strumento') {
-      filterValue = _selectedStrumento ?? _strumentoTextController.text;
-      if (filterValue.isEmpty) {
-        _showError('Inserire uno strumento');
+      if (_selectedStrumenti.isEmpty && _strumentoTextController.text.isEmpty) {
+        _showError('Seleziona almeno uno strumento o inseriscine uno manualmente');
         return;
       }
     }
 
-    // Chiedi conferma del nome file
     final confirmed = await _confirmFileName();
     if (!confirmed) {
       _addConsoleOutput('⏸️ Esportazione annullata dall\'utente');
-      return; // L'utente vuole modificare manualmente il nome
+      return;
     }
 
-    // Validazione nome file
     String fileName = _fileNameController.text.trim();
     if (fileName.isEmpty) {
       _showError('Nome file non valido');
       return;
     }
 
-    // Pulisci il nome file
     fileName = _sanitizeFileName(fileName);
     if (fileName.isEmpty) {
       _showError('Nome file non valido');
       return;
     }
 
-    // Assicurati che abbia estensione .csv
     if (!fileName.toLowerCase().endsWith('.csv')) {
       fileName = '$fileName.csv';
       _fileNameController.text = fileName;
@@ -304,153 +335,197 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
     _addConsoleOutput('🚀 INIZIO ESPORTAZIONE CSV');
     _addConsoleOutput('📊 Tipo: ${_exportOptions.firstWhere((opt) => opt['value'] == _exportType)['label']}');
     _addConsoleOutput('📁 Catalogo: ${databaseService.activeCatalogDbName}');
-    _addConsoleOutput('📄 Nome file: $fileName');
-    _addConsoleOutput('🕐 Orario inizio: ${DateTime.now().toString().split(' ')[1]}');
 
     try {
       String? csvPath;
       final startTime = DateTime.now();
-      final stopwatch = Stopwatch()..start();
 
-      // DEBUG: Stampa informazioni prima della chiamata
-      _addConsoleOutput('🔍 DEBUG: Chiamata al DatabaseService in corso...');
-      _addConsoleOutput('🔍 DEBUG: Tipo esportazione: $_exportType');
-      _addConsoleOutput('🔍 DEBUG: Filtro: ${filterValue ?? ""}');
+      // Per esportazioni multiple, unisco i file
+      if (_exportType == 'volume' && _selectedVolumes.length > 1) {
+        _addConsoleOutput('📚 Avvio esportazione per ${_selectedVolumes.length} volumi');
+        csvPath = await _exportMultipleVolumes(_selectedVolumes);
+      } else if (_exportType == 'Collezione' && _selectedCollezioni.length > 1) {
+        _addConsoleOutput('🏛️ Avvio esportazione per ${_selectedCollezioni.length} collezioni');
+        csvPath = await _exportMultipleArchivi(_selectedCollezioni);
+      } else {
+        // Export singolo
+        String? filterValue;
 
-      switch (_exportType) {
-        case 'completo':
-          _addConsoleOutput('📦 Avvio esportazione catalogo completo');
-          csvPath = await databaseService.exportFullCatalogToCsv();
-          break;
+        switch (_exportType) {
+          case 'volume':
+            filterValue = _selectedVolumes.isNotEmpty
+                ? _selectedVolumes.first
+                : _volumeTextController.text;
+            _addConsoleOutput('📚 Avvio esportazione per volume: "$filterValue"');
+            csvPath = await databaseService.exportVolumeToCsv(filterValue!);
+            break;
 
-        case 'volume':
-          _addConsoleOutput('📚 Avvio esportazione per volume: "$filterValue"');
-          csvPath = await databaseService.exportVolumeToCsv(filterValue!);
-          break;
+          case 'Collezione':
+            filterValue = _selectedCollezioni.isNotEmpty
+                ? _selectedCollezioni.first
+                : _CollezioneTextController.text;
+            _addConsoleOutput('🏛️ Avvio esportazione per collezione: "$filterValue"');
+            csvPath = await databaseService.exportArchiveToCsv(filterValue!);
+            break;
 
-        case 'Collezione':
-          _addConsoleOutput('🏛️ Avvio esportazione per Collezione: "$filterValue"');
-          csvPath = await databaseService.exportArchiveToCsv(filterValue!);
-          break;
+          case 'autore':
+            filterValue = _selectedAutori.isNotEmpty
+                ? _selectedAutori.first
+                : _autoreTextController.text;
+            _addConsoleOutput('👤 Avvio esportazione per autore: "$filterValue"');
+            csvPath = await databaseService.exportAuthorToCsv(filterValue!);
+            break;
 
-        case 'autore':
-          _addConsoleOutput('👤 Avvio esportazione per autore: "$filterValue"');
-          csvPath = await databaseService.exportAuthorToCsv(filterValue!);
-          break;
+          case 'strumento':
+            filterValue = _selectedStrumenti.isNotEmpty
+                ? _selectedStrumenti.first
+                : _strumentoTextController.text;
+            _addConsoleOutput('🎵 Avvio esportazione per strumento: "$filterValue"');
+            csvPath = await databaseService.exportInstrumentToCsv(filterValue!);
+            break;
 
-        case 'strumento':
-          _addConsoleOutput('🎵 Avvio esportazione per strumento: "$filterValue"');
-          csvPath = await databaseService.exportInstrumentToCsv(filterValue!);
-          break;
+          case 'completo':
+            _addConsoleOutput('📦 Avvio esportazione catalogo completo');
+            csvPath = await databaseService.exportFullCatalogToCsv();
+            break;
+        }
       }
-
-      stopwatch.stop();
-      _addConsoleOutput('⏱️ DEBUG: Chiamata DatabaseService completata in ${stopwatch.elapsedMilliseconds}ms');
 
       if (csvPath == null) {
         throw Exception('Il DatabaseService ha restituito null');
       }
 
-      _addConsoleOutput('✅ File generato dal DatabaseService');
-      _addConsoleOutput('📁 Percorso temporaneo: $csvPath');
-
-      if (!await File(csvPath).exists()) {
-        throw Exception('File CSV non trovato nel percorso: $csvPath');
-      }
-
       final file = File(csvPath);
       final stats = file.statSync();
       final lines = await file.readAsLines();
-      final recordCount = lines.length - 1; // esclude l'header
+      final recordCount = lines.length - 1;
 
       final endTime = DateTime.now();
       final duration = endTime.difference(startTime);
 
-      // DEBUG: Informazioni dettagliate sul file
-      _addConsoleOutput('🔍 DEBUG: File esistente: SI');
-      _addConsoleOutput('🔍 DEBUG: Dimensione file: ${stats.size} bytes');
-      _addConsoleOutput('🔍 DEBUG: Righe totali nel file: ${lines.length}');
-      _addConsoleOutput('🔍 DEBUG: Record esportati: $recordCount');
+      _addConsoleOutput('✅ File generato');
+      _addConsoleOutput('📁 Percorso: $csvPath');
+      _addConsoleOutput('💾 Dimensione: ${stats.size} bytes');
+      _addConsoleOutput('📊 Record esportati: $recordCount');
+      _addConsoleOutput('⏱️ Durata totale: ${duration.inSeconds} secondi');
 
-      // DEBUG: Mostra prime e ultime righe per controllo
-      if (lines.isNotEmpty) {
-        _addConsoleOutput('🔍 DEBUG: Prima riga (header): ${lines[0].length > 100 ? "${lines[0].substring(0, 100)}..." : lines[0]}');
-        if (lines.length > 1) {
-          _addConsoleOutput('🔍 DEBUG: Seconda riga (primo record): ${lines[1].length > 100 ? "${lines[1].substring(0, 100)}..." : lines[1]}');
-        }
-        if (lines.length > 10) {
-          _addConsoleOutput('🔍 DEBUG: Ultima riga: ${lines.last.length > 100 ? "${lines.last.substring(0, 100)}..." : lines.last}');
-        }
-      }
-
-      // Rinomina il file con il nome scelto dall'utente
-      final tempDir = await getTemporaryDirectory();
-
-      // Gestione nome file duplicato
-      final newFile = File('${tempDir.path}/$fileName');
-      String finalFileName = fileName;
-
-      if (await newFile.exists()) {
-        final timestamp = DateTime.now().millisecondsSinceEpoch;
-        final nameWithoutExt = fileName.replaceAll(RegExp(r'\.csv$', caseSensitive: false), '');
-        finalFileName = '${nameWithoutExt}_$timestamp.csv';
-        _addConsoleOutput('⚠️ Attenzione: File esiste già, rinomino in: $finalFileName');
-      }
-
-      final finalFilePath = '${tempDir.path}/$finalFileName';
-      await file.copy(finalFilePath);
-
-      // Cancella il file temporaneo originale
-      await file.delete();
-
-      csvPath = finalFilePath;
-
-      // Aggiorna stato
       _updateProgress('✅ Esportazione completata!', 1.0);
 
-      // Aggiornamento dello stato con mounted check
       if (mounted) {
         setState(() {
           _generatedFilePath = csvPath;
           _exportedRecords = recordCount;
-          _isProcessing = false; // IMPORTANTE: Reset del flag di processing
+          _isProcessing = false;
         });
       }
 
-      // Log dettagliato
-      _addConsoleOutput('══════════════════════════════════════════════════');
-      _addConsoleOutput('✅ ESPORTAZIONE COMPLETATA');
-      _addConsoleOutput('📄 File finale: ${p.basename(csvPath)}');
-      _addConsoleOutput('📁 Percorso: ${p.dirname(csvPath)}');
-      _addConsoleOutput('💾 Dimensione: ${stats.size} bytes');
-      _addConsoleOutput('📊 Record esportati: $recordCount');
-      _addConsoleOutput('⏱️ Durata totale: ${duration.inSeconds} secondi');
-      _addConsoleOutput('🕐 Orario completamento: ${endTime.toString().split(' ')[1]}');
-      _addConsoleOutput('📋 Campi per record: ${lines.isNotEmpty ? lines[0].split(';').length : 0}');
-
-      // Salva info in un file di log
       await _saveExportLog(csvPath, recordCount, duration);
 
-      _addConsoleOutput('📝 Log esportazione salvato');
-      _addConsoleOutput('══════════════════════════════════════════════════');
-
     } catch (e, stackTrace) {
-      _addConsoleOutput('══════════════════════════════════════════════════');
-      _addConsoleOutput('❌ ERRORE ESPORTAZIONE');
-      _addConsoleOutput('💥 Errore: $e');
+      _addConsoleOutput('❌ ERRORE ESPORTAZIONE: $e');
       if (stackTrace != null) {
         _addConsoleOutput('🔍 Stack trace: $stackTrace');
       }
-      _addConsoleOutput('══════════════════════════════════════════════════');
 
       _updateProgress('❌ Errore: $e', 0.0);
 
-      // Reset del flag anche in caso di errore
       if (mounted) {
         setState(() {
           _isProcessing = false;
         });
       }
+    }
+  }
+
+  Future<String?> _exportMultipleVolumes(List<String> volumes) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final fileName = 'volumi_multipli_$timestamp.csv';
+      final finalPath = '${tempDir.path}/$fileName';
+
+      final sink = File(finalPath).openWrite(encoding: utf8);
+      sink.add([0xEF, 0xBB, 0xBF]);
+
+      bool firstFile = true;
+      int totalRecords = 0;
+
+      for (final volume in volumes) {
+        final csvPath = await databaseService.exportVolumeToCsv(volume);
+        if (csvPath != null && await File(csvPath).exists()) {
+          final file = File(csvPath);
+          final lines = await file.readAsLines();
+
+          if (lines.isNotEmpty) {
+            if (firstFile) {
+              // Scrivi header dal primo file
+              sink.writeln(lines[0]);
+              firstFile = false;
+            }
+
+            // Scrivi record (escludi header)
+            for (int i = 1; i < lines.length; i++) {
+              sink.writeln(lines[i]);
+              totalRecords++;
+            }
+
+            await file.delete();
+          }
+        }
+      }
+
+      await sink.close();
+      _addConsoleOutput('📊 Totale record da ${volumes.length} volumi: $totalRecords');
+
+      return finalPath;
+    } catch (e) {
+      _addConsoleOutput('❌ Errore esportazione multipla volumi: $e');
+      return null;
+    }
+  }
+
+  Future<String?> _exportMultipleArchivi(List<String> archivi) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final fileName = 'collezioni_multiple_$timestamp.csv';
+      final finalPath = '${tempDir.path}/$fileName';
+
+      final sink = File(finalPath).openWrite(encoding: utf8);
+      sink.add([0xEF, 0xBB, 0xBF]);
+
+      bool firstFile = true;
+      int totalRecords = 0;
+
+      for (final archivio in archivi) {
+        final csvPath = await databaseService.exportArchiveToCsv(archivio);
+        if (csvPath != null && await File(csvPath).exists()) {
+          final file = File(csvPath);
+          final lines = await file.readAsLines();
+
+          if (lines.isNotEmpty) {
+            if (firstFile) {
+              sink.writeln(lines[0]);
+              firstFile = false;
+            }
+
+            for (int i = 1; i < lines.length; i++) {
+              sink.writeln(lines[i]);
+              totalRecords++;
+            }
+
+            await file.delete();
+          }
+        }
+      }
+
+      await sink.close();
+      _addConsoleOutput('📊 Totale record da ${archivi.length} collezioni: $totalRecords');
+
+      return finalPath;
+    } catch (e) {
+      _addConsoleOutput('❌ Errore esportazione multipla collezioni: $e');
+      return null;
     }
   }
 
@@ -482,7 +557,6 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
     }
   }
 
-  // Metodo per aggiornare lo stato e il progresso
   void _updateProgress(String status, double progress) {
     if (mounted) {
       setState(() {
@@ -515,18 +589,13 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
     }
 
     try {
-      // Su Windows, usa 'explorer' per aprire la cartella
       if (Platform.isWindows) {
         final file = File(_generatedFilePath!);
         final directory = file.parent.path;
-
-        // Escapizza il percorso per Windows
         final escapedPath = directory.replaceAll('/', '\\');
-
         await Process.run('explorer', [escapedPath]);
         _addConsoleOutput('📂 Apertura Esplora File: $escapedPath');
       } else if (Platform.isAndroid) {
-        // Per Android, mostra un dialog con il percorso
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
@@ -566,160 +635,1029 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
   Widget _buildExportTypeInputs() {
     switch (_exportType) {
       case 'volume':
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Volume:', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            if (_volumes.isNotEmpty)
-              DropdownButtonFormField<String>(
-                value: _selectedVolume,
-                items: _volumes.map((volume) {
-                  return DropdownMenuItem<String>(
-                    value: volume,
-                    child: Text(volume.length > 50 ? '${volume.substring(0, 50)}...' : volume),
-                  );
-                }).toList(),
-                onChanged: _isProcessing ? null : (value) {
-                  setState(() {
-                    _selectedVolume = value;
-                  });
-                },
-                decoration: const InputDecoration(
-                  hintText: 'Seleziona un volume',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            const SizedBox(height: 8),
-            const Text('Oppure inserisci manualmente:'),
-            TextField(
-              controller: _volumeTextController,
-              decoration: const InputDecoration(
-                hintText: 'Nome del volume',
-                border: OutlineInputBorder(),
-              ),
-              enabled: !_isProcessing,
-            ),
-          ],
-        );
-
+        return _buildVolumeSection();
       case 'Collezione':
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Collezione:', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            if (_archivi.isNotEmpty)
-              DropdownButtonFormField<String>(
-                value: _selectedCollezione,
-                items: _archivi.map((Collezione) {
-                  return DropdownMenuItem<String>(
-                    value: Collezione,
-                    child: Text(Collezione),
-                  );
-                }).toList(),
-                onChanged: _isProcessing ? null : (value) {
-                  setState(() {
-                    _selectedCollezione = value;
-                  });
-                },
-                decoration: const InputDecoration(
-                  hintText: 'Seleziona un Collezione',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            const SizedBox(height: 8),
-            const Text('Oppure inserisci manualmente:'),
-            TextField(
-              controller: _CollezioneTextController,
-              decoration: const InputDecoration(
-                hintText: 'Nome della Collezione',
-                border: OutlineInputBorder(),
-              ),
-              enabled: !_isProcessing,
-            ),
-          ],
-        );
-
+        return _buildCollezioneSection();
       case 'autore':
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Autore:', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            if (_autori.isNotEmpty)
-              DropdownButtonFormField<String>(
-                value: _selectedAutore,
-                items: _autori.map((autore) {
-                  return DropdownMenuItem<String>(
-                    value: autore,
-                    child: Text(autore.length > 50 ? '${autore.substring(0, 50)}...' : autore),
-                  );
-                }).toList(),
-                onChanged: _isProcessing ? null : (value) {
-                  setState(() {
-                    _selectedAutore = value;
-                  });
-                },
-                decoration: const InputDecoration(
-                  hintText: 'Seleziona un autore',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            const SizedBox(height: 8),
-            const Text('Oppure inserisci manualmente:'),
-            TextField(
-              controller: _autoreTextController,
-              decoration: const InputDecoration(
-                hintText: 'Nome dell\'autore',
-                border: OutlineInputBorder(),
-              ),
-              enabled: !_isProcessing,
-            ),
-          ],
-        );
-
+        return _buildAutoreSection();
       case 'strumento':
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Strumento:', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            if (_strumenti.isNotEmpty)
-              DropdownButtonFormField<String>(
-                value: _selectedStrumento,
-                items: _strumenti.map((strumento) {
-                  return DropdownMenuItem<String>(
-                    value: strumento,
-                    child: Text(strumento),
-                  );
-                }).toList(),
-                onChanged: _isProcessing ? null : (value) {
-                  setState(() {
-                    _selectedStrumento = value;
-                  });
-                },
-                decoration: const InputDecoration(
-                  hintText: 'Seleziona uno strumento',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            const SizedBox(height: 8),
-            const Text('Oppure inserisci manualmente:'),
-            TextField(
-              controller: _strumentoTextController,
-              decoration: const InputDecoration(
-                hintText: 'Nome dello strumento',
-                border: OutlineInputBorder(),
-              ),
-              enabled: !_isProcessing,
-            ),
-          ],
-        );
-
+        return _buildStrumentoSection();
       default:
         return Container();
     }
+  }
+
+  Widget _buildVolumeSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Volume:', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+
+        // Campo di ricerca - VERSIONE CORRETTA (non invertita)
+        TextField(
+          controller: _searchVolumeController,
+          decoration: InputDecoration(
+            hintText: 'Cerca volumi...',
+            border: const OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_searchVolumeController.text.isNotEmpty)
+                  IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      setState(() {
+                        _searchVolumeController.clear();
+                        _filteredVolumes = List.from(_volumes);
+                      });
+                    },
+                  ),
+                if (_selectedVolumes.isNotEmpty)
+                  IconButton(
+                    icon: const Icon(Icons.deselect),
+                    onPressed: _isProcessing ? null : () {
+                      setState(() {
+                        _selectedVolumes.clear();
+                      });
+                      _updateFileName();
+                    },
+                    tooltip: 'Deseleziona tutto',
+                  ),
+              ],
+            ),
+          ),
+          enabled: !_isProcessing,
+          onChanged: (value) {
+            setState(() {
+              _filteredVolumes = _volumes.where((volume) =>
+                  volume.toLowerCase().contains(value.toLowerCase())
+              ).toList();
+            });
+          },
+        ),
+
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(
+              'Trovati: ${_filteredVolumes.length} di ${_volumes.length}',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const Spacer(),
+            if (_selectedVolumes.isNotEmpty)
+              Text(
+                'Selezionati: ${_selectedVolumes.length}',
+                style: TextStyle(fontSize: 12, color: Colors.blue.shade700),
+              ),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        if (_volumes.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Text(
+              '⚠️ Nessun volume trovato nel catalogo attivo.',
+              style: TextStyle(fontSize: 14),
+            ),
+          )
+        else if (_filteredVolumes.isEmpty && _searchVolumeController.text.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'Nessun volume contiene "${_searchVolumeController.text}"',
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+            ),
+          )
+        else if (_filteredVolumes.isNotEmpty)
+            Container(
+              constraints: BoxConstraints(
+                maxHeight: _expandedVolumes ? double.infinity : 300,
+              ),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey.shade300),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                children: [
+                  // Intestazione con pulsante espandi/comprimi
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    color: Colors.grey.shade50,
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: _filteredVolumes.every((v) => _selectedVolumes.contains(v)),
+                          tristate: true,
+                          onChanged: _isProcessing ? null : (value) {
+                            setState(() {
+                              if (value == true) {
+                                _selectedVolumes.addAll(
+                                    _filteredVolumes.where((v) => !_selectedVolumes.contains(v))
+                                );
+                              } else {
+                                _selectedVolumes.removeWhere((v) => _filteredVolumes.contains(v));
+                              }
+                            });
+                            _updateFileName();
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Seleziona tutti',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          icon: Icon(_expandedVolumes
+                              ? Icons.expand_less
+                              : Icons.expand_more),
+                          onPressed: () {
+                            setState(() {
+                              _expandedVolumes = !_expandedVolumes;
+                            });
+                          },
+                          tooltip: _expandedVolumes
+                              ? 'Comprimi lista'
+                              : 'Espandi lista',
+                        ),
+                        if (_selectedVolumes.isNotEmpty)
+                          TextButton(
+                            onPressed: _isProcessing ? null : () {
+                              setState(() {
+                                _selectedVolumes.clear();
+                              });
+                              _updateFileName();
+                            },
+                            child: const Text('Annulla selezione'),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Scrollbar(
+                      thumbVisibility: true,
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: _filteredVolumes.length,
+                        itemBuilder: (context, index) {
+                          final volume = _filteredVolumes[index];
+                          return CheckboxListTile(
+                            title: Text(volume),
+                            value: _selectedVolumes.contains(volume),
+                            onChanged: _isProcessing ? null : (value) {
+                              setState(() {
+                                if (value == true) {
+                                  _selectedVolumes.add(volume);
+                                } else {
+                                  _selectedVolumes.remove(volume);
+                                }
+                              });
+                              _updateFileName();
+                            },
+                            secondary: _selectedVolumes.contains(volume)
+                                ? Icon(Icons.check_box, color: Theme.of(context).primaryColor)
+                                : Icon(Icons.check_box_outline_blank, color: Colors.grey.shade400),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+        const SizedBox(height: 16),
+        const Divider(),
+        const SizedBox(height: 8),
+
+        const Text('Oppure inserisci manualmente:'),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _volumeTextController,
+          decoration: const InputDecoration(
+            hintText: 'Nome del volume',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.text_fields),
+          ),
+          enabled: !_isProcessing,
+          onChanged: (value) {
+            setState(() {
+              _selectedVolumes.clear();
+            });
+            _updateFileName();
+          },
+        ),
+
+        if (_selectedVolumes.isNotEmpty || _volumeTextController.text.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.blue.shade50,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.check_circle, color: Colors.green, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _selectedVolumes.isNotEmpty
+                            ? 'Selezionati ${_selectedVolumes.length} volumi'
+                            : 'Inserito manualmente: ${_volumeTextController.text}',
+                        style: TextStyle(fontSize: 14),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_selectedVolumes.isNotEmpty && _selectedVolumes.length <= 5)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, left: 24),
+                    child: Text(
+                      _selectedVolumes.join(', '),
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCollezioneSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Collezione (Archivio di provenienza):',
+            style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+
+        // Campo di ricerca - VERSIONE CORRETTA (non invertita)
+        TextField(
+          controller: _searchArchivioController,
+          decoration: InputDecoration(
+            hintText: 'Cerca collezioni...',
+            border: const OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_searchArchivioController.text.isNotEmpty)
+                  IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      setState(() {
+                        _searchArchivioController.clear();
+                        _filteredArchivi = List.from(_archivi);
+                      });
+                    },
+                  ),
+                if (_selectedCollezioni.isNotEmpty)
+                  IconButton(
+                    icon: const Icon(Icons.deselect),
+                    onPressed: _isProcessing ? null : () {
+                      setState(() {
+                        _selectedCollezioni.clear();
+                      });
+                      _updateFileName();
+                    },
+                    tooltip: 'Deseleziona tutto',
+                  ),
+              ],
+            ),
+          ),
+          enabled: !_isProcessing,
+          onChanged: (value) {
+            setState(() {
+              _filteredArchivi = _archivi.where((archivio) =>
+                  archivio.toLowerCase().contains(value.toLowerCase())
+              ).toList();
+            });
+          },
+        ),
+
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(
+              'Trovati: ${_filteredArchivi.length} di ${_archivi.length}',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const Spacer(),
+            if (_selectedCollezioni.isNotEmpty)
+              Text(
+                'Selezionati: ${_selectedCollezioni.length}',
+                style: TextStyle(fontSize: 12, color: Colors.blue.shade700),
+              ),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        if (_archivi.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Text(
+              '⚠️ Nessuna collezione trovata nel catalogo attivo.',
+              style: TextStyle(fontSize: 14),
+            ),
+          )
+        else if (_filteredArchivi.isEmpty && _searchArchivioController.text.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'Nessuna collezione contiene "${_searchArchivioController.text}"',
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+            ),
+          )
+        else if (_filteredArchivi.isNotEmpty)
+            Container(
+              constraints: BoxConstraints(
+                maxHeight: _expandedArchivi ? double.infinity : 300,
+              ),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey.shade300),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                children: [
+                  // Intestazione con pulsante espandi/comprimi
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    color: Colors.grey.shade50,
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: _filteredArchivi.every((a) => _selectedCollezioni.contains(a)),
+                          tristate: true,
+                          onChanged: _isProcessing ? null : (value) {
+                            setState(() {
+                              if (value == true) {
+                                _selectedCollezioni.addAll(
+                                    _filteredArchivi.where((a) => !_selectedCollezioni.contains(a))
+                                );
+                              } else {
+                                _selectedCollezioni.removeWhere((a) => _filteredArchivi.contains(a));
+                              }
+                            });
+                            _updateFileName();
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Seleziona tutti',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          icon: Icon(_expandedArchivi
+                              ? Icons.expand_less
+                              : Icons.expand_more),
+                          onPressed: () {
+                            setState(() {
+                              _expandedArchivi = !_expandedArchivi;
+                            });
+                          },
+                          tooltip: _expandedArchivi
+                              ? 'Comprimi lista'
+                              : 'Espandi lista',
+                        ),
+                        if (_selectedCollezioni.isNotEmpty)
+                          TextButton(
+                            onPressed: _isProcessing ? null : () {
+                              setState(() {
+                                _selectedCollezioni.clear();
+                              });
+                              _updateFileName();
+                            },
+                            child: const Text('Annulla selezione'),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Scrollbar(
+                      thumbVisibility: true,
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: _filteredArchivi.length,
+                        itemBuilder: (context, index) {
+                          final archivio = _filteredArchivi[index];
+                          return CheckboxListTile(
+                            title: Text(archivio),
+                            value: _selectedCollezioni.contains(archivio),
+                            onChanged: _isProcessing ? null : (value) {
+                              setState(() {
+                                if (value == true) {
+                                  _selectedCollezioni.add(archivio);
+                                } else {
+                                  _selectedCollezioni.remove(archivio);
+                                }
+                              });
+                              _updateFileName();
+                            },
+                            secondary: _selectedCollezioni.contains(archivio)
+                                ? Icon(Icons.check_box, color: Theme.of(context).primaryColor)
+                                : Icon(Icons.check_box_outline_blank, color: Colors.grey.shade400),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+        const SizedBox(height: 16),
+        const Divider(),
+        const SizedBox(height: 8),
+
+        const Text('Oppure inserisci manualmente:'),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _CollezioneTextController,
+          decoration: const InputDecoration(
+            hintText: 'Nome della collezione (archivio)',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.text_fields),
+          ),
+          enabled: !_isProcessing,
+          onChanged: (value) {
+            setState(() {
+              _selectedCollezioni.clear();
+            });
+            _updateFileName();
+          },
+        ),
+
+        if (_selectedCollezioni.isNotEmpty || _CollezioneTextController.text.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.blue.shade50,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.check_circle, color: Colors.green, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _selectedCollezioni.isNotEmpty
+                            ? 'Selezionate ${_selectedCollezioni.length} collezioni'
+                            : 'Inserita manualmente: ${_CollezioneTextController.text}',
+                        style: TextStyle(fontSize: 14),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_selectedCollezioni.isNotEmpty && _selectedCollezioni.length <= 5)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, left: 24),
+                    child: Text(
+                      _selectedCollezioni.join(', '),
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildAutoreSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Autore:', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+
+        // Campo di ricerca - VERSIONE CORRETTA (non invertita)
+        TextField(
+          controller: _searchAutoreController,
+          decoration: InputDecoration(
+            hintText: 'Cerca autori...',
+            border: const OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_searchAutoreController.text.isNotEmpty)
+                  IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      setState(() {
+                        _searchAutoreController.clear();
+                        _filteredAutori = List.from(_autori);
+                      });
+                    },
+                  ),
+                if (_selectedAutori.isNotEmpty)
+                  IconButton(
+                    icon: const Icon(Icons.deselect),
+                    onPressed: _isProcessing ? null : () {
+                      setState(() {
+                        _selectedAutori.clear();
+                      });
+                      _updateFileName();
+                    },
+                    tooltip: 'Deseleziona tutto',
+                  ),
+              ],
+            ),
+          ),
+          enabled: !_isProcessing,
+          onChanged: (value) {
+            setState(() {
+              _filteredAutori = _autori.where((autore) =>
+                  autore.toLowerCase().contains(value.toLowerCase())
+              ).toList();
+            });
+          },
+        ),
+
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(
+              'Trovati: ${_filteredAutori.length} di ${_autori.length}',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const Spacer(),
+            if (_selectedAutori.isNotEmpty)
+              Text(
+                'Selezionati: ${_selectedAutori.length}',
+                style: TextStyle(fontSize: 12, color: Colors.blue.shade700),
+              ),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        if (_autori.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Text(
+              '⚠️ Nessun autore trovato nel catalogo attivo.',
+              style: TextStyle(fontSize: 14),
+            ),
+          )
+        else if (_filteredAutori.isEmpty && _searchAutoreController.text.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'Nessun autore contiene "${_searchAutoreController.text}"',
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+            ),
+          )
+        else if (_filteredAutori.isNotEmpty)
+            Container(
+              constraints: BoxConstraints(
+                maxHeight: _expandedAutori ? double.infinity : 300,
+              ),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey.shade300),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                children: [
+                  // Intestazione con pulsante espandi/comprimi
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    color: Colors.grey.shade50,
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: _filteredAutori.every((a) => _selectedAutori.contains(a)),
+                          tristate: true,
+                          onChanged: _isProcessing ? null : (value) {
+                            setState(() {
+                              if (value == true) {
+                                _selectedAutori.addAll(
+                                    _filteredAutori.where((a) => !_selectedAutori.contains(a))
+                                );
+                              } else {
+                                _selectedAutori.removeWhere((a) => _filteredAutori.contains(a));
+                              }
+                            });
+                            _updateFileName();
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Seleziona tutti',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          icon: Icon(_expandedAutori
+                              ? Icons.expand_less
+                              : Icons.expand_more),
+                          onPressed: () {
+                            setState(() {
+                              _expandedAutori = !_expandedAutori;
+                            });
+                          },
+                          tooltip: _expandedAutori
+                              ? 'Comprimi lista'
+                              : 'Espandi lista',
+                        ),
+                        if (_selectedAutori.isNotEmpty)
+                          TextButton(
+                            onPressed: _isProcessing ? null : () {
+                              setState(() {
+                                _selectedAutori.clear();
+                              });
+                              _updateFileName();
+                            },
+                            child: const Text('Annulla selezione'),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Scrollbar(
+                      thumbVisibility: true,
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: _filteredAutori.length,
+                        itemBuilder: (context, index) {
+                          final autore = _filteredAutori[index];
+                          return CheckboxListTile(
+                            title: Text(autore),
+                            value: _selectedAutori.contains(autore),
+                            onChanged: _isProcessing ? null : (value) {
+                              setState(() {
+                                if (value == true) {
+                                  _selectedAutori.add(autore);
+                                } else {
+                                  _selectedAutori.remove(autore);
+                                }
+                              });
+                              _updateFileName();
+                            },
+                            secondary: _selectedAutori.contains(autore)
+                                ? Icon(Icons.check_box, color: Theme.of(context).primaryColor)
+                                : Icon(Icons.check_box_outline_blank, color: Colors.grey.shade400),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+        const SizedBox(height: 16),
+        const Divider(),
+        const SizedBox(height: 8),
+
+        const Text('Oppure inserisci manualmente:'),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _autoreTextController,
+          decoration: const InputDecoration(
+            hintText: 'Nome dell\'autore',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.text_fields),
+          ),
+          enabled: !_isProcessing,
+          onChanged: (value) {
+            setState(() {
+              _selectedAutori.clear();
+            });
+            _updateFileName();
+          },
+        ),
+
+        if (_selectedAutori.isNotEmpty || _autoreTextController.text.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.blue.shade50,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.check_circle, color: Colors.green, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _selectedAutori.isNotEmpty
+                            ? 'Selezionati ${_selectedAutori.length} autori'
+                            : 'Inserito manualmente: ${_autoreTextController.text}',
+                        style: TextStyle(fontSize: 14),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_selectedAutori.isNotEmpty && _selectedAutori.length <= 5)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, left: 24),
+                    child: Text(
+                      _selectedAutori.join(', '),
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildStrumentoSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Strumento:', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+
+        // Campo di ricerca - VERSIONE CORRETTA (non invertita)
+        TextField(
+          controller: _searchStrumentoController,
+          decoration: InputDecoration(
+            hintText: 'Cerca strumenti...',
+            border: const OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_searchStrumentoController.text.isNotEmpty)
+                  IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      setState(() {
+                        _searchStrumentoController.clear();
+                        _filteredStrumenti = List.from(_strumenti);
+                      });
+                    },
+                  ),
+                if (_selectedStrumenti.isNotEmpty)
+                  IconButton(
+                    icon: const Icon(Icons.deselect),
+                    onPressed: _isProcessing ? null : () {
+                      setState(() {
+                        _selectedStrumenti.clear();
+                      });
+                      _updateFileName();
+                    },
+                    tooltip: 'Deseleziona tutto',
+                  ),
+              ],
+            ),
+          ),
+          enabled: !_isProcessing,
+          onChanged: (value) {
+            setState(() {
+              _filteredStrumenti = _strumenti.where((strumento) =>
+                  strumento.toLowerCase().contains(value.toLowerCase())
+              ).toList();
+            });
+          },
+        ),
+
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(
+              'Trovati: ${_filteredStrumenti.length} di ${_strumenti.length}',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const Spacer(),
+            if (_selectedStrumenti.isNotEmpty)
+              Text(
+                'Selezionati: ${_selectedStrumenti.length}',
+                style: TextStyle(fontSize: 12, color: Colors.blue.shade700),
+              ),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        if (_strumenti.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Text(
+              '⚠️ Nessuno strumento trovato nel catalogo attivo.',
+              style: TextStyle(fontSize: 14),
+            ),
+          )
+        else if (_filteredStrumenti.isEmpty && _searchStrumentoController.text.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'Nessuno strumento contiene "${_searchStrumentoController.text}"',
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+            ),
+          )
+        else if (_filteredStrumenti.isNotEmpty)
+            Container(
+              constraints: BoxConstraints(
+                maxHeight: _expandedStrumenti ? double.infinity : 300,
+              ),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey.shade300),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                children: [
+                  // Intestazione con pulsante espandi/comprimi
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    color: Colors.grey.shade50,
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: _filteredStrumenti.every((s) => _selectedStrumenti.contains(s)),
+                          tristate: true,
+                          onChanged: _isProcessing ? null : (value) {
+                            setState(() {
+                              if (value == true) {
+                                _selectedStrumenti.addAll(
+                                    _filteredStrumenti.where((s) => !_selectedStrumenti.contains(s))
+                                );
+                              } else {
+                                _selectedStrumenti.removeWhere((s) => _filteredStrumenti.contains(s));
+                              }
+                            });
+                            _updateFileName();
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Seleziona tutti',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          icon: Icon(_expandedStrumenti
+                              ? Icons.expand_less
+                              : Icons.expand_more),
+                          onPressed: () {
+                            setState(() {
+                              _expandedStrumenti = !_expandedStrumenti;
+                            });
+                          },
+                          tooltip: _expandedStrumenti
+                              ? 'Comprimi lista'
+                              : 'Espandi lista',
+                        ),
+                        if (_selectedStrumenti.isNotEmpty)
+                          TextButton(
+                            onPressed: _isProcessing ? null : () {
+                              setState(() {
+                                _selectedStrumenti.clear();
+                              });
+                              _updateFileName();
+                            },
+                            child: const Text('Annulla selezione'),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Scrollbar(
+                      thumbVisibility: true,
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: _filteredStrumenti.length,
+                        itemBuilder: (context, index) {
+                          final strumento = _filteredStrumenti[index];
+                          return CheckboxListTile(
+                            title: Text(strumento),
+                            value: _selectedStrumenti.contains(strumento),
+                            onChanged: _isProcessing ? null : (value) {
+                              setState(() {
+                                if (value == true) {
+                                  _selectedStrumenti.add(strumento);
+                                } else {
+                                  _selectedStrumenti.remove(strumento);
+                                }
+                              });
+                              _updateFileName();
+                            },
+                            secondary: _selectedStrumenti.contains(strumento)
+                                ? Icon(Icons.check_box, color: Theme.of(context).primaryColor)
+                                : Icon(Icons.check_box_outline_blank, color: Colors.grey.shade400),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+        const SizedBox(height: 16),
+        const Divider(),
+        const SizedBox(height: 8),
+
+        const Text('Oppure inserisci manualmente:'),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _strumentoTextController,
+          decoration: const InputDecoration(
+            hintText: 'Nome dello strumento',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.text_fields),
+          ),
+          enabled: !_isProcessing,
+          onChanged: (value) {
+            setState(() {
+              _selectedStrumenti.clear();
+            });
+            _updateFileName();
+          },
+        ),
+
+        if (_selectedStrumenti.isNotEmpty || _strumentoTextController.text.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.blue.shade50,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.check_circle, color: Colors.green, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _selectedStrumenti.isNotEmpty
+                            ? 'Selezionati ${_selectedStrumenti.length} strumenti'
+                            : 'Inserito manualmente: ${_strumentoTextController.text}',
+                        style: TextStyle(fontSize: 14),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_selectedStrumenti.isNotEmpty && _selectedStrumenti.length <= 5)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, left: 24),
+                    child: Text(
+                      _selectedStrumenti.join(', '),
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -728,6 +1666,14 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
       appBar: AppBar(
         title: const Text('Esporta da Catalogo Attivo in formato CSV'),
         actions: [
+          IconButton(
+            onPressed: _isProcessing ? null : () {
+              _addConsoleOutput('🔄 Ricaricamento dati dal catalogo attivo...');
+              _loadCatalogData();
+            },
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Ricarica dati',
+          ),
           if (_consoleOutput.isNotEmpty)
             IconButton(
               onPressed: _clearConsole,
@@ -744,6 +1690,7 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
             // Selezione tipo esportazione
             const Text('Tipo di esportazione:', style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
+
             DropdownButtonFormField<String>(
               value: _exportType,
               items: _exportOptions.map((option) {
@@ -756,7 +1703,13 @@ class _EsportaCatalogoCsvScreenState extends State<EsportaCatalogoCsvScreen> {
                 if (value != null) {
                   setState(() {
                     _exportType = value;
+                    // Reset selezione quando si cambia tipo
+                    _selectedVolumes.clear();
+                    _selectedCollezioni.clear();
+                    _selectedAutori.clear();
+                    _selectedStrumenti.clear();
                   });
+                  _updateFileName();
                 }
               },
               decoration: const InputDecoration(

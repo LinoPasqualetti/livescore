@@ -261,24 +261,26 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
           title: 'TRATTAMENTO SOMMARI E VOLUMI',
           children: [
             _buildSidebarItem(
-              icon: Icons.file_download,
-              label: 'Produci Sommario da un Catalogo',
-              onTap: () => _navigateTo(context, const EsportaCatalogoCsvScreen()),
+              icon: Icons.tune,
+              label: 'Gestione Sommari',
+              onTap: () => _navigateTo(context, const GestioneIndiciScreen()),
             ),
             _buildSidebarItem(
-              icon: Icons.file_upload,
-              label: 'Importa da CSV',
-              onTap: () => _navigateTo(context, const DichiarazioneFileVolumeScreen()),
+              icon: Icons.file_download,
+              label: 'Produci Sommario da DB',
+              onTap: () => _navigateTo(context, const EsportaCatalogoCsvScreen()),
             ),
+
             _buildSidebarItem(
               icon: Icons.playlist_add_check,
               label: 'Popola Cataloghi',
               onTap: () => _navigateTo(context, const PopolaCataloghiScreen()),
             ),
+
             _buildSidebarItem(
-              icon: Icons.tune,
-              label: 'Gestione Indici',
-              onTap: () => _navigateTo(context, const GestioneIndiciScreen()),
+              icon: Icons.file_upload,
+              label: 'Importa da CSV',
+              onTap: () => _navigateTo(context, const DichiarazioneFileVolumeScreen()),
             ),
 
           ],

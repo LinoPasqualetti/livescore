@@ -8,7 +8,7 @@ class ProduzioneIndiciFileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Indici da File'),
+        title: const Text('Produzione di Sommario'),
         backgroundColor: Colors.green[800],
         foregroundColor: Colors.white,
         leading: IconButton(

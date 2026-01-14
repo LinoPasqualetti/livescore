@@ -1566,7 +1566,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
   Future<String?> exportFullCatalogToCsv() async {
     try {
       if (_dbCatalogoAttivo == null) {
-        print('âŒ Database catalogo non caricato');
+        print('❌ Database catalogo non caricato');
         return null;
       }
 
@@ -1585,9 +1585,19 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
       _writeCsvRow(sink, headers);
 
+      // ORDINAMENTO AGGIORNATO
       final results = await _dbCatalogoAttivo!.rawQuery('''
       SELECT * FROM spartiti 
-      ORDER BY LOWER(titolo), LOWER(autore), LOWER(volume), LOWER(strumento)
+      ORDER BY 
+        ArchivioProvenienza COLLATE NOCASE ASC,
+        volume COLLATE NOCASE ASC,
+        CASE TipoDocu 
+          WHEN 'V' THEN 1  -- Volume prima
+          WHEN 'brano' THEN 2  -- Poi brani
+          ELSE 3
+        END,
+        NumPag ASC,
+        titolo COLLATE NOCASE ASC
     ''');
 
       int count = 0;
@@ -1601,17 +1611,17 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
         count++;
 
         if (count % 100 == 0) {
-          print('ðŸ“Š Esportati $count record...');
+          print('📊 Esportati $count record...');
         }
       }
 
       await sink.flush();
       await sink.close();
 
-      print('âœ… CSV esportato: $count record in $filePath');
+      print('✅ CSV esportato: $count record in $filePath');
       return filePath;
     } catch (e) {
-      print('âŒ Errore esportazione catalogo completo: $e');
+      print('❌ Errore esportazione catalogo completo: $e');
       return null;
     }
   }
@@ -1619,7 +1629,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
   Future<String?> exportVolumeToCsv(String volume) async {
     try {
       if (_dbCatalogoAttivo == null) {
-        print('âŒ Database catalogo non caricato');
+        print('❌ Database catalogo non caricato');
         return null;
       }
 
@@ -1639,10 +1649,19 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
       _writeCsvRow(sink, headers);
 
+      // ORDINAMENTO AGGIORNATO
       final results = await _dbCatalogoAttivo!.rawQuery('''
       SELECT * FROM spartiti 
       WHERE volume LIKE ? 
-      ORDER BY LOWER(titolo), LOWER(autore), LOWER(strumento)
+      ORDER BY 
+        ArchivioProvenienza COLLATE NOCASE ASC,
+        CASE TipoDocu 
+          WHEN 'V' THEN 1
+          WHEN 'brano' THEN 2
+          ELSE 3
+        END,
+        NumPag ASC,
+        titolo COLLATE NOCASE ASC
     ''', ['%$volume%']);
 
       int count = 0;
@@ -1658,10 +1677,10 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       await sink.flush();
       await sink.close();
 
-      print('âœ… CSV volume "$volume" esportato: $count record');
+      print('✅ CSV volume "$volume" esportato: $count record');
       return filePath;
     } catch (e) {
-      print('âŒ Errore esportazione volume "$volume": $e');
+      print('❌ Errore esportazione volume "$volume": $e');
       return null;
     }
   }
@@ -1669,7 +1688,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
   Future<String?> exportArchiveToCsv(String archivio) async {
     try {
       if (_dbCatalogoAttivo == null) {
-        print('âŒ Database catalogo non caricato');
+        print('❌ Database catalogo non caricato');
         return null;
       }
 
@@ -1689,10 +1708,19 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
       _writeCsvRow(sink, headers);
 
+      // ORDINAMENTO AGGIORNATO
       final results = await _dbCatalogoAttivo!.rawQuery('''
       SELECT * FROM spartiti 
       WHERE ArchivioProvenienza LIKE ? 
-      ORDER BY LOWER(titolo), LOWER(volume), LOWER(strumento)
+      ORDER BY 
+        volume COLLATE NOCASE ASC,
+        CASE TipoDocu 
+          WHEN 'V' THEN 1
+          WHEN 'brano' THEN 2
+          ELSE 3
+        END,
+        NumPag ASC,
+        titolo COLLATE NOCASE ASC
     ''', ['%$archivio%']);
 
       int count = 0;
@@ -1708,10 +1736,10 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       await sink.flush();
       await sink.close();
 
-      print('âœ… CSV archivio "$archivio" esportato: $count record');
+      print('✅ CSV archivio "$archivio" esportato: $count record');
       return filePath;
     } catch (e) {
-      print('âŒ Errore esportazione archivio "$archivio": $e');
+      print('❌ Errore esportazione archivio "$archivio": $e');
       return null;
     }
   }
@@ -1719,7 +1747,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
   Future<String?> exportAuthorToCsv(String autore) async {
     try {
       if (_dbCatalogoAttivo == null) {
-        print('âŒ Database catalogo non caricato');
+        print('❌ Database catalogo non caricato');
         return null;
       }
 
@@ -1739,10 +1767,20 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
       _writeCsvRow(sink, headers);
 
+      // ORDINAMENTO AGGIORNATO
       final results = await _dbCatalogoAttivo!.rawQuery('''
       SELECT * FROM spartiti 
       WHERE autore LIKE ? 
-      ORDER BY LOWER(titolo), LOWER(volume), LOWER(strumento)
+      ORDER BY 
+        ArchivioProvenienza COLLATE NOCASE ASC,
+        volume COLLATE NOCASE ASC,
+        CASE TipoDocu 
+          WHEN 'V' THEN 1
+          WHEN 'brano' THEN 2
+          ELSE 3
+        END,
+        NumPag ASC,
+        titolo COLLATE NOCASE ASC
     ''', ['%$autore%']);
 
       int count = 0;
@@ -1758,10 +1796,10 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       await sink.flush();
       await sink.close();
 
-      print('âœ… CSV autore "$autore" esportato: $count record');
+      print('✅ CSV autore "$autore" esportato: $count record');
       return filePath;
     } catch (e) {
-      print('âŒ Errore esportazione autore "$autore": $e');
+      print('❌ Errore esportazione autore "$autore": $e');
       return null;
     }
   }
@@ -1769,7 +1807,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
   Future<String?> exportInstrumentToCsv(String strumento) async {
     try {
       if (_dbCatalogoAttivo == null) {
-        print('âŒ Database catalogo non caricato');
+        print('❌ Database catalogo non caricato');
         return null;
       }
 
@@ -1789,10 +1827,20 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
       _writeCsvRow(sink, headers);
 
+      // ORDINAMENTO AGGIORNATO
       final results = await _dbCatalogoAttivo!.rawQuery('''
       SELECT * FROM spartiti 
       WHERE strumento LIKE ? 
-      ORDER BY LOWER(titolo), LOWER(autore), LOWER(volume)
+      ORDER BY 
+        ArchivioProvenienza COLLATE NOCASE ASC,
+        volume COLLATE NOCASE ASC,
+        CASE TipoDocu 
+          WHEN 'V' THEN 1
+          WHEN 'brano' THEN 2
+          ELSE 3
+        END,
+        NumPag ASC,
+        titolo COLLATE NOCASE ASC
     ''', ['%$strumento%']);
 
       int count = 0;
@@ -1808,13 +1856,15 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       await sink.flush();
       await sink.close();
 
-      print('âœ… CSV strumento "$strumento" esportato: $count record');
+      print('✅ CSV strumento "$strumento" esportato: $count record');
       return filePath;
     } catch (e) {
-      print('âŒ Errore esportazione strumento "$strumento": $e');
+      print('❌ Errore esportazione strumento "$strumento": $e');
       return null;
     }
   }
+
+
 
   Future<String?> exportByVolumeId(String idVolume) async {
     try {
