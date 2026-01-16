@@ -143,6 +143,50 @@ class PopolaCataloghiScreen extends StatelessWidget {
             Expanded(
               child: ListView(
                 children: [
+                  // Card Sommario da PDF (NUOVA)
+                  Card(
+                    elevation: 4,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            //////Trattamento di un Volume PDF inizia  dalla scelta del file
+                            children: [
+                              Icon(Icons.picture_as_pdf, color: Colors.red[700]),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Text(
+                                  'Trattamento di un Volume PDF',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.red,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.arrow_forward, size: 18),
+                                color: Colors.red,
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => const ProduciSommarioPdfScreen(),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Prescegliere il volume PDF da elaborare e dichiarare il suo sommario in formato strutturato.',
+                            style: TextStyle(fontSize: 13, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   // Card Gestione Indici
                   Card(
                     elevation: 4,
@@ -281,50 +325,7 @@ class PopolaCataloghiScreen extends StatelessWidget {
                     ),
                   ),
 
-                  // Card Sommario da PDF (NUOVA)
-                  Card(
-                    elevation: 4,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(Icons.picture_as_pdf, color: Colors.red[700]),
-                              const SizedBox(width: 12),
-                              const Expanded(
-                                child: Text(
-                                  'Sommario da PDF',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.red,
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.arrow_forward, size: 18),
-                                color: Colors.red,
-                                onPressed: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const ProduciSommarioPdfScreen(),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Estrai automaticamente il sommario/indice da file PDF '
-                                'e convertilo in formato strutturato.',
-                            style: TextStyle(fontSize: 13, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+
                 ],
               ),
             ),
