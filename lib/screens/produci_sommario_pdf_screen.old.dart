@@ -1507,23 +1507,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                       border: Border.all(color: Colors.grey.shade300, width: 0.3),
                       borderRadius: BorderRadius.circular(2),
                     ),
-                    child: Row(
-                      children: [
-                        const Text('Modalità:', style: TextStyle(fontSize: 9, color: Colors.grey)),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Row(
-                            children: [
-                              _buildCsvModeOptionDesktop('catalogo', 'DB', Icons.storage, Colors.blue),
-                              const SizedBox(width: 2),
-                              _buildCsvModeOptionDesktop('autonomo', 'AUTO', Icons.analytics, Colors.green),
-                              const SizedBox(width: 2),
-                              _buildCsvModeOptionDesktop('vuoto', 'VUOTO', Icons.edit, Colors.orange),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+
                   ),
                 ),
               ],
@@ -1837,33 +1821,36 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
             ),
           ),
           const SizedBox(width: 2),
+          // width: 35,
           // Titolo
           Expanded(
-            child: TextField(
-              controller: _titoloControllers[index],
-              focusNode: _titoloFocusNodes[index],
-              style: const TextStyle(fontSize: 10, height: 2.1),
-              decoration: InputDecoration(
-                hintText: 'Inserisci titolo brano...',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(1),
-                  borderSide: const BorderSide(width: 0.2),
+            child: SizedBox(
+              child: TextField(
+                controller: _titoloControllers[index],
+                focusNode: _titoloFocusNodes[index],
+                style: const TextStyle(fontSize: 10, height: 2.1),
+                decoration: InputDecoration(
+                  hintText: 'Inserisci titolo brano...',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(1),
+                    borderSide: const BorderSide(width: 0.2),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                  isDense: true,
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-                isDense: true,
+                onChanged: (value) => _braniVolume[index].titolo = value,
               ),
-              onChanged: (value) => _braniVolume[index].titolo = value,
             ),
           ),
           const SizedBox(width: 2),
           // Autore (TYPEAHEAD)
           SizedBox(
-            width: 60,
-            height: 28,
+            width: 50,
+            height: 35,
             child: TypeAheadComboBoxMobile(
               value: brano.autore,
               items: _autoriList,
-              hintText: 'Autore...',
+              hintText: 'Autore scelta...',
               onChanged: (value) {
                 setState(() {
                   _braniVolume[index].autore = value ?? '';

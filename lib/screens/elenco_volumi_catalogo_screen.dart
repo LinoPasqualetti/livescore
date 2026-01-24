@@ -36,7 +36,7 @@ class _ElencoVolumiCatalogoScreenState extends State<ElencoVolumiCatalogoScreen>
       if (databaseService.dbCatalogoAttivo == null) return;
 
       // MODIFICATO: aggiunto filtro IdBra = IdVolume per isolare i record che rappresentano i volumi "padre"
-      String query = "SELECT * FROM spartiti WHERE tipodocu = 'V' AND IdBra = IdVolume";
+      String query = "SELECT * FROM spartiti WHERE tipodocu = 'V'" ;// AND IdBra = IdVolume";
       List<dynamic> args = [];
       if (filter != null && filter.isNotEmpty) {
         query += " AND (volume LIKE ? OR titolo LIKE ? OR ArchivioProvenienza LIKE ?)";

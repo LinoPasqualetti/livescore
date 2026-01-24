@@ -1,14 +1,12 @@
 buildscript {
-    ext.kotlin_version = '2.1.0'  // Già corretto
-
+    ext.kotlin_version = '2.1.0'  // CAMBIA DA 1.9.24 a 2.1.0
     repositories {
         google()
         mavenCentral()
     }
 
     dependencies {
-        // CAMBIA QUESTA RIGA: da 8.7.4 a 8.9.1
-        classpath 'com.android.tools.build:gradle:8.9.1'
+        classpath "com.android.tools.build:gradle:8.9.1"  // CAMBIA DA 8.7.0 a 8.9.1
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
     }
 }

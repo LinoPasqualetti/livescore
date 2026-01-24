@@ -247,8 +247,8 @@ class _HomePageState extends State<HomePage> {
                 children: <Widget>[
                   const Text('Benvenuto!', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white)),
                   const SizedBox(height: 40),
-                  _buildMenuButton(context, 'Ricerca CSV', Icons.search, 1, Colors.white, Colors.black87),
-                  const SizedBox(height: 16),
+//                  _buildMenuButton(context, 'Ricerca CSV', Icons.search, 1, Colors.white, Colors.black87),
+//                  const SizedBox(height: 16),
                   _buildMenuButton(context, 'Ricerca Database', Icons.storage_outlined, 2, Colors.indigo, Colors.white),
                   const SizedBox(height: 16),
                   _buildMenuButton(context, 'Gestione e Dati', Icons.edit_document, 3, Colors.teal, Colors.white),
