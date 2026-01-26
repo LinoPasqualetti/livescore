@@ -28,7 +28,7 @@ class PopolaCataloghiScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.grey[50],
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey[300]!),
+                border: Border.all(color: Colors.grey[300] ?? Colors.grey),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,7 +152,6 @@ class PopolaCataloghiScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
-                            //////Trattamento di un Volume PDF inizia  dalla scelta del file
                             children: [
                               Icon(Icons.picture_as_pdf, color: Colors.red[700]),
                               const SizedBox(width: 12),
