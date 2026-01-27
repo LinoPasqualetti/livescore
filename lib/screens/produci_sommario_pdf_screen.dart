@@ -1,16 +1,14 @@
-// lib/screens/produci_sommario_pdf_screen.dart - VERSIONE COMPLETA 2700+ RIGHE CON PDFX 2.x
+// lib/screens/produci_sommario_pdf_screen.dart - VERSIONE PULITA SENZA GESTIONE PDF
 
 import 'dart:io';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:csv/csv.dart';
-import 'package:pdfx/pdfx.dart'; // ✅ PDFX 2.x
-import 'package:sqflite/sqflite.dart';
 import '../services/pdf_real_extractor_windows.dart';
 import '../services/database_service.dart';
+import './widgets/pdf_viewer_widget.dart';
 
 class ProduciSommarioPdfScreen extends StatefulWidget {
   const ProduciSommarioPdfScreen({super.key});
@@ -29,8 +27,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
   int _currentPdfPage = 1;
   bool _showPdfViewer = true;
-  int? _totalPdfPages;
-
   bool _isPdfExpanded = false;
 
   List<BranoVolume> _braniVolume = List.generate(15, (index) => BranoVolume(numero: index + 1));
@@ -51,11 +47,10 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
   final List<FocusNode> _titoloFocusNodes = [];
 
   late DatabaseService _databaseService;
+  //int _pdfRebuildKey = 0;
 
-  // ✅ PDFX 2.x - Controller corretto
-  PdfController? _pdfController;
-
-  @override
+  // 🔥 KEY PER ACCEDERE AL WIDGET PDF
+  //@override
   void initState() {
     super.initState();
     _initializeControllers();
@@ -229,35 +224,9 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     }
   }
 
-  // ✅ INIZIALIZZA PDFX 2.x CONTROLLER
-  Future<void> _initializePdfController() async {
-    if (_selectedPdf != null) {
-      try {
-        final controller = PdfController(
-          document: PdfDocument.openFile(_selectedPdf!.path),
-        );
-
-        // Ottieni il numero totale di pagine - API corretta per 2.x
-        final pageCount = await controller.pagesCount;
-
-        setState(() {
-          _pdfController = controller;
-          _totalPdfPages = pageCount;
-          _currentPdfPage = 1;
-        });
-      } catch (e) {
-        debugPrint('❌ Errore inizializzazione PDFX: $e');
-        setState(() {
-          _status = 'Errore caricamento PDF: $e';
-        });
-      }
-    }
-  }
-
   @override
   void dispose() {
-    // ✅ Dispose del controller pdfx
-    _pdfController?.dispose();
+    // 🔥 RIMOSSO: Non c'è più PdfController da disporre qui
 
     for (var controller in _paginaControllers) controller.dispose();
     for (var controller in _pagDocControllers) controller.dispose();
@@ -383,110 +352,30 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
     return Expanded(
       flex: flexValue,
-      child: Container(
+      child: _selectedPdf != null
+          ? PdfViewerWidget(
+        pdfPath: _selectedPdf!.path,
+        title: _selectedPdf!.path.split('/').last,
+        showControls: true,
+        showHeader: true,
+        initialPage: _currentPdfPage,
+        backgroundColor: Colors.grey[900],
+        onPageChanged: (page) {
+          setState(() {
+            _currentPdfPage = page;
+          });
+        },
+        onZoomChanged: (zoom) {
+          debugPrint('Zoom cambiato: ${(zoom * 100).toInt()}%');
+        },
+      )
+          : Container(
         color: Colors.grey[900],
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              color: Colors.grey[800],
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        const Icon(Icons.picture_as_pdf, color: Colors.white, size: 16),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            _selectedPdf!.path.split('/').last,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => _gotoPreviousPage(),
-                        icon: const Icon(Icons.chevron_left, color: Colors.white, size: 18),
-                        tooltip: 'Pagina precedente',
-                        padding: const EdgeInsets.all(2),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.grey[700],
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                        child: Text(
-                          'Pag. $_currentPdfPage${_totalPdfPages != null ? '/$_totalPdfPages' : ''}',
-                          style: const TextStyle(color: Colors.white, fontSize: 11),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => _gotoNextPage(),
-                        icon: const Icon(Icons.chevron_right, color: Colors.white, size: 18),
-                        tooltip: 'Pagina successiva',
-                        padding: const EdgeInsets.all(2),
-                      ),
-                    ],
-                  ),
-                  if (!isTablet)
-                    IconButton(
-                      onPressed: () => setState(() => _isPdfExpanded = !_isPdfExpanded),
-                      icon: Icon(
-                        _isPdfExpanded ? Icons.fullscreen_exit : Icons.fullscreen,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                      tooltip: _isPdfExpanded ? 'Riduci PDF' : 'Espandi PDF',
-                      padding: const EdgeInsets.all(2),
-                    ),
-                ],
-              ),
-            ),
-
-            // ✅ PDFX 2.x Viewer
-            Expanded(
-              child: _pdfController != null
-                  ? PdfView(
-                controller: _pdfController!,
-                scrollDirection: Axis.vertical,
-                onDocumentLoaded: (document) async {
-                  final pageCount = _pdfController!.pagesCount;
-                  setState(() {
-                    _totalPdfPages = pageCount;
-                  });
-                },
-                onPageChanged: (page) {
-                  setState(() {
-                    _currentPdfPage = page + 1;
-                  });
-                },
-                builders: PdfViewBuilders<DefaultBuilderOptions>(  // ✅ CORRETTO
-                  options: const DefaultBuilderOptions(),  // ✅ AGGIUNTO
-                  documentLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                  pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                  errorBuilder: (_, error) => Center(child: Text('Errore PDF: $error')),
-                ),
-              )
-                  : const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 8),
-                    Text('Caricamento PDF...', style: TextStyle(color: Colors.white)),
-                  ],
-                ),
-              ),
-            ),
-          ],
+        child: const Center(
+          child: Text(
+            'Nessun PDF selezionato',
+            style: TextStyle(color: Colors.white),
+          ),
         ),
       ),
     );
@@ -516,6 +405,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     return Expanded(
       child: Column(
         children: [
+          // Header mobile
           Container(
             padding: const EdgeInsets.all(8),
             color: Colors.grey[800],
@@ -529,49 +419,35 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => _gotoPreviousPage(),
-                      icon: const Icon(Icons.chevron_left, color: Colors.white, size: 18),
-                    ),
-                    Text('Pag. $_currentPdfPage${_totalPdfPages != null ? '/$_totalPdfPages' : ''}',
-                        style: const TextStyle(color: Colors.white, fontSize: 11)),
-                    IconButton(
-                      onPressed: () => _gotoNextPage(),
-                      icon: const Icon(Icons.chevron_right, color: Colors.white, size: 18),
-                    ),
-                  ],
+                Text(
+                  'Pag. $_currentPdfPage',
+                  style: const TextStyle(color: Colors.white, fontSize: 11),
                 ),
               ],
             ),
           ),
-          // ✅ PDFX 2.x Mobile Viewer
+
+          // PDF Viewer - CORRETTO
           Expanded(
-            child: _pdfController != null
-                ? PdfView(
-              controller: _pdfController!,
-              scrollDirection: Axis.vertical,
+            child: _selectedPdf != null
+                ? PdfViewerWidget(
+              pdfPath: _selectedPdf!.path,
+              title: _selectedPdf!.path.split('/').last,
+              showControls: true,
+              showHeader: false,
+              initialPage: _currentPdfPage,
+              backgroundColor: Colors.grey[900],
               onPageChanged: (page) {
                 setState(() {
-                  _currentPdfPage = page + 1;
+                  _currentPdfPage = page;
                 });
               },
-              builders: PdfViewBuilders<DefaultBuilderOptions>(  // ✅ CORRETTO
-                options: const DefaultBuilderOptions(),  // ✅ AGGIUNTO
-                documentLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-              ),
+              onZoomChanged: (zoom) {
+                debugPrint('Zoom cambiato: ${(zoom * 100).toInt()}%');
+              },
             )
                 : const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 8),
-                  Text('Caricamento PDF...'),
-                ],
-              ),
+              child: Text('Nessun PDF selezionato'),
             ),
           ),
         ],
@@ -579,32 +455,15 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  // ✅ METODI PER NAVIGAZIONE PDF CON PDFX 2.x
-// ✅ METODI PER NAVIGAZIONE PDF CON PDFX 2.x - VERSIONE CORRETTA
-  Future<void> _gotoPreviousPage() async {
-    if (_pdfController != null && _currentPdfPage > 1) {
-      // Rimosso 'pageNumber:' perché è un argomento posizionale obbligatorio
-      _pdfController!.jumpToPage(_currentPdfPage - 2);
-    }
-  }
-
-  Future<void> _gotoNextPage() async {
-    if (_pdfController != null && _totalPdfPages != null && _currentPdfPage < _totalPdfPages!) {
-      _pdfController!.jumpToPage(_currentPdfPage);
-    }
-  }
-
-  Future<void> _gotoPage(int page) async {
-    if (_pdfController != null && page >= 1 && (_totalPdfPages == null || page <= _totalPdfPages!)) {
-      _pdfController!.jumpToPage(page - 1);
-    }
-  }
-
+  // 🔥 METODO SEMPLIFICATO PER APRIRE PAGINA NEL PDF
   void _openInPdf(int index) {
     final page = int.tryParse(_braniVolume[index].pagina);
     if (page != null && page > 0) {
-      _gotoPage(page);
-      setState(() => _showPdfViewer = true);
+      setState(() {
+        _currentPdfPage = page;
+        _showPdfViewer = true;
+        // Non serve usare _pdfRebuildKey se non è usato
+      });
     }
   }
 
@@ -843,7 +702,8 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
   Widget _buildDropdownMobile({
     required String value,
-    required List<String> items,    required String hintText,
+    required List<String> items,
+    required String hintText,
     required Function(String?) onChanged,
   }) {
     final cleanItems = items.where((item) => item.isNotEmpty).toList();
@@ -851,7 +711,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     return LayoutBuilder(
         builder: (context, constraints) {
           return Autocomplete<String>(
-            // Usiamo un valore iniziale, ma non lo forziamo a ogni rebuild se il testo è già presente
             optionsBuilder: (TextEditingValue textEditingValue) {
               if (textEditingValue.text.isEmpty) return cleanItems;
               return cleanItems.where((String option) =>
@@ -920,9 +779,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         }
     );
   }
-
-
-
 
   Widget _buildCsvTypeCardMobile() {
     return Card(
@@ -1715,7 +1571,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-
   Widget _buildCsvTypeCardDesktop() {
     return Card(
       elevation: 1,
@@ -2206,7 +2061,11 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   icon: const Icon(Icons.open_in_browser, size: 10, color: Colors.blue),
                   onPressed: () {
                     final page = int.tryParse(item['pagina'].toString());
-                    if (page != null) _gotoPage(page);
+                    if (page != null) {
+                      // Usa il metodo del widget PDF
+                      // jumpToPage non disponibile - usa setStatepage);
+                      setState(() => _currentPdfPage = page);
+                    }
                   },
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
@@ -2245,10 +2104,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
           _strumentoVolume = '';
           _archivioVolume = '';
 
-          // Dispose del vecchio controller se esiste
-          _pdfController?.dispose();
-          _pdfController = null;
-
+          // Reset altri campi
           for (int i = 0; i < _braniVolume.length; i++) {
             _paginaControllers[i].text = '';
             _pagDocControllers[i].text = '';
@@ -2256,9 +2112,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
             _braniVolume[i] = BranoVolume(numero: i + 1);
           }
         });
-
-        // ✅ Inizializza il nuovo controller pdfx 2.x
-        await _initializePdfController();
       }
     } catch (e) {
       setState(() => _status = 'Errore: $e');
@@ -2267,8 +2120,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
   void _clearSelection() {
     setState(() {
-      _pdfController?.dispose();
-      _pdfController = null;
       _selectedPdf = null;
       _extractedData.clear();
       _csvMode = 'autonomo';

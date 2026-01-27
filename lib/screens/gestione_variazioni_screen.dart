@@ -725,7 +725,7 @@ class _GestioneVariazioniScreenState extends State<GestioneVariazioniScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Gestione Database'),
+        title: const Text('Gestione Cataloghi e Database'),
         centerTitle: true,
         actions: [
           IconButton(
@@ -749,7 +749,14 @@ class _GestioneVariazioniScreenState extends State<GestioneVariazioniScreen> {
         onOpenPdfTools: _handleOpenPdfTools,
         onOverwriteOldDb: _handleOverwriteOldDb,
         child: Container(
-          color: const Color(0xFFFAFAFA),
+// QUI AGGIUNGI L'IMMAGINE DI BACKGROUND
+          decoration: const BoxDecoration(
+            image: DecorationImage(
+              image: AssetImage('assets/images/FabbricaPerImpostazioni.jpg'),
+              fit: BoxFit.cover, // Copre l'intero schermo
+             // opacity: 0.3, // Trasparenza per non disturbare il contenuto
+            ),
+          ),
           child: _showConsole ? _buildConsoleView() : _buildMainContent(),
         ),
       ),
@@ -773,32 +780,42 @@ class _GestioneVariazioniScreenState extends State<GestioneVariazioniScreen> {
               ],
             )
           else
-            const Column(
-              children: [
-                Icon(
-                  Icons.dashboard,
-                  size: 64,
-                  color: Colors.grey,
-                ),
-                SizedBox(height: 16),
-                Text(
-                  'Gestione Database',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey,
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white, // Sfondo bianco
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
                   ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Seleziona una funzione dalla sidebar',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey,
+                ],
+              ),
+              child: const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Gestione Database',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Seleziona una funzione dalla sidebar',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            )
         ], // <-- QUESTA È LA PARENTESI CHE MANCAVA
       ), // <-- Questa parentesi chiude Column
     ); // <-- Questa parentesi chiude Center
