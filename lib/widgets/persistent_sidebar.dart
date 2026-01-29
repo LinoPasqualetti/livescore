@@ -164,7 +164,8 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
                   title: 'Strumenti',
                   icon: Icons.build,
                   sections: [
-                    _buildDropdownItem(Icons.picture_as_pdf, 'Sommario da PDF', () {
+                    // MODIFICA: Cambiato il testo per chiarezza
+                    _buildDropdownItem(Icons.picture_as_pdf, 'Apri PDF Viewer', () {
                       widget.onOpenPdfTools?.call();
                     }),
                     _buildDropdownItem(Icons.storage, 'Strumenti DB', () {

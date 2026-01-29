@@ -8,7 +8,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:csv/csv.dart';
 import '../services/pdf_real_extractor_windows.dart';
 import '../services/database_service.dart';
-import './widgets/pdf_viewer_widget.dart';
+//import './widgets/pdf_viewer_widget.dart';
+import './widgets/pdf_viewer_sf_widget.dart';  // Versione Syncfusion
 
 class ProduciSommarioPdfScreen extends StatefulWidget {
   const ProduciSommarioPdfScreen({super.key});
@@ -29,6 +30,9 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
   bool _showPdfViewer = true;
   bool _isPdfExpanded = false;
 
+  // 🔥 SOSTITUISCI GlobalKey con ValueKey per forzare il rebuild
+  int _pdfRebuildKey = 0;  // Usiamo un contatore come key
+
   List<BranoVolume> _braniVolume = List.generate(15, (index) => BranoVolume(numero: index + 1));
 
   String _autoreVolume = '';
@@ -47,10 +51,8 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
   final List<FocusNode> _titoloFocusNodes = [];
 
   late DatabaseService _databaseService;
-  //int _pdfRebuildKey = 0;
 
-  // 🔥 KEY PER ACCEDERE AL WIDGET PDF
-  //@override
+  @override
   void initState() {
     super.initState();
     _initializeControllers();
@@ -226,8 +228,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
   @override
   void dispose() {
-    // 🔥 RIMOSSO: Non c'è più PdfController da disporre qui
-
     for (var controller in _paginaControllers) controller.dispose();
     for (var controller in _pagDocControllers) controller.dispose();
     for (var controller in _titoloControllers) controller.dispose();
@@ -353,21 +353,14 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     return Expanded(
       flex: flexValue,
       child: _selectedPdf != null
-          ? PdfViewerWidget(
+          ? PdfViewerSfWidget(
+        // 🔥 SOSTITUISCI CON ValueKey DINAMICA
+        key: ValueKey('pdf_viewer_$_pdfRebuildKey'),
         pdfPath: _selectedPdf!.path,
         title: _selectedPdf!.path.split('/').last,
         showControls: true,
-        showHeader: true,
         initialPage: _currentPdfPage,
         backgroundColor: Colors.grey[900],
-        onPageChanged: (page) {
-          setState(() {
-            _currentPdfPage = page;
-          });
-        },
-        onZoomChanged: (zoom) {
-          debugPrint('Zoom cambiato: ${(zoom * 100).toInt()}%');
-        },
       )
           : Container(
         color: Colors.grey[900],
@@ -415,7 +408,10 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                 Expanded(
                   child: Text(
                     _selectedPdf!.path.split('/').last,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -427,24 +423,17 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
             ),
           ),
 
-          // PDF Viewer - CORRETTO
+          // PDF Viewer Syncfusion
           Expanded(
             child: _selectedPdf != null
-                ? PdfViewerWidget(
+                ? PdfViewerSfWidget(
+              // 🔥 SOSTITUISCI CON ValueKey DINAMICA
+              key: ValueKey('pdf_viewer_mobile_$_pdfRebuildKey'),
               pdfPath: _selectedPdf!.path,
               title: _selectedPdf!.path.split('/').last,
               showControls: true,
-              showHeader: false,
               initialPage: _currentPdfPage,
               backgroundColor: Colors.grey[900],
-              onPageChanged: (page) {
-                setState(() {
-                  _currentPdfPage = page;
-                });
-              },
-              onZoomChanged: (zoom) {
-                debugPrint('Zoom cambiato: ${(zoom * 100).toInt()}%');
-              },
             )
                 : const Center(
               child: Text('Nessun PDF selezionato'),
@@ -455,15 +444,34 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  // 🔥 METODO SEMPLIFICATO PER APRIRE PAGINA NEL PDF
+  // 🔥 METODO CORRETTO PER APRIRE PAGINA NEL PDF
   void _openInPdf(int index) {
-    final page = int.tryParse(_braniVolume[index].pagina);
+    final pageText = _braniVolume[index].pagina.trim();
+    final page = int.tryParse(pageText);
+
     if (page != null && page > 0) {
       setState(() {
         _currentPdfPage = page;
         _showPdfViewer = true;
-        // Non serve usare _pdfRebuildKey se non è usato
+        _pdfRebuildKey++; // 🔥 INCREMENTA LA KEY PER FORZARE REBUILD
       });
+
+      // Mostra un feedback all'utente
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Navigazione alla pagina $page...'),
+          duration: const Duration(seconds: 1),
+          backgroundColor: Colors.blue,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Pagina non valida. Inserire un numero di pagina.'),
+          duration: Duration(seconds: 2),
+          backgroundColor: Colors.orange,
+        ),
+      );
     }
   }
 
@@ -2062,9 +2070,10 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   onPressed: () {
                     final page = int.tryParse(item['pagina'].toString());
                     if (page != null) {
-                      // Usa il metodo del widget PDF
-                      // jumpToPage non disponibile - usa setStatepage);
-                      setState(() => _currentPdfPage = page);
+                      setState(() {
+                        _currentPdfPage = page;
+                        _pdfRebuildKey++; // 🔥 INCREMENTA ANCHE QUI
+                      });
                     }
                   },
                   padding: EdgeInsets.zero,
@@ -2098,8 +2107,9 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
           _selectedPdf = File(result.files.first.path!);
           _status = 'PDF selezionato - Pronto per l\'analisi';
           _extractedData.clear();
-          _currentPdfPage = 1;
+          _currentPdfPage = 1; // RESET a pagina 1
           _isPdfExpanded = false;
+          _pdfRebuildKey++; // 🔥 INCREMENTA PER FORZARE REBUILD DEL PDF
           _autoreVolume = '';
           _strumentoVolume = '';
           _archivioVolume = '';
@@ -2126,6 +2136,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       _status = 'Pronto';
       _currentPdfPage = 1;
       _isPdfExpanded = false;
+      _pdfRebuildKey++; // 🔥 INCREMENTA ANCHE QUI
       _autoreVolume = '';
       _strumentoVolume = '';
       _archivioVolume = '';
@@ -2625,7 +2636,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         const SnackBar(
           content: Text('Sommario HTML salvato'),
           backgroundColor: Colors.blue,
-          duration: Duration(seconds: 1),
+          duration: const Duration(seconds: 1),
         ),
       );
     } catch (e) {

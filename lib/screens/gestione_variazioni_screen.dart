@@ -1,8 +1,14 @@
-﻿// lib/screens/gestione_variazioni_screen.dart - VERSIONE CORRETTA
+﻿// lib/screens/gestione_variazioni_screen.dart - VERSIONE CON PDF VIEWER
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import '../services/database_service.dart';
 import '../widgets/persistent_sidebar.dart';
+
+//import 'widgets/pdf_viewer_widget.dart';
+import 'widgets/pdf_viewer_sf_widget.dart'; // Invece di pdf_viewer_widget.dart
+
 
 class GestioneVariazioniScreen extends StatefulWidget {
   const GestioneVariazioniScreen({super.key});
@@ -19,6 +25,12 @@ class _GestioneVariazioniScreenState extends State<GestioneVariazioniScreen> {
   bool _showConsole = false;
   bool _sidebarOnLeft = true;
   bool _isMounted = false;
+
+  // VARIABILI PER PDF VIEWER
+  String? _selectedPdfPath;
+  bool _showPdfViewer = false;
+  int _currentPdfPage = 1;
+  String? _pdfFileName;
 
   @override
   void initState() {
@@ -94,9 +106,10 @@ class _GestioneVariazioniScreenState extends State<GestioneVariazioniScreen> {
     _showStrumentiDBSicuro();
   }
 
+  // MODIFICA: PDF TOOLS ora apre il selettore PDF
   void _handleOpenPdfTools() {
     if (!isSafe) return;
-    _produciSommarioDaPDFSicuro();
+    _selectAndOpenPdf();
   }
 
   void _handleOverwriteOldDb() {
@@ -116,6 +129,134 @@ class _GestioneVariazioniScreenState extends State<GestioneVariazioniScreen> {
         ],
       ),
     );
+  }
+
+  // ============ SELEZIONE E APERTURA PDF ============
+  Future<void> _selectAndOpenPdf() async {
+    if (!isSafe) return;
+
+    try {
+      // CHIUDI IL PDF ATTUALMENTE APERTO
+      if (_showPdfViewer && _selectedPdfPath != null) {
+        debugPrint('📄 Chiudo PDF precedente: $_selectedPdfPath');
+        _closePdfViewer();
+        await Future.delayed(const Duration(milliseconds: 300));
+      }
+
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+        allowMultiple: false,
+        dialogTitle: 'Seleziona un file PDF',
+      );
+
+      if (result != null && result.files.isNotEmpty) {
+        final filePath = result.files.first.path;
+        final fileName = result.files.first.name;
+
+        if (filePath == null) {
+          _addConsoleOutput('❌ Errore: percorso file non valido');
+          return;
+        }
+
+        // Mostra dialog di conferma
+        final shouldOpen = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.picture_as_pdf, color: Colors.red),
+                SizedBox(width: 10),
+                Text('Apri PDF'),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  fileName,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Vuoi aprire questo PDF nel visualizzatore?',
+                  style: const TextStyle(fontSize: 14),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('ANNULLA'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(context, true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('APRI PDF'),
+              ),
+            ],
+          ),
+        );
+
+        if (shouldOpen == true && isSafe) {
+          setState(() {
+            _selectedPdfPath = filePath;
+            _pdfFileName = fileName;
+            _showPdfViewer = true;
+            _showConsole = false;
+            _currentPdfPage = 1;
+          });
+
+          _addConsoleOutput('📄 PDF aperto: $fileName');
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('PDF aperto: $fileName'),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      } else {
+        _addConsoleOutput('❌ Nessun file PDF selezionato');
+      }
+    } catch (e) {
+      _addConsoleOutput('❌ Errore selezione PDF: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Errore selezione PDF: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  String _truncatePath(String path, int maxLength) {
+    if (path.length <= maxLength) return path;
+    return '...${path.substring(path.length - maxLength)}';
+  }
+
+  void _closePdfViewer() {
+    if (!isSafe) return;
+
+    final fileName = _pdfFileName;
+    setState(() {
+      _showPdfViewer = false;
+      _selectedPdfPath = null;
+      _pdfFileName = null;
+      _currentPdfPage = 1;
+    });
+
+    if (fileName != null) {
+      _addConsoleOutput('📄 PDF chiuso: $fileName');
+    }
   }
 
   // ============ STRUMENTI DB - VERSIONE SICURA ============
@@ -683,144 +824,190 @@ class _GestioneVariazioniScreenState extends State<GestioneVariazioniScreen> {
     }
   }
 
-  // ✅ PDF TOOLS - VERSIONE SICURA
-  Future<void> _produciSommarioDaPDFSicuro() async {
-    if (!isSafe) return;
-
-    _addConsoleOutput('Apertura strumenti PDF...');
-
-    await showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.summarize, color: Colors.green),
-            SizedBox(width: 10),
-            Text('Sommario da PDF'),
-          ],
-        ),
-        content: const SizedBox(
-          width: 500,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Strumenti PDF in sviluppo'),
-              SizedBox(height: 16),
-              Text('Le funzionalità PDF saranno implementate nella prossima versione.'),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('CHIUDI'),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ============ BUILD PRINCIPALE ============
   @override
   Widget build(BuildContext context) {
+    final bool showPdf = _showPdfViewer && _selectedPdfPath != null;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Gestione Cataloghi e Database'),
+        title: showPdf
+            ? Text('PDF Viewer - ${_pdfFileName ?? "Documento"}')
+            : const Text('Gestione Cataloghi e Database'),
         centerTitle: true,
+        backgroundColor: showPdf ? Colors.red[800] : Colors.blue[800],
+        foregroundColor: Colors.white,
         actions: [
-          IconButton(
-            icon: Icon(_sidebarOnLeft ? Icons.vertical_align_top : Icons.vertical_align_center),
-            onPressed: _toggleSidebarPosition,
-            tooltip: _sidebarOnLeft ? 'Sposta sidebar in alto' : 'Sposta sidebar a sinistra',
-          ),
-          IconButton(
-            icon: const Icon(Icons.terminal),
-            onPressed: () => setState(() => _showConsole = !_showConsole),
-            tooltip: _showConsole ? 'Nascondi Log' : 'Mostra Log',
-          ),
+          if (showPdf)
+            IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: _closePdfViewer,
+              tooltip: 'Chiudi PDF Viewer',
+            )
+          else
+            IconButton(
+              icon: Icon(_sidebarOnLeft ? Icons.vertical_align_top : Icons.vertical_align_center),
+              onPressed: _toggleSidebarPosition,
+              tooltip: _sidebarOnLeft ? 'Sposta sidebar in alto' : 'Sposta sidebar a sinistra',
+            ),
+          if (!showPdf)
+            IconButton(
+              icon: const Icon(Icons.terminal),
+              onPressed: () => setState(() => _showConsole = !_showConsole),
+              tooltip: _showConsole ? 'Nascondi Log' : 'Mostra Log',
+            ),
         ],
       ),
       body: PersistentSidebar(
         position: _sidebarOnLeft ? SidebarPosition.left : SidebarPosition.top,
         sidebarSize: _sidebarOnLeft ? 200 : 60,
+// RIMUOVI COMPLETAMENTE QUESTA RIGA ↓
+// hideSidebar: showPdf,
         onRefresh: _handleRefresh,
         onClearLog: _handleClearLog,
         onOpenDbTools: _handleOpenDbTools,
         onOpenPdfTools: _handleOpenPdfTools,
         onOverwriteOldDb: _handleOverwriteOldDb,
         child: Container(
-// QUI AGGIUNGI L'IMMAGINE DI BACKGROUND
           decoration: const BoxDecoration(
             image: DecorationImage(
               image: AssetImage('assets/images/FabbricaPerImpostazioni.jpg'),
-              fit: BoxFit.cover, // Copre l'intero schermo
-             // opacity: 0.3, // Trasparenza per non disturbare il contenuto
+              fit: BoxFit.cover,
             ),
           ),
-          child: _showConsole ? _buildConsoleView() : _buildMainContent(),
+          child: _buildMainContent(),
         ),
       ),
     );
   }
 
   Widget _buildMainContent() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (_isLoading)
-            const Column(
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
-                Text(
-                  'Caricamento in corso...',
-                  style: TextStyle(fontSize: 16, color: Colors.grey),
-                ),
-              ],
-            )
-          else
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white, // Sfondo bianco
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: const Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Gestione Database',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Seleziona una funzione dalla sidebar',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            )
-        ], // <-- QUESTA È LA PARENTESI CHE MANCAVA
-      ), // <-- Questa parentesi chiude Column
-    ); // <-- Questa parentesi chiude Center
+    if (_showPdfViewer && _selectedPdfPath != null) {
+      return _buildPdfViewerScreen();
+    } else if (_showConsole) {
+      return _buildConsoleView();
+    } else {
+      return _buildHomeScreen();
+    }
   }
 
+  // ============ PDF VIEWER SCREEN ============
+  Widget _buildPdfViewerScreen() {
+    return Column(
+      children: [
+        // Header informazioni PDF
+
+        // PDF Viewer Widget
+        Expanded(
+          child: PdfViewerSfWidget(
+            pdfPath: _selectedPdfPath!,
+            title: _pdfFileName ?? 'Documento PDF',
+            showControls: true,
+// RIMUOVI: showHeader: false,  <-- NON ESISTE
+            initialPage: _currentPdfPage,
+            backgroundColor: Colors.grey[850],
+// RIMUOVI: onPageChanged: (page) { ... },  <-- NON ESISTE
+// RIMUOVI: onZoomChanged: (zoom) { ... },  <-- NON ESISTE
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ============ HOME SCREEN ============
+  Widget _buildHomeScreen() {
+    return Container(
+      color: Colors.black.withOpacity(0.2),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (_isLoading)
+              Card(
+                elevation: 8,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Caricamento in corso...',
+                        style: TextStyle(fontSize: 16, color: Colors.blue),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Card(
+                elevation: 12,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(40),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.dashboard,
+                        size: 72,
+                        color: Colors.blue,
+                      ),
+                      const SizedBox(height: 20),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 5,
+                            ),
+                          ],
+                        ),
+                        child: const Text(
+                          'Gestione Database',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'Seleziona una funzione dalla sidebar',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ),
+
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============ CONSOLE VIEW ============
   Widget _buildConsoleView() {
     return Padding(
       padding: const EdgeInsets.all(12.0),
