@@ -902,7 +902,7 @@ class _GestioneVariazioniScreenState extends State<GestioneVariazioniScreen> {
           child: PdfViewerSfWidget(
             pdfPath: _selectedPdfPath!,
             title: _pdfFileName ?? 'Documento PDF',
-            showControls: true,
+            //showControls: true,
 // RIMUOVI: showHeader: false,  <-- NON ESISTE
             initialPage: _currentPdfPage,
             backgroundColor: Colors.grey[850],

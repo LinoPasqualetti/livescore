@@ -358,7 +358,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         key: ValueKey('pdf_viewer_$_pdfRebuildKey'),
         pdfPath: _selectedPdf!.path,
         title: _selectedPdf!.path.split('/').last,
-        showControls: true,
+        //showControls: true,
         initialPage: _currentPdfPage,
         backgroundColor: Colors.grey[900],
       )
@@ -431,7 +431,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
               key: ValueKey('pdf_viewer_mobile_$_pdfRebuildKey'),
               pdfPath: _selectedPdf!.path,
               title: _selectedPdf!.path.split('/').last,
-              showControls: true,
+              //showControls: true,
               initialPage: _currentPdfPage,
               backgroundColor: Colors.grey[900],
             )

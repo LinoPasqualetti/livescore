@@ -171,7 +171,9 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final String nomeCatalogo = databaseService.activeCatalogDbName.isEmpty ? "VecchioDb.db" : databaseService.activeCatalogDbName;
+    final String nomeCatalogo = databaseService.activeCatalogDbName.isEmpty
+        ? "VecchioDb.db"
+        : databaseService.activeCatalogDbName;
 
     return Scaffold(
       appBar: AppBar(
@@ -221,7 +223,53 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
 
   Widget _buildResultsSection() {
     if (_isQueryRunning) return const Center(child: CircularProgressIndicator());
-    if (_queryResults.isEmpty) return const Center(child: Text('Nessun risultato.'));
+    if (_queryResults.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.15),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  'assets/images/SherlockCerca2.png',
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Nessun risultato trovato',
+              style: TextStyle(
+                fontSize: 16,
+                color: Colors.grey,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Prova con una ricerca diversa',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return ListView.builder(
       itemCount: _queryResults.length,
