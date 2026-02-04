@@ -1,4 +1,4 @@
-// lib/screens/produci_sommario_pdf_screen.dart - VERSIONE PULITA SENZA GESTIONE PDF
+﻿// lib/screens/produci_sommario_pdf_screen.dart - VERSIONE PULITA SENZA GESTIONE PDF
 
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -6,13 +6,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:csv/csv.dart';
-import '../services/pdf_real_extractor_windows.dart';
 import '../services/database_service.dart';
 //import './widgets/pdf_viewer_widget.dart';
 import './widgets/pdf_viewer_sf_widget.dart';  // Versione Syncfusion
+import '../services/pdf_analyzer_service.dart'; // <-- NUOVO IMPORT
 
 class ProduciSommarioPdfScreen extends StatefulWidget {
   const ProduciSommarioPdfScreen({super.key});
+//  late PdfAnalyzerService _pdfAnalyzerService; // <-- NOME CORRETTO
 
   @override
   State<ProduciSommarioPdfScreen> createState() => _ProduciSommarioPdfScreenState();
@@ -30,7 +31,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
   bool _showPdfViewer = true;
   bool _isPdfExpanded = false;
 
-  // 🔥 SOSTITUISCI GlobalKey con ValueKey per forzare il rebuild
+  // ðŸ”¥ SOSTITUISCI GlobalKey con ValueKey per forzare il rebuild
   int _pdfRebuildKey = 0;  // Usiamo un contatore come key
 
   List<BranoVolume> _braniVolume = List.generate(15, (index) => BranoVolume(numero: index + 1));
@@ -51,12 +52,16 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
   final List<FocusNode> _titoloFocusNodes = [];
 
   late DatabaseService _databaseService;
+  late PdfAnalyzerService _pdfAnalyzerService;
 
   @override
   void initState() {
     super.initState();
     _initializeControllers();
     _databaseService = DatabaseService();
+    // âœ… INIZIALIZZA IL SERVIZIO
+    _pdfAnalyzerService = PdfAnalyzerService();
+    _pdfAnalyzerService.initialize();
     _caricaDatiDaDB();
   }
 
@@ -90,13 +95,13 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         setState(() {});
       }
 
-      debugPrint('✅ Dati caricati via DatabaseService:');
+      debugPrint('âœ… Dati caricati via DatabaseService:');
       debugPrint('   - ${_autoriList.length} autori');
       debugPrint('   - ${_strumentiList.length} strumenti');
       debugPrint('   - ${_archiviList.length} archivi');
 
     } catch (e) {
-      debugPrint('❌ Errore caricamento dati da DatabaseService: $e');
+      debugPrint('âŒ Errore caricamento dati da DatabaseService: $e');
 
       _autoriList = [
         '', 'Anonimo', 'Autore Sconosciuto',
@@ -133,12 +138,12 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       final pdfName = _selectedPdf!.path.split('/').last;
       final volumeName = pdfName.replaceAll('.pdf', '').replaceAll('.PDF', '');
 
-      debugPrint('🔍 Ricerca nel catalogo per: "$volumeName"');
+      debugPrint('ðŸ” Ricerca nel catalogo per: "$volumeName"');
 
       final risultati = await _databaseService.searchFTS(volumeName);
 
       if (risultati.isNotEmpty) {
-        debugPrint('✅ Trovati ${risultati.length} risultati nel catalogo');
+        debugPrint('âœ… Trovati ${risultati.length} risultati nel catalogo');
 
         final autoriCatalogo = <String>{};
         final strumentiCatalogo = <String>{};
@@ -175,20 +180,20 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
             _archivioVolume = archiviOrdinati.first;
           }
 
-          _status = '✅ Catalogo DB: trovati ${risultati.length} corrispondenze\n'
+          _status = 'âœ… Catalogo DB: trovati ${risultati.length} corrispondenze\n'
               'Autori: ${autoriOrdinati.length}, Strumenti: ${strumentiOrdinati.length}, Archivi: ${archiviOrdinati.length}';
         });
 
       } else {
         setState(() {
-          _status = '⚠️ Nessuna corrispondenza trovata nel catalogo DB per "$volumeName"';
+          _status = 'âš ï¸ Nessuna corrispondenza trovata nel catalogo DB per "$volumeName"';
         });
       }
 
     } catch (e) {
-      debugPrint('❌ Errore ricerca catalogo DB: $e');
+      debugPrint('âŒ Errore ricerca catalogo DB: $e');
       setState(() {
-        _status = '❌ Errore ricerca nel catalogo DB';
+        _status = 'âŒ Errore ricerca nel catalogo DB';
       });
     } finally {
       setState(() {
@@ -212,16 +217,16 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         _strumentiList = ['', ...strumentiDistinct];
         _archiviList = ['', ...archiviDistinct];
 
-        _status = '✅ Valori completi caricati: '
+        _status = 'âœ… Valori completi caricati: '
             '${autoriDistinct.length} autori, '
             '${strumentiDistinct.length} strumenti, '
             '${archiviDistinct.length} archivi';
       });
 
     } catch (e) {
-      debugPrint('❌ Errore caricamento valori completi: $e');
+      debugPrint('âŒ Errore caricamento valori completi: $e');
       setState(() {
-        _status = '⚠️ Errore caricamento valori, usando cache';
+        _status = 'âš ï¸ Errore caricamento valori, usando cache';
       });
     }
   }
@@ -354,7 +359,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       flex: flexValue,
       child: _selectedPdf != null
           ? PdfViewerSfWidget(
-        // 🔥 SOSTITUISCI CON ValueKey DINAMICA
+        // ðŸ”¥ SOSTITUISCI CON ValueKey DINAMICA
         key: ValueKey('pdf_viewer_$_pdfRebuildKey'),
         pdfPath: _selectedPdf!.path,
         title: _selectedPdf!.path.split('/').last,
@@ -427,7 +432,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
           Expanded(
             child: _selectedPdf != null
                 ? PdfViewerSfWidget(
-              // 🔥 SOSTITUISCI CON ValueKey DINAMICA
+              // ðŸ”¥ SOSTITUISCI CON ValueKey DINAMICA
               key: ValueKey('pdf_viewer_mobile_$_pdfRebuildKey'),
               pdfPath: _selectedPdf!.path,
               title: _selectedPdf!.path.split('/').last,
@@ -444,7 +449,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  // 🔥 METODO CORRETTO PER APRIRE PAGINA NEL PDF
+  // ðŸ”¥ METODO CORRETTO PER APRIRE PAGINA NEL PDF
   void _openInPdf(int index) {
     final pageText = _braniVolume[index].pagina.trim();
     final page = int.tryParse(pageText);
@@ -453,7 +458,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       setState(() {
         _currentPdfPage = page;
         _showPdfViewer = true;
-        _pdfRebuildKey++; // 🔥 INCREMENTA LA KEY PER FORZARE REBUILD
+        _pdfRebuildKey++; // ðŸ”¥ INCREMENTA LA KEY PER FORZARE REBUILD
       });
 
       // Mostra un feedback all'utente
@@ -607,7 +612,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('👤', style: TextStyle(fontSize: 9)),
+                      const Text('ðŸ‘¤', style: TextStyle(fontSize: 9)),
                       SizedBox(
                         height: 24,
                         child: _buildDropdownMobile(
@@ -625,7 +630,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('🎵', style: TextStyle(fontSize: 9)),
+                      const Text('ðŸŽµ', style: TextStyle(fontSize: 9)),
                       SizedBox(
                         height: 24,
                         child: _buildDropdownMobile(
@@ -648,7 +653,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('📁', style: TextStyle(fontSize: 9)),
+                      const Text('ðŸ“', style: TextStyle(fontSize: 9)),
                       SizedBox(
                         height: 24,
                         child: _buildDropdownMobile(
@@ -666,7 +671,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('🔍', style: TextStyle(fontSize: 9)),
+                      const Text('ðŸ”', style: TextStyle(fontSize: 9)),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -797,7 +802,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('MODALITÀ CSV:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+            const Text('MODALITÃ€ CSV:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
             const SizedBox(height: 2),
             Row(
               children: [
@@ -821,7 +826,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         onTap: _isProcessing ? null : () async {
           setState(() {
             _csvMode = mode;
-            _status = 'Modalità CSV: ${_getCsvModeLabel(mode)}';
+            _status = 'ModalitÃ  CSV: ${_getCsvModeLabel(mode)}';
           });
 
           if (mode == 'catalogo' && _selectedPdf != null) {
@@ -834,7 +839,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
               await _cercaVolumeNelCatalogo();
             } catch (e) {
               setState(() {
-                _status = '❌ Errore ricerca: $e';
+                _status = 'âŒ Errore ricerca: $e';
               });
             } finally {
               setState(() {
@@ -1096,7 +1101,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
             child: _buildDropdownMobile(
               value: brano.autore,
               items: _autoriList,
-              hintText: '👤',
+              hintText: 'ðŸ‘¤',
               onChanged: (value) {
                 setState(() {
                   _braniVolume[index].autore = value ?? '';
@@ -1111,7 +1116,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
             child: _buildDropdownMobile(
               value: brano.strumento,
               items: _strumentiList,
-              hintText: '🎵',
+              hintText: 'ðŸŽµ',
               onChanged: (value) {
                 setState(() {
                   _braniVolume[index].strumento = value ?? '';
@@ -1385,7 +1390,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('👤 Autore:', style: TextStyle(fontSize: 9, color: Colors.grey)),
+                      const Text('ðŸ‘¤ Autore:', style: TextStyle(fontSize: 9, color: Colors.grey)),
                       SizedBox(
                         height: 26,
                         child: _buildDropdownDesktop(
@@ -1405,7 +1410,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('🎵 Strumento:', style: TextStyle(fontSize: 9, color: Colors.grey)),
+                      const Text('ðŸŽµ Strumento:', style: TextStyle(fontSize: 9, color: Colors.grey)),
                       SizedBox(
                         height: 26,
                         child: _buildDropdownDesktop(
@@ -1425,7 +1430,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('📁 Archivio:', style: TextStyle(fontSize: 9, color: Colors.grey)),
+                      const Text('ðŸ“ Archivio:', style: TextStyle(fontSize: 9, color: Colors.grey)),
                       SizedBox(
                         height: 26,
                         child: _buildDropdownDesktop(
@@ -1445,7 +1450,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('🔍 Analisi:', style: TextStyle(fontSize: 9, color: Colors.grey)),
+                      const Text('ðŸ” Analisi:', style: TextStyle(fontSize: 9, color: Colors.grey)),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -1587,7 +1592,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('MODALITÀ CSV:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+            const Text('MODALITÃ€ CSV:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
             const SizedBox(height: 2),
             Row(
               children: [
@@ -1611,7 +1616,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         onTap: _isProcessing ? null : () async {
           setState(() {
             _csvMode = mode;
-            _status = 'Modalità CSV: ${_getCsvModeLabel(mode)}';
+            _status = 'ModalitÃ  CSV: ${_getCsvModeLabel(mode)}';
           });
 
           if (mode == 'catalogo' && _selectedPdf != null) {
@@ -1624,7 +1629,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
               await _cercaVolumeNelCatalogo();
             } catch (e) {
               setState(() {
-                _status = '❌ Errore ricerca catalogo: $e';
+                _status = 'âŒ Errore ricerca catalogo: $e';
               });
             } finally {
               setState(() {
@@ -1824,131 +1829,134 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         color: index.isEven ? Colors.white : Colors.grey.shade50,
       ),
       padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 2),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 25,
-            child: Text(
-              '${index + 1}.',
-              style: const TextStyle(fontSize: 8, color: Colors.grey, fontWeight: FontWeight.bold),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          const SizedBox(width: 2),
-          SizedBox(
-            width: 35,
-            child: TextField(
-              controller: _paginaControllers[index],
-              focusNode: _paginaFocusNodes[index],
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 9, height: 2.1),
-              decoration: InputDecoration(
-                hintText: 'pag',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(1),
-                  borderSide: const BorderSide(width: 0.2),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 1, vertical: 0),
-                isDense: true,
+      child: Center(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 10,
+              child: Text(
+                '${index + 1}.',
+                style: const TextStyle(fontSize: 8, color: Colors.grey, fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
               ),
-              keyboardType: TextInputType.number,
-              onChanged: (value) => _braniVolume[index].pagina = value,
             ),
-          ),
-          const SizedBox(width: 2),
-          SizedBox(
-            width: 35,
-            child: TextField(
-              controller: _pagDocControllers[index],
-              focusNode: _pagDocFocusNodes[index],
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 9, height: 2.1),
-              decoration: InputDecoration(
-                hintText: 'Ndoc',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(1),
-                  borderSide: const BorderSide(width: 0.2),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 1, vertical: 0),
-                isDense: true,
-              ),
-              keyboardType: TextInputType.number,
-              onChanged: (value) => _braniVolume[index].pagDoc = value,
-            ),
-          ),
-          const SizedBox(width: 2),
-          Expanded(
-            child: SizedBox(
+            const SizedBox(width: 2),
+            SizedBox(
+              width: 35,
               child: TextField(
-                controller: _titoloControllers[index],
-                focusNode: _titoloFocusNodes[index],
-                style: const TextStyle(fontSize: 10, height: 2.1),
+                controller: _paginaControllers[index],
+                focusNode: _paginaFocusNodes[index],
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 8, height: 2.1),
                 decoration: InputDecoration(
-                  hintText: 'Inserisci titolo brano...',
+                  hintText: 'pag',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(1),
                     borderSide: const BorderSide(width: 0.2),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 1, vertical: 0),
                   isDense: true,
                 ),
-                onChanged: (value) => _braniVolume[index].titolo = value,
+                keyboardType: TextInputType.number,
+                onChanged: (value) => _braniVolume[index].pagina = value,
               ),
             ),
-          ),
-          const SizedBox(width: 2),
-          SizedBox(
-            width: 50,
-            height: 35,
-            child: _buildDropdownMobile(
-              value: brano.autore,
-              items: _autoriList,
-              hintText: 'Autore...',
-              onChanged: (value) {
-                setState(() {
-                  _braniVolume[index].autore = value ?? '';
-                });
-              },
-            ),
-          ),
-          const SizedBox(width: 2),
-          SizedBox(
-            width: 60,
-            height: 22,
-            child: _buildDropdownMobile(
-              value: brano.strumento,
-              items: _strumentiList,
-              hintText: 'Strumento...',
-              onChanged: (value) {
-                setState(() {
-                  _braniVolume[index].strumento = value ?? '';
-                });
-              },
-            ),
-          ),
-          const SizedBox(width: 2),
-          SizedBox(
-            width: 40,
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.open_in_browser, size: 10, color: Colors.blue),
-                  onPressed: () => _openInPdf(index),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                  tooltip: 'Apri nel PDF',
+            const SizedBox(width: 2),
+            SizedBox(
+              width: 35,
+              child: TextField(
+                controller: _pagDocControllers[index],
+                focusNode: _pagDocFocusNodes[index],
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 8, height: 2.1),
+                decoration: InputDecoration(
+                  hintText: 'Ndoc',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(1),
+                    borderSide: const BorderSide(width: 0.2),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 1, vertical: 0),
+                  isDense: true,
                 ),
-                IconButton(
-                  icon: const Icon(Icons.delete, size: 10, color: Colors.red),
-                  onPressed: () => _rimuoviRiga(index),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                  tooltip: 'Elimina brano',
-                ),
-              ],
+                keyboardType: TextInputType.number,
+                onChanged: (value) => _braniVolume[index].pagDoc = value,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 2),
+            Expanded(
+              child: SizedBox(
+                child: TextField(
+                  controller: _titoloControllers[index],
+                  focusNode: _titoloFocusNodes[index],
+                  style: const TextStyle(fontSize: 8, height: 2.1),
+                  decoration: InputDecoration(
+                    hintText: 'Inserisci titolo brano...',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(1),
+                      borderSide: const BorderSide(width: 0.2),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                    isDense: true,
+                  ),
+                  onChanged: (value) => _braniVolume[index].titolo = value,
+                ),
+              ),
+            ),
+            const SizedBox(width: 2),
+            SizedBox(
+              width: 50,
+              height: 35,
+              child: _buildDropdownMobile(
+                value: brano.autore,
+                items: _autoriList,
+                hintText: 'Autore...',
+                onChanged: (value) {
+                  setState(() {
+                    _braniVolume[index].autore = value ?? '';
+                  });
+                },
+              ),
+            ),
+            const SizedBox(width: 2),
+            SizedBox(
+              width: 60,
+              height: 22,
+              child: _buildDropdownMobile(
+                value: brano.strumento,
+                items: _strumentiList,
+                hintText: 'Strumento...',
+                onChanged: (value) {
+                  setState(() {
+                    _braniVolume[index].strumento = value ?? '';
+                  });
+                },
+              ),
+            ),
+            const SizedBox(width: 2),
+            SizedBox(
+              width: 40,
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.open_in_browser, size: 10, color: Colors.blue),
+                    onPressed: () => _openInPdf(index),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    tooltip: 'Apri nel PDF',
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete, size: 10, color: Colors.red),
+                    onPressed: () => _rimuoviRiga(index),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    tooltip: 'Elimina brano',
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2072,7 +2080,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                     if (page != null) {
                       setState(() {
                         _currentPdfPage = page;
-                        _pdfRebuildKey++; // 🔥 INCREMENTA ANCHE QUI
+                        _pdfRebuildKey++; // ðŸ”¥ INCREMENTA ANCHE QUI
                       });
                     }
                   },
@@ -2109,7 +2117,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
           _extractedData.clear();
           _currentPdfPage = 1; // RESET a pagina 1
           _isPdfExpanded = false;
-          _pdfRebuildKey++; // 🔥 INCREMENTA PER FORZARE REBUILD DEL PDF
+          _pdfRebuildKey++; // ðŸ”¥ INCREMENTA PER FORZARE REBUILD DEL PDF
           _autoreVolume = '';
           _strumentoVolume = '';
           _archivioVolume = '';
@@ -2136,7 +2144,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       _status = 'Pronto';
       _currentPdfPage = 1;
       _isPdfExpanded = false;
-      _pdfRebuildKey++; // 🔥 INCREMENTA ANCHE QUI
+      _pdfRebuildKey++; // ðŸ”¥ INCREMENTA ANCHE QUI
       _autoreVolume = '';
       _strumentoVolume = '';
       _archivioVolume = '';
@@ -2223,41 +2231,37 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     });
 
     try {
-      if (!_selectedPdf!.existsSync()) {
-        setState(() => _status = '❌ Il file PDF non è più disponibile');
-        Future.delayed(const Duration(seconds: 5), () {
-          if (mounted && _status.contains('non è più disponibile')) {
-            setState(() => _status = 'Seleziona un nuovo PDF');
+      final result = await _pdfAnalyzerService.analyzePdf(
+        pdfFile: _selectedPdf!,
+        analysisMode: _csvMode,
+        onProgress: (progress) {
+          if (mounted) {
+            setState(() {
+              _status = progress;
+            });
           }
-        });
-        return;
-      }
+        },
+      );
 
-      final extractor = PdfRealExtractorWindows();
-      final analysisResult = await extractor.analyzeAndExport(_selectedPdf!);
-
-      if (analysisResult['successo'] == true) {
-        final sections = analysisResult['sezioni'] as List<Map<String, dynamic>>;
+      if (result['successo'] == true) {
+        final sections = result['sezioni'] as List<Map<String, dynamic>>;
         setState(() {
           _extractedData = sections;
-          _status = '✅ Trovati ${sections.length} brani su ${analysisResult['pagine_coperte']} pagine\nModalità: ${_getCsvModeLabel(_csvMode)}';
+          _status = 'âœ… Analisi completata! Trovati ${sections.length} brani.';
         });
 
-        _showDetailedReport(analysisResult);
+        _showDetailedReport(result);
 
-        final htmlContent = extractor.generateHtmlOutline(sections);
-        await _saveHtmlPreview(htmlContent);
+        // Genera HTML se necessario
+        final htmlContent = await _pdfAnalyzerService.generateHtmlOutline(sections);
+        if (htmlContent != null) {
+          await _saveHtmlPreview(htmlContent);
+        }
       } else {
-        setState(() => _status = '⚠️ ${analysisResult['errore']}');
-        Future.delayed(const Duration(seconds: 10), () {
-          if (mounted && _status.contains('⚠️')) setState(() => _status = 'Riprova l\'analisi');
-        });
+        setState(() => _status = 'âŒ ${result['errore']}');
       }
     } catch (e) {
-      setState(() => _status = '❌ Errore: $e');
-      Future.delayed(const Duration(seconds: 8), () {
-        if (mounted && _status.contains('❌')) setState(() => _status = 'Si è verificato un errore');
-      });
+      setState(() => _status = 'âŒ Errore durante l\'analisi: $e');
     } finally {
       setState(() => _isProcessing = false);
     }
@@ -2284,7 +2288,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       _generatedCsv = File(csvPath);
       await _generatedCsv!.writeAsString(csvString, flush: true);
 
-      setState(() => _status = 'CSV esportato in modalità ${_getCsvModeLabel(_csvMode)}');
+      setState(() => _status = 'CSV esportato in modalitÃ  ${_getCsvModeLabel(_csvMode)}');
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -2631,7 +2635,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       final htmlPath = p.join(dir.path, 'sommario_${DateTime.now().millisecondsSinceEpoch}.html');
       final htmlFile = File(htmlPath);
       await htmlFile.writeAsString(htmlContent);
-      debugPrint('💾 HTML salvato: $htmlPath');
+      debugPrint('ðŸ’¾ HTML salvato: $htmlPath');
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Sommario HTML salvato'),
@@ -2640,34 +2644,19 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         ),
       );
     } catch (e) {
-      debugPrint('❌ Errore salvataggio HTML: $e');
+      debugPrint('âŒ Errore salvataggio HTML: $e');
     }
   }
 
   void _showDetailedReport(Map<String, dynamic> analysisResult) {
+    // âœ… USA IL REPORT GIA' GENERATO DAL SERVIZIO PDFAnalyzerService
+    final report = analysisResult['report'] ?? 'Nessun report disponibile';
     final sections = analysisResult['sezioni'] as List<Map<String, dynamic>>;
-    final metadata = analysisResult['metadata'] as Map<String, dynamic>;
-
-    String report = '📊 REPORT ANALISI PDF\n\n';
-    report += '📄 File: ${metadata['nome']}\n';
-    report += '📏 Dimensioni: ${metadata['dimensione_kb']} KB\n';
-    report += '📈 Brani trovati: ${sections.length}\n';
-    report += '📖 Pagine coperte: ${analysisResult['pagine_coperte']}\n';
-    report += '📋 Modalità CSV: ${_getCsvModeLabel(_csvMode)}\n';
-    report += '⏱️ Tempo elaborazione: ${analysisResult['tempo_elaborazione']}\n\n';
-    report += '📋 BRANI ESTRATTI:\n';
-
-    for (int i = 0; i < sections.length && i < 10; i++) {
-      final section = sections[i];
-      report += '  • ${section['titolo']} (Pag. ${section['pagina']})\n';
-    }
-
-    if (sections.length > 10) report += '  ... e altri ${sections.length - 10} brani\n';
 
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('📊 Report Analisi'),
+        title: const Text('ðŸ“Š Report Analisi'),
         content: SingleChildScrollView(
           child: Text(report, style: const TextStyle(fontFamily: 'monospace', fontSize: 11)),
         ),

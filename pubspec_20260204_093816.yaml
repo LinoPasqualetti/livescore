@@ -1,0 +1,88 @@
+name: livescore
+description: Applicazione per la gestione di spartiti musicali
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # UI e Core Flutter
+  cupertino_icons: ^1.0.6
+  material_color_utilities: ^0.13.0
+  characters: ^1.4.1
+
+  # File e Storage
+  file_picker: ^10.3.10
+  path_provider: ^2.1.0
+  path: ^1.9.0
+  shared_preferences: ^2.2.2
+  share_plus: ^7.2.2
+  cross_file: ^0.3.5+2
+  open_file: ^3.4.3
+
+  # Database
+  sqflite: ^2.3.0
+  sqlite3_flutter_libs: ^0.5.3
+  sqlite3: ^2.1.1
+
+  # CSV e Export
+  csv: ^5.0.3
+
+  # Form e Input
+  flutter_typeahead: ^4.3.2
+  flutter_keyboard_visibility: ^6.0.0
+
+  # Utility - 🔥 USA LE VERSIONI COMPATIBILI CON FLUTTER SDK
+  intl: ^0.19.0
+  # meta: ^1.17.0  # ⚠️ RIMOSSO - fornito da Flutter SDK
+  collection: ^1.18.0
+  crypto: ^3.0.3
+  mime: ^2.0.0
+  json_annotation: ^4.10.0
+
+  # PDF
+  syncfusion_flutter_pdf: ^32.1.25
+  syncfusion_flutter_pdfviewer: ^32.1.25
+  syncfusion_flutter_core: ^32.1.25
+  syncfusion_flutter_signaturepad: ^32.1.25
+
+  # Device Info
+  device_info_plus: ^10.0.0
+
+  # Permessi
+  permission_handler: ^11.3.1
+
+  # Speech to Text
+  speech_to_text: ^7.2.0
+
+  # URL Launcher
+  url_launcher: ^6.2.2
+
+  # Extension utilities
+  extension: ^1.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # flutter_lints: ^5.0.0  # ⚠️ OPZIONALE - può causare conflitti
+  build_runner: ^2.4.7
+  json_serializable: ^6.7.1
+  sqflite_common_ffi: ^2.3.1
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/fonts/
+
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
