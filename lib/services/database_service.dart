@@ -195,7 +195,7 @@ class DatabaseService with ChangeNotifier {
     if (_dbCatalogoAttivo == null) return;
 
     try {
-      debugPrint('\nðŸ” DIAGNOSTICA IMMEDIATA DATABASE');
+      debugPrint('\n DIAGNOSTICA IMMEDIATA DATABASE');
       debugPrint('==================================');
 
       final tables = await _dbCatalogoAttivo!.rawQuery(
@@ -220,7 +220,7 @@ class DatabaseService with ChangeNotifier {
       if (numSpartiti > 0) {
         final primaRiga = await _dbCatalogoAttivo!.rawQuery('SELECT * FROM spartiti LIMIT 1');
         if (primaRiga.isNotEmpty) {
-          debugPrint('ðŸ“„ Struttura prima riga spartiti:');
+          debugPrint('Struttura prima riga spartiti:');
           primaRiga.first.forEach((key, value) {
             debugPrint('   - $key: $value (${value.runtimeType})');
           });
@@ -546,15 +546,15 @@ class DatabaseService with ChangeNotifier {
     final dbPath = p.join(_databasePath, dbName);
 
     try {
-      debugPrint('\nðŸš€ CREAZIONE DATABASE CON TRIGGER ATTIVI');
+      debugPrint('\n CREAZIONE DATABASE CON TRIGGER ATTIVI');
       debugPrint('=========================================');
 
-      debugPrint('1ï¸âƒ£  Creazione schema con trigger FTS...');
+      debugPrint(' Creazione schema con trigger FTS...');
       await createCatalogoDatabase(dbName);
 
       final db = await openDatabase(dbPath);
 
-      debugPrint('2ï¸âƒ£  Copia dati con indicizzazione automatica...');
+      debugPrint('Copia dati con indicizzazione automatica...');
       await _copiaDatiDaAssetConIndicizzazioneAutomatica(db, dbName);
 
       await db.close();
@@ -562,7 +562,7 @@ class DatabaseService with ChangeNotifier {
       debugPrint('âœ… Database creato con successo');
 
     } catch (e) {
-      debugPrint('âŒ Errore creazione database: $e');
+      debugPrint(' Errore creazione database: $e');
       await createCatalogoDatabase(dbName);
     }
   }
@@ -1088,30 +1088,30 @@ final count = countResult.first['count'] as int? ?? 0;
   // ============================ METODI DI RICERCA ============================
 
   Future<List<Map<String, dynamic>>> searchFTS(String query) async {
-    debugPrint('\nðŸŽ¯ INIZIO RICERCA FTS - Stato: ${_dbCatalogoAttivo?.isOpen ?? "null"}');
+    debugPrint('\n INIZIO RICERCA FTS - Stato: ${_dbCatalogoAttivo?.isOpen ?? "null"}');
 
     // FORZA RIAPERTURA SE NECESSARIO
     if (_dbCatalogoAttivo == null || !_dbCatalogoAttivo!.isOpen) {
-      debugPrint('ðŸ”„ Riapertura database per ricerca...');
+      debugPrint('Riapertura database per ricerca...');
       await _caricaCatalogoAttivo();
 
       if (_dbCatalogoAttivo == null || !_dbCatalogoAttivo!.isOpen) {
-        debugPrint('âŒ CRITICO: Impossibile aprire database');
+        debugPrint('CRITICO: Impossibile aprire database');
         return [];
       }
     }
     if (_dbCatalogoAttivo == null) {
-      debugPrint('âŒ Database catalogo non caricato');
+      debugPrint('Database catalogo non caricato');
       return [];
     }
 
     if (query.isEmpty) {
-      debugPrint('âš ï¸ Query vuota');
+      debugPrint('Query vuota');
       return [];
     }
 
     try {
-      debugPrint('\nðŸ”ðŸ”ðŸ” RICERCA FTS INIZIATA ðŸ”ðŸ”ðŸ”');
+      debugPrint('\n RICERCA FTS INIZIATA ');
       debugPrint('Query: "$query"');
       debugPrint('Database attivo: $_activeCatalogDbName');
 
@@ -1121,17 +1121,17 @@ final count = countResult.first['count'] as int? ?? 0;
       final numSpartiti = countSpartiti.first['count'] as int? ?? 0;
       final numFTS = countFTS.first['count'] as int? ?? 0;
 
-      debugPrint('ðŸ“Š Stato database:');
+      debugPrint('Stato database:');
       debugPrint('   - Record in spartiti: $numSpartiti');
       debugPrint('   - Record in spartiti_fts: $numFTS');
 
       if (numSpartiti == 0) {
-        debugPrint('âš ï¸ Database spartiti vuoto!');
+        debugPrint('Database spartiti vuoto!');
         return [];
       }
 
       if (numFTS == 0) {
-        debugPrint('âš ï¸ Tabella FTS vuota! Ricerca non funzionerÃ .');
+        debugPrint('Tabella FTS vuota! Ricerca non funzionerà');
         debugPrint('ðŸ’¡ Usare il bottone "Reindicizza FTS"');
         return await _searchFallback(query);
       }
@@ -1142,10 +1142,10 @@ final count = countResult.first['count'] as int? ?? 0;
         JOIN spartiti_fts f ON s.IdBra = f.rowid
         WHERE spartiti_fts MATCH ?
         ORDER BY rank
-        LIMIT 100
+        LIMIT 1000
       ''';
 
-      debugPrint('ðŸ“ Query FTS eseguita:');
+      debugPrint('Query FTS eseguita:');
       debugPrint('   SQL: $ftsQuery');
       debugPrint('   Parametri: ["$query"]');
 
@@ -1153,17 +1153,17 @@ final count = countResult.first['count'] as int? ?? 0;
       final results = await _dbCatalogoAttivo!.rawQuery(ftsQuery, [query]);
       stopwatch.stop();
 
-      debugPrint('â±ï¸  Tempo esecuzione: ${stopwatch.elapsedMilliseconds}ms');
-      debugPrint('ðŸ“Š Risultati trovati: ${results.length}');
+      debugPrint('Tempo esecuzione: ${stopwatch.elapsedMilliseconds}ms');
+      debugPrint('Risultati trovati: ${results.length}');
 
       if (results.isNotEmpty) {
-        debugPrint('ðŸŽ¯ PRIMI 5 RISULTATI:');
+        debugPrint('PRIMI 5 RISULTATI:');
         for (int i = 0; i < results.length && i < 5; i++) {
           final result = results[i];
           debugPrint('   ${i + 1}. ${result['titolo']} - ${result['autore']} (ID: ${result['IdBra']})');
         }
       } else {
-        debugPrint('ðŸ˜ž Nessun risultato trovato');
+        debugPrint('Nessun risultato trovato');
 
         try {
           final testQuery = '''

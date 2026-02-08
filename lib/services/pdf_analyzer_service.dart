@@ -1,4 +1,4 @@
-﻿//// C:\livescore\lib\services\pdf_analyzer_service.dart
+﻿// C:\livescore\lib\services\pdf_analyzer_service.dart
 import 'dart:io';
 import 'dart:async';
 import 'package:path/path.dart' as p;
@@ -7,56 +7,72 @@ import 'package:csv/csv.dart';
 // IMPORT ESSENZIALE - AGGIUNGI QUESTA RIGA
 import 'pdf_real_extractor_windows.dart';
 
-/// Servizio per l'analisi automatica dei PDF
-class PdfAnalyzerService {  // RINOMINA DA PdfAnalysisService A PdfAnalyzerService
-  static final PdfAnalyzerService _instance = PdfAnalyzerService._internal();
-  factory PdfAnalyzerService() => _instance;
-  PdfAnalyzerService._internal();
+class PdfAnalyzerService {
+  // Rimuovi il singleton pattern se non necessario
+  PdfRealExtractorWindows? _pdfExtractor;
 
-  late PdfRealExtractorWindows _pdfExtractor; // USA IL TIPO CORRETTO
+  bool get isInitialized => _pdfExtractor != null;
 
-  /// Inizializza il servizio
-  void initialize() {
-    _pdfExtractor = PdfRealExtractorWindows();
+  /// Inizializza il servizio - RENDILO ASYNC
+  Future<void> initialize() async {
+    try {
+      print('🔄 Inizializzazione PdfAnalyzerService...');
+      _pdfExtractor = PdfRealExtractorWindows();
+      print('✅ PdfAnalyzerService inizializzato');
+    } catch (e) {
+      print('❌ Errore inizializzazione PdfAnalyzerService: $e');
+      rethrow;
+    }
   }
 
-  /// Analizza un PDF e estrae i brani musicali
-  ///
-  /// Parametri:
-  /// - `pdfFile`: File PDF da analizzare
-  /// - `analysisMode`: ModalitÃ  di analisi (opzionale)
-  /// - `onProgress`: Callback per aggiornamenti di stato
+  /// Analizza un PDF con gestione errori migliorata
   Future<Map<String, dynamic>> analyzePdf({
     required File pdfFile,
     String analysisMode = 'autonomo',
     void Function(String status)? onProgress,
   }) async {
+    // CONTROLLA SE INIZIALIZZATO
+    if (!isInitialized) {
+      print('⚠️ PdfAnalyzerService non inizializzato, inizializzo ora...');
+      await initialize();
+    }
+
     if (!pdfFile.existsSync()) {
       return {
         'successo': false,
-        'errore': 'Il file PDF non Ã¨ piÃ¹ disponibile',
+        'errore': 'Il file PDF non è più disponibile',
         'sezioni': [],
-        'metadata': {},
-        'pagine_coperte': 0,
-        'tempo_elaborazione': 0,
       };
     }
 
-    onProgress?.call('Analisi approfondita in corso...');
+    print('🔍 Analisi PDF: ${pdfFile.path}');
+    onProgress?.call('Avvio analisi PDF...');
 
     try {
       final stopwatch = Stopwatch()..start();
 
-      // Usa l'estrattore PDF
-      final analysisResult = await _pdfExtractor.analyzeAndExport(pdfFile);
+      // CONTROLLA SE _pdfExtractor È NULL
+      if (_pdfExtractor == null) {
+        throw Exception('Estrazione PDF non inizializzata');
+      }
+
+      onProgress?.call('Lettura struttura PDF...');
+
+      final analysisResult = await _pdfExtractor!.analyzeAndExport(pdfFile);
       stopwatch.stop();
+
+      print('📊 Risultato analisi: ${analysisResult['successo']}');
+      print('📋 Sezioni trovate: ${analysisResult['sezioni']?.length ?? 0}');
 
       if (analysisResult['successo'] == true) {
         final sections = analysisResult['sezioni'] as List<Map<String, dynamic>>;
 
-        onProgress?.call(
-            'âœ… Trovati ${sections.length} brani su ${analysisResult['pagine_coperte']} pagine'
-        );
+        // LOG DETTAGLIATO
+        for (int i = 0; i < sections.length && i < 3; i++) {
+          print('📖 Brano ${i + 1}: "${sections[i]['titolo']}" a pagina ${sections[i]['pagina']}');
+        }
+
+        onProgress?.call('✅ Trovati ${sections.length} brani');
 
         return {
           'successo': true,
@@ -67,23 +83,21 @@ class PdfAnalyzerService {  // RINOMINA DA PdfAnalysisService A PdfAnalyzerServi
           'report': _generateReport(analysisResult, analysisMode),
         };
       } else {
+        final error = analysisResult['errore'] ?? 'Analisi fallita senza motivo specifico';
+        print('❌ Errore analisi: $error');
         return {
           'successo': false,
-          'errore': analysisResult['errore'] ?? 'Analisi fallita',
+          'errore': error,
           'sezioni': [],
-          'metadata': {},
-          'pagine_coperte': 0,
-          'tempo_elaborazione': stopwatch.elapsedMilliseconds,
         };
       }
-    } catch (e) {
+    } catch (e, stack) {
+      print('❌ Eccezione durante analisi PDF: $e');
+      print('📋 Stack trace: $stack');
       return {
         'successo': false,
-        'errore': 'Eccezione durante l\'analisi: $e',
+        'errore': 'Errore durante l\'analisi: $e',
         'sezioni': [],
-        'metadata': {},
-        'pagine_coperte': 0,
-        'tempo_elaborazione': 0,
       };
     }
   }
@@ -91,8 +105,14 @@ class PdfAnalyzerService {  // RINOMINA DA PdfAnalysisService A PdfAnalyzerServi
   /// Genera un report HTML
   Future<String?> generateHtmlOutline(List<Map<String, dynamic>> sections) async {
     try {
-      return _pdfExtractor.generateHtmlOutline(sections);
+      // AGGIUNGI CONTROLLO NULL
+      if (_pdfExtractor == null) {
+        print('⚠️ _pdfExtractor è null, impossibile generare HTML');
+        return null;
+      }
+      return _pdfExtractor!.generateHtmlOutline(sections);  // AGGIUNGI ! dopo il controllo
     } catch (e) {
+      print('❌ Errore generazione HTML: $e');
       return null;
     }
   }
@@ -100,36 +120,71 @@ class PdfAnalyzerService {  // RINOMINA DA PdfAnalysisService A PdfAnalyzerServi
   /// Salva HTML su disco
   Future<File?> saveHtmlPreview(String htmlContent, {String? customName}) async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
+      // USA getTemporaryDirectory() come per i PDF
+      final dir = await getTemporaryDirectory();
+
+      // (OPZIONALE) Crea sottocartella per organizzazione
+      final summariesDir = Directory(p.join(dir.path, 'pdf_analisi'));
+      if (!summariesDir.existsSync()) {
+        await summariesDir.create(recursive: true);
+      }
+
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final filename = customName ?? 'sommario_$timestamp.html';
-      final htmlPath = p.join(dir.path, filename);
+      final htmlPath = p.join(summariesDir.path, filename);
       final htmlFile = File(htmlPath);
       await htmlFile.writeAsString(htmlContent);
+
+      print('💾 HTML salvato in cache app: $htmlPath');
       return htmlFile;
     } catch (e) {
+      print('❌ Errore salvataggio HTML in cache: $e');
       return null;
     }
   }
 
   /// Genera report testuale
   String _generateReport(Map<String, dynamic> analysisResult, String mode) {
-    final sections = analysisResult['sezioni'] as List<Map<String, dynamic>>;
-    final metadata = analysisResult['metadata'] as Map<String, dynamic>;
+    // Gestione sicura dei dati
+    final sectionsRaw = analysisResult['sezioni'];
+    final metadataRaw = analysisResult['metadata'];
 
-    String report = 'ðŸ“Š REPORT ANALISI PDF\n\n';
-    report += 'ðŸ“„ File: ${metadata['nome'] ?? 'N/A'}\n';
-    report += 'ðŸ“ Dimensioni: ${metadata['dimensione_kb'] ?? 'N/A'} KB\n';
-    report += 'ðŸ“ˆ Brani trovati: ${sections.length}\n';
-    report += 'ðŸ“– Pagine coperte: ${analysisResult['pagine_coperte'] ?? 0}\n';
-    report += 'â±ï¸ Tempo elaborazione: ${analysisResult['tempo_elaborazione'] ?? 0}ms\n\n';
+    // Verifica e cast sicuro
+    final List<Map<String, dynamic>> sections = (sectionsRaw is List)
+        ? (sectionsRaw as List).whereType<Map<String, dynamic>>().toList()
+        : [];
+
+    final Map<String, dynamic> metadata = (metadataRaw is Map<String, dynamic>)
+        ? metadataRaw
+        : <String, dynamic>{};
+
+    String report = 'REPORT ANALISI PDF\n\n';
+    report += 'File: ${metadata['nome'] ?? 'N/A'}\n';
+    report += 'Dimensioni: ${metadata['dimensione_kb'] ?? 'N/A'} KB\n';
+    report += 'Brani trovati: ${sections.length}\n';
+    report += 'Pagine coperte: ${analysisResult['pagine_coperte'] is int ? analysisResult['pagine_coperte'] : 0}\n';
+    report += 'Tempo elaborazione: ${analysisResult['tempo_elaborazione'] is String ? analysisResult['tempo_elaborazione'] : 'N/A'}\n\n';
 
     if (sections.isNotEmpty) {
-      report += 'ðŸŽµ BRANI IDENTIFICATI:\n';
+      report += '🎵 BRANI IDENTIFICATI:\n';
       for (int i = 0; i < sections.length && i < 15; i++) {
         final section = sections[i];
-        report += '  ${i + 1}. [Pag. ${section['pagina']}] ${section['titolo']}\n';
+        final page = section['pagina'] is int ? section['pagina'] : '?';
+        final title = section['titolo'] is String ? section['titolo'] : 'Senza titolo';
+        report += '  ${i + 1}. [Pag. $page] $title\n';
       }
+
+      if (sections.length > 15) {
+        report += '  ... e altri ${sections.length - 15} brani\n';
+      }
+    } else {
+      report += '⚠️ Nessun brano identificato\n';
+      report += 'Il PDF potrebbe non avere struttura outline o essere compresso.\n';
+    }
+
+    // Aggiungi info di debug se disponibili
+    if (analysisResult['successo'] == false) {
+      report += '\n❌ ERRORE: ${analysisResult['errore'] ?? 'Errore sconosciuto'}\n';
     }
 
     return report;
@@ -189,7 +244,7 @@ class PdfAnalyzerService {  // RINOMINA DA PdfAnalysisService A PdfAnalyzerServi
     };
   }
 
-  /// Verifica se un PDF Ã¨ analizzabile
+  /// Verifica se un PDF è analizzabile
   Future<bool> isPdfAnalyzeable(File pdfFile) async {
     try {
       if (!pdfFile.existsSync()) return false;
@@ -212,7 +267,7 @@ class PdfAnalyzerService {  // RINOMINA DA PdfAnalysisService A PdfAnalyzerServi
     String? customName,
   }) async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
+      final dir = await getTemporaryDirectory();
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final filename = customName ?? 'export_${analysisMode}_$timestamp.csv';
       final csvPath = p.join(dir.path, filename);
@@ -233,14 +288,16 @@ class PdfAnalyzerService {  // RINOMINA DA PdfAnalysisService A PdfAnalyzerServi
           csvData = _generateCsvAutonomo(sections, pdfFileName);
       }
 
-     // final csvString = const ListToCsvConverter().convert(csvData);
       final csvString = ListToCsvConverter().convert(csvData);
-      final csvFile = File(csvPath);
+
+      // DEFENISCI csvFile QUI
+      final csvFile = File(csvPath);  // <-- QUESTA RIGA MANCAVA
       await csvFile.writeAsString(csvString, flush: true);
 
-      return csvFile;
+      print('💾 CSV salvato in cache app: $csvPath');
+      return csvFile;  // <-- ORA csvFile È DEFINITO
     } catch (e) {
-      print('âŒ Errore esportazione CSV: $e');
+      print('❌ Errore esportazione CSV: $e');
       return null;
     }
   }
@@ -353,7 +410,7 @@ class PdfAnalyzerService {  // RINOMINA DA PdfAnalysisService A PdfAnalyzerServi
 
       return sections;
     } catch (e) {
-      print('âŒ Errore importazione CSV: $e');
+      print('Errore importazione CSV: $e');
       return [];
     }
   }
@@ -391,18 +448,19 @@ class PdfAnalyzerService {  // RINOMINA DA PdfAnalysisService A PdfAnalyzerServi
         ]);
       }
 
-      //final csvString = const ListToCsvConverter().convert(csvData);
       final csvString = ListToCsvConverter().convert(csvData);
-      final dir = await getApplicationDocumentsDirectory();
+      final dir = await getTemporaryDirectory();  // <-- CAMBIA QUI
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final filename = customName ?? 'sections_export_$timestamp.csv';
       final csvPath = p.join(dir.path, filename);
-      final csvFile = File(csvPath);
+
+      // DEFENISCI csvFile
+      final csvFile = File(csvPath);  // <-- QUESTA RIGA MANCAVA
       await csvFile.writeAsString(csvString, flush: true);
 
       return sectionsWithData;
     } catch (e) {
-      print('âŒ Errore esportazione sezioni: $e');
+      print('❌ Errore esportazione sezioni: $e');
       return [];
     }
   }

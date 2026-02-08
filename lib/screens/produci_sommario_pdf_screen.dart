@@ -1,5 +1,4 @@
-﻿// lib/screens/produci_sommario_pdf_screen.dart - VERSIONE PULITA SENZA GESTIONE PDF
-
+﻿// lib/screens/produci_sommario_pdf_screen.dart - VERSIONE PULITA E SICURA
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -7,13 +6,11 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:csv/csv.dart';
 import '../services/database_service.dart';
-//import './widgets/pdf_viewer_widget.dart';
-import './widgets/pdf_viewer_sf_widget.dart';  // Versione Syncfusion
-import '../services/pdf_analyzer_service.dart'; // <-- NUOVO IMPORT
+import './widgets/pdf_viewer_sf_widget.dart';
+import '../services/pdf_analyzer_service.dart';
 
 class ProduciSommarioPdfScreen extends StatefulWidget {
   const ProduciSommarioPdfScreen({super.key});
-//  late PdfAnalyzerService _pdfAnalyzerService; // <-- NOME CORRETTO
 
   @override
   State<ProduciSommarioPdfScreen> createState() => _ProduciSommarioPdfScreenState();
@@ -23,21 +20,15 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
   bool _isProcessing = false;
   String _status = 'Pronto';
   File? _selectedPdf;
-  File? _generatedCsv;
   List<Map<String, dynamic>> _extractedData = [];
-  String _csvMode = 'autonomo';
+  String _csvMode = 'vuoto';
 
   int _currentPdfPage = 1;
   bool _showPdfViewer = true;
   bool _isPdfExpanded = false;
+  int _pdfRebuildKey = 0;
 
-  // ðŸ”¥ SOSTITUISCI GlobalKey con ValueKey per forzare il rebuild
-  int _pdfRebuildKey = 0;  // Usiamo un contatore come key
-
-  List<BranoVolume> _braniVolume = List.generate(15, (index) => BranoVolume(numero: index + 1));
-
-  String _autoreVolume = '';
-  String _strumentoVolume = '';
+  List<BranoVolume> _braniVolume = [];
   String _archivioVolume = '';
 
   List<String> _autoriList = [];
@@ -57,23 +48,10 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
   @override
   void initState() {
     super.initState();
-    _initializeControllers();
     _databaseService = DatabaseService();
-    // âœ… INIZIALIZZA IL SERVIZIO
     _pdfAnalyzerService = PdfAnalyzerService();
     _pdfAnalyzerService.initialize();
     _caricaDatiDaDB();
-  }
-
-  void _initializeControllers() {
-    for (int i = 0; i < _braniVolume.length; i++) {
-      _paginaControllers.add(TextEditingController(text: _braniVolume[i].pagina));
-      _pagDocControllers.add(TextEditingController(text: _braniVolume[i].pagDoc));
-      _titoloControllers.add(TextEditingController(text: _braniVolume[i].titolo));
-      _paginaFocusNodes.add(FocusNode());
-      _pagDocFocusNodes.add(FocusNode());
-      _titoloFocusNodes.add(FocusNode());
-    }
   }
 
   Future<void> _caricaDatiDaDB() async {
@@ -95,30 +73,13 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         setState(() {});
       }
 
-      debugPrint('âœ… Dati caricati via DatabaseService:');
-      debugPrint('   - ${_autoriList.length} autori');
-      debugPrint('   - ${_strumentiList.length} strumenti');
-      debugPrint('   - ${_archiviList.length} archivi');
-
     } catch (e) {
-      debugPrint('âŒ Errore caricamento dati da DatabaseService: $e');
+      debugPrint('❌ Errore caricamento dati da DatabaseService: $e');
 
-      _autoriList = [
-        '', 'Anonimo', 'Autore Sconosciuto',
-        'Bach, Johann Sebastian', 'Beethoven, Ludwig van',
-        'Mozart, Wolfgang Amadeus', 'Verdi, Giuseppe',
-      ];
-
-      _strumentiList = [
-        '', 'Pianoforte', 'Violino', 'Violoncello',
-        'Flauto', 'Chitarra', 'Voce', 'Orchestra',
-      ];
-
-      _archiviList = [
-        '', 'Biblioteca Nazionale Centrale',
-        'Archivio di Stato', 'Conservatorio di Musica',
-        'Collezione Privata',
-      ];
+      // Fallback a valori predefiniti
+      _autoriList = ['', 'Anonimo', 'Autore Sconosciuto'];
+      _strumentiList = ['', 'Pianoforte', 'Violino', 'Violoncello'];
+      _archiviList = ['', 'Biblioteca Nazionale Centrale'];
 
       if (mounted) {
         setState(() {});
@@ -138,13 +99,9 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       final pdfName = _selectedPdf!.path.split('/').last;
       final volumeName = pdfName.replaceAll('.pdf', '').replaceAll('.PDF', '');
 
-      debugPrint('ðŸ” Ricerca nel catalogo per: "$volumeName"');
-
       final risultati = await _databaseService.searchFTS(volumeName);
 
       if (risultati.isNotEmpty) {
-        debugPrint('âœ… Trovati ${risultati.length} risultati nel catalogo');
-
         final autoriCatalogo = <String>{};
         final strumentiCatalogo = <String>{};
         final archiviCatalogo = <String>{};
@@ -170,30 +127,23 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
           _strumentiList = ['', ...strumentiOrdinati];
           _archiviList = ['', ...archiviOrdinati];
 
-          if (_autoreVolume.isEmpty && autoriOrdinati.isNotEmpty) {
-            _autoreVolume = autoriOrdinati.first;
-          }
-          if (_strumentoVolume.isEmpty && strumentiOrdinati.isNotEmpty) {
-            _strumentoVolume = strumentiOrdinati.first;
-          }
           if (_archivioVolume.isEmpty && archiviOrdinati.isNotEmpty) {
             _archivioVolume = archiviOrdinati.first;
           }
 
-          _status = 'âœ… Catalogo DB: trovati ${risultati.length} corrispondenze\n'
-              'Autori: ${autoriOrdinati.length}, Strumenti: ${strumentiOrdinati.length}, Archivi: ${archiviOrdinati.length}';
+          _status = '✓ Catalogo DB: trovati ${risultati.length} corrispondenze';
         });
 
       } else {
         setState(() {
-          _status = 'âš ï¸ Nessuna corrispondenza trovata nel catalogo DB per "$volumeName"';
+          _status = '⚠️ Nessuna corrispondenza trovata nel catalogo DB';
         });
       }
 
     } catch (e) {
-      debugPrint('âŒ Errore ricerca catalogo DB: $e');
+      debugPrint('❌ Errore ricerca catalogo DB: $e');
       setState(() {
-        _status = 'âŒ Errore ricerca nel catalogo DB';
+        _status = '❌ Errore ricerca nel catalogo DB';
       });
     } finally {
       setState(() {
@@ -217,16 +167,13 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         _strumentiList = ['', ...strumentiDistinct];
         _archiviList = ['', ...archiviDistinct];
 
-        _status = 'âœ… Valori completi caricati: '
-            '${autoriDistinct.length} autori, '
-            '${strumentiDistinct.length} strumenti, '
-            '${archiviDistinct.length} archivi';
+        _status = '✓ Valori completi caricati';
       });
 
     } catch (e) {
-      debugPrint('âŒ Errore caricamento valori completi: $e');
+      debugPrint('❌ Errore caricamento valori completi: $e');
       setState(() {
-        _status = 'âš ï¸ Errore caricamento valori, usando cache';
+        _status = '⚠️ Errore caricamento valori, usando cache';
       });
     }
   }
@@ -252,22 +199,37 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         title: const Text('Costruzione Sommario da PDF'),
         backgroundColor: Colors.red[800],
         foregroundColor: Colors.white,
-        actions: _selectedPdf != null
-            ? [
-          if (!isMobile)
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.attach_file),
+            onPressed: _selectPdfFile,
+            tooltip: 'Seleziona PDF',
+          ),
+          if (_selectedPdf != null) ...[
             IconButton(
-              icon: Icon(_isPdfExpanded ? Icons.fullscreen_exit : Icons.fullscreen),
-              onPressed: () => setState(() => _isPdfExpanded = !_isPdfExpanded),
-              tooltip: _isPdfExpanded ? 'Riduci PDF' : 'Espandi PDF',
+              icon: const Icon(Icons.refresh),
+              onPressed: _selectPdfFile,
+              tooltip: 'Cambia PDF',
             ),
-          if (isMobile && _selectedPdf != null)
             IconButton(
-              icon: Icon(_showPdfViewer ? Icons.list : Icons.picture_as_pdf),
-              onPressed: () => setState(() => _showPdfViewer = !_showPdfViewer),
-              tooltip: _showPdfViewer ? 'Mostra controlli' : 'Mostra PDF',
+              icon: const Icon(Icons.close),
+              onPressed: _clearSelection,
+              tooltip: 'Chiudi PDF',
             ),
-        ]
-            : null,
+            if (!isMobile)
+              IconButton(
+                icon: Icon(_isPdfExpanded ? Icons.fullscreen_exit : Icons.fullscreen),
+                onPressed: () => setState(() => _isPdfExpanded = !_isPdfExpanded),
+                tooltip: _isPdfExpanded ? 'Riduci PDF' : 'Espandi PDF',
+              ),
+            if (isMobile && _selectedPdf != null)
+              IconButton(
+                icon: Icon(_showPdfViewer ? Icons.list : Icons.picture_as_pdf),
+                onPressed: () => setState(() => _showPdfViewer = !_showPdfViewer),
+                tooltip: _showPdfViewer ? 'Mostra controlli' : 'Mostra PDF',
+              ),
+          ],
+        ],
       ),
       body: _selectedPdf != null
           ? _buildWithPdfViewer(isMobile, isTablet)
@@ -303,12 +265,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                           const Text(
                             'Nessun PDF selezionato',
                             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 10),
-                          const Text(
-                            'Seleziona un file PDF per iniziare l\'analisi',
-                            textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 24),
                           ElevatedButton.icon(
@@ -318,7 +274,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.red,
                               foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                             ),
                           ),
                         ],
@@ -354,34 +309,25 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
   Widget _buildPdfViewerSection(bool isTablet) {
     final flexValue = _isPdfExpanded ? (isTablet ? 8 : 9) : (isTablet ? 6 : 5);
-
     return Expanded(
       flex: flexValue,
       child: _selectedPdf != null
           ? PdfViewerSfWidget(
-        // ðŸ”¥ SOSTITUISCI CON ValueKey DINAMICA
         key: ValueKey('pdf_viewer_$_pdfRebuildKey'),
         pdfPath: _selectedPdf!.path,
         title: _selectedPdf!.path.split('/').last,
-        //showControls: true,
         initialPage: _currentPdfPage,
         backgroundColor: Colors.grey[900],
       )
           : Container(
         color: Colors.grey[900],
-        child: const Center(
-          child: Text(
-            'Nessun PDF selezionato',
-            style: TextStyle(color: Colors.white),
-          ),
-        ),
+        child: const Center(child: Text('Nessun PDF selezionato')),
       ),
     );
   }
 
   Widget _buildControlsSection(bool isTablet) {
     final flexValue = _isPdfExpanded ? (isTablet ? 4 : 3) : (isTablet ? 6 : 7);
-
     return Expanded(
       flex: flexValue,
       child: Container(
@@ -393,7 +339,31 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         ),
         child: Container(
           color: Colors.white.withOpacity(0.9),
-          child: _buildControlsAndResults(),
+          child: Column(
+            children: [
+              _buildPdfManagementCard(false),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(4.0),
+                    child: Column(
+                      children: [
+                        _buildCampiVolumeEAnalisi(),
+                        const SizedBox(height: 4),
+                        _buildCsvTypeCard(),
+                        const SizedBox(height: 4),
+                        _buildStatusEBraniActions(),
+                        const SizedBox(height: 4),
+                        _buildEditingStyleList(),
+                        const SizedBox(height: 4),
+                        if (_extractedData.isNotEmpty) _buildRisultatiCard(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -403,7 +373,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     return Expanded(
       child: Column(
         children: [
-          // Header mobile
           Container(
             padding: const EdgeInsets.all(8),
             color: Colors.grey[800],
@@ -413,35 +382,24 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                 Expanded(
                   child: Text(
                     _selectedPdf!.path.split('/').last,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 Text(
                   'Pag. $_currentPdfPage',
-                  style: const TextStyle(color: Colors.white, fontSize: 11),
+                  style: const TextStyle(color: Colors.white),
                 ),
               ],
             ),
           ),
-
-          // PDF Viewer Syncfusion
           Expanded(
-            child: _selectedPdf != null
-                ? PdfViewerSfWidget(
-              // ðŸ”¥ SOSTITUISCI CON ValueKey DINAMICA
+            child: PdfViewerSfWidget(
               key: ValueKey('pdf_viewer_mobile_$_pdfRebuildKey'),
               pdfPath: _selectedPdf!.path,
               title: _selectedPdf!.path.split('/').last,
-              //showControls: true,
               initialPage: _currentPdfPage,
               backgroundColor: Colors.grey[900],
-            )
-                : const Center(
-              child: Text('Nessun PDF selezionato'),
             ),
           ),
         ],
@@ -449,38 +407,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  // ðŸ”¥ METODO CORRETTO PER APRIRE PAGINA NEL PDF
-  void _openInPdf(int index) {
-    final pageText = _braniVolume[index].pagina.trim();
-    final page = int.tryParse(pageText);
-
-    if (page != null && page > 0) {
-      setState(() {
-        _currentPdfPage = page;
-        _showPdfViewer = true;
-        _pdfRebuildKey++; // ðŸ”¥ INCREMENTA LA KEY PER FORZARE REBUILD
-      });
-
-      // Mostra un feedback all'utente
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Navigazione alla pagina $page...'),
-          duration: const Duration(seconds: 1),
-          backgroundColor: Colors.blue,
-        ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pagina non valida. Inserire un numero di pagina.'),
-          duration: Duration(seconds: 2),
-          backgroundColor: Colors.orange,
-        ),
-      );
-    }
-  }
-
-  // WIDGET MOBILE CONTROLS
   Widget _buildMobileControls() {
     return Expanded(
       child: SingleChildScrollView(
@@ -488,19 +414,17 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
           padding: const EdgeInsets.all(4.0),
           child: Column(
             children: [
-              _buildFileActionsRowMobile(),
+              _buildPdfManagementCard(true),
               const SizedBox(height: 4),
-              _buildFileInfoCardMobile(),
+              _buildCampiVolumeEAnalisi(),
               const SizedBox(height: 4),
-              _buildCampiVolumeEAnalisiMobile(),
+              _buildCsvTypeCard(),
               const SizedBox(height: 4),
-              _buildCsvTypeCardMobile(),
+              _buildStatusEBraniActions(),
               const SizedBox(height: 4),
-              _buildStatusEBraniActionsMobile(),
+              _buildEditingStyleList(),
               const SizedBox(height: 4),
-              _buildBraniListCardMobile(),
-              const SizedBox(height: 4),
-              if (_extractedData.isNotEmpty) _buildRisultatiCardMobile(),
+              if (_extractedData.isNotEmpty) _buildRisultatiCard(),
             ],
           ),
         ),
@@ -508,997 +432,67 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  Widget _buildFileActionsRowMobile() {
-    return Card(
-      elevation: 1,
-      margin: const EdgeInsets.all(1),
-      child: Padding(
-        padding: const EdgeInsets.all(4.0),
-        child: Row(
-          children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: _isProcessing ? null : _selectPdfFile,
-                icon: const Icon(Icons.attach_file, size: 10),
-                label: const Text('CAMBIA PDF', style: TextStyle(fontSize: 8)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  minimumSize: const Size(0, 24),
-                ),
-              ),
-            ),
-            const SizedBox(width: 2),
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: _isProcessing ? null : _exportToCsv,
-                icon: const Icon(Icons.file_download, size: 10),
-                label: const Text('ESPORTA CSV', style: TextStyle(fontSize: 8)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green[700],
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  minimumSize: const Size(0, 24),
-                ),
-              ),
-            ),
-            const SizedBox(width: 2),
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: _isProcessing ? null : _clearSelection,
-                icon: const Icon(Icons.close, size: 10),
-                label: const Text('CHIUDI', style: TextStyle(fontSize: 8)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.grey[700],
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  minimumSize: const Size(0, 24),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildPdfManagementCard([bool? forceMobile]) {
+    final isMobile = forceMobile ?? MediaQuery.of(context).size.width < 768;
+    if (_selectedPdf == null) return Container();
 
-  Widget _buildFileInfoCardMobile() {
     return Card(
-      elevation: 1,
-      margin: const EdgeInsets.all(1),
+      elevation: isMobile ? 1 : 2,
+      margin: isMobile ? const EdgeInsets.all(1) : const EdgeInsets.all(8),
       child: Padding(
-        padding: const EdgeInsets.all(4.0),
+        padding: isMobile ? const EdgeInsets.all(4.0) : const EdgeInsets.all(8.0),
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Icon(Icons.picture_as_pdf, color: Colors.red, size: 16),
-            const SizedBox(width: 4),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _selectedPdf!.path.split('/').last,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
-                    overflow: TextOverflow.ellipsis,
+                    isMobile ? 'FILE PDF:' : 'File PDF:',
+                    style: TextStyle(fontSize: isMobile ? 8 : 10, fontWeight: FontWeight.bold, color: Colors.grey),
                   ),
                   Text(
-                    '${(_selectedPdf!.lengthSync() / 1024).toStringAsFixed(1)} KB',
-                    style: const TextStyle(fontSize: 8, color: Colors.grey),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCampiVolumeEAnalisiMobile() {
-    return Card(
-      elevation: 1,
-      margin: const EdgeInsets.all(1),
-      child: Padding(
-        padding: const EdgeInsets.all(4.0),
-        child: Column(
-          children: [
-            const Text('INFO VOLUME:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 2),
-
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('ðŸ‘¤', style: TextStyle(fontSize: 9)),
-                      SizedBox(
-                        height: 24,
-                        child: _buildDropdownMobile(
-                          value: _autoreVolume,
-                          items: _autoriList,
-                          hintText: 'Autore...',
-                          onChanged: (value) => setState(() => _autoreVolume = value ?? ''),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('ðŸŽµ', style: TextStyle(fontSize: 9)),
-                      SizedBox(
-                        height: 24,
-                        child: _buildDropdownMobile(
-                          value: _strumentoVolume,
-                          items: _strumentiList,
-                          hintText: 'Strumento...',
-                          onChanged: (value) => setState(() => _strumentoVolume = value ?? ''),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('ðŸ“', style: TextStyle(fontSize: 9)),
-                      SizedBox(
-                        height: 24,
-                        child: _buildDropdownMobile(
-                          value: _archivioVolume,
-                          items: _archiviList,
-                          hintText: 'Archivio...',
-                          onChanged: (value) => setState(() => _archivioVolume = value ?? ''),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('ðŸ”', style: TextStyle(fontSize: 9)),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: _isProcessing ? null : _extractSummary,
-                          icon: const Icon(Icons.search, size: 10),
-                          label: const Text('ANALIZZA', style: TextStyle(fontSize: 8)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.orange[700],
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 2),
-                            minimumSize: const Size(0, 24),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _applicaCampiVolumeATutti,
-                icon: const Icon(Icons.auto_fix_high, size: 10),
-                label: const Text('APPLICA A TUTTI I BRANI', style: TextStyle(fontSize: 8)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.purple,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  minimumSize: const Size(0, 20),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDropdownMobile({
-    required String value,
-    required List<String> items,
-    required String hintText,
-    required Function(String?) onChanged,
-  }) {
-    final cleanItems = items.where((item) => item.isNotEmpty).toList();
-
-    return LayoutBuilder(
-        builder: (context, constraints) {
-          return Autocomplete<String>(
-            optionsBuilder: (TextEditingValue textEditingValue) {
-              if (textEditingValue.text.isEmpty) return cleanItems;
-              return cleanItems.where((String option) =>
-                  option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
-            },
-            onSelected: (String selection) => onChanged(selection),
-            fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
-              // Sincronizza il controller solo se il valore esterno cambia (es. caricamento DB)
-              // ma non durante la digitazione dell'utente
-              if (value.isNotEmpty && textEditingController.text.isEmpty) {
-                textEditingController.text = value;
-              }
-
-              return TextField(
-                controller: textEditingController,
-                focusNode: focusNode,
-                onChanged: (val) => onChanged(val),
-                style: const TextStyle(fontSize: 9, color: Colors.black),
-                decoration: InputDecoration(
-                  hintText: hintText,
-                  hintStyle: const TextStyle(color: Colors.black54),
-                  fillColor: Colors.white,
-                  filled: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(1),
-                    borderSide: const BorderSide(width: 0.2, color: Colors.black26),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-                  isDense: true,
-                  suffixIcon: const Icon(Icons.arrow_drop_down, size: 14, color: Colors.black54),
-                ),
-              );
-            },
-            optionsViewBuilder: (context, onSelected, options) {
-              // ExcludeSemantics previene l'errore viewId su Windows per il menu a comparsa
-              return ExcludeSemantics(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Material(
-                    elevation: 2.0,
-                    color: Colors.white,
-                    child: SizedBox(
-                      width: constraints.maxWidth,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 200),
-                        child: ListView.builder(
-                          padding: EdgeInsets.zero,
-                          shrinkWrap: true,
-                          itemCount: options.length,
-                          itemBuilder: (context, index) {
-                            final option = options.elementAt(index);
-                            return ListTile(
-                              title: Text(option, style: const TextStyle(color: Colors.black, fontSize: 10)),
-                              onTap: () => onSelected(option),
-                              dense: true,
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
-        }
-    );
-  }
-
-  Widget _buildCsvTypeCardMobile() {
-    return Card(
-      elevation: 1,
-      margin: const EdgeInsets.all(1),
-      child: Padding(
-        padding: const EdgeInsets.all(4.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('MODALITÃ€ CSV:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                _buildCsvModeOptionMobile('catalogo', 'CATALOGO DB', Icons.storage, Colors.blue),
-                const SizedBox(width: 2),
-                _buildCsvModeOptionMobile('autonomo', 'AUTONOMO', Icons.analytics, Colors.green),
-                const SizedBox(width: 2),
-                _buildCsvModeOptionMobile('vuoto', 'VUOTO', Icons.edit, Colors.orange),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCsvModeOptionMobile(String mode, String label, IconData icon, Color color) {
-    final isSelected = _csvMode == mode;
-    return Expanded(
-      child: GestureDetector(
-        onTap: _isProcessing ? null : () async {
-          setState(() {
-            _csvMode = mode;
-            _status = 'ModalitÃ  CSV: ${_getCsvModeLabel(mode)}';
-          });
-
-          if (mode == 'catalogo' && _selectedPdf != null) {
-            setState(() {
-              _isProcessing = true;
-              _status = 'Ricerca catalogo DB...';
-            });
-
-            try {
-              await _cercaVolumeNelCatalogo();
-            } catch (e) {
-              setState(() {
-                _status = 'âŒ Errore ricerca: $e';
-              });
-            } finally {
-              setState(() {
-                _isProcessing = false;
-              });
-            }
-          } else if (mode != 'catalogo') {
-            await _caricaTuttiValoriDB();
-          }
-        },
-        child: Container(
-          height: 32,
-          decoration: BoxDecoration(
-            color: isSelected ? color.withOpacity(0.15) : Colors.grey[100],
-            borderRadius: BorderRadius.circular(3),
-            border: Border.all(
-              color: isSelected ? color : Colors.grey[300]!,
-              width: isSelected ? 1 : 0.5,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: isSelected ? color : Colors.grey[600], size: 12),
-              Text(label, style: TextStyle(
-                fontSize: 8,
-                fontWeight: FontWeight.bold,
-                color: isSelected ? color : Colors.grey[700],
-              )),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusEBraniActionsMobile() {
-    return Card(
-      elevation: 1,
-      margin: const EdgeInsets.all(1),
-      child: Padding(
-        padding: const EdgeInsets.all(4.0),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                if (_isProcessing)
-                  const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5))
-                else
-                  Icon(Icons.info, color: _status.contains('Errore') ? Colors.red : Colors.blue, size: 12),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    _status,
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: _status.contains('Errore') ? Colors.red : Colors.grey[700],
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 2,
+                    _selectedPdf!.path.split('/').last,
+                    style: TextStyle(fontSize: isMobile ? 9 : 12, fontWeight: FontWeight.bold),
                     overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMiniButtonMobile(
-                    icon: Icons.add,
-                    label: 'AGGIUNGI',
-                    color: Colors.green,
-                    onPressed: _aggiungiRiga,
-                  ),
-                ),
-                const SizedBox(width: 2),
-                Expanded(
-                  child: _buildMiniButtonMobile(
-                    icon: Icons.upload,
-                    label: 'IMPORTA',
-                    color: Colors.blue,
-                    onPressed: _importaDaCsv,
-                  ),
-                ),
-                const SizedBox(width: 2),
-                Expanded(
-                  child: _buildMiniButtonMobile(
-                    icon: Icons.download,
-                    label: 'ESPORTA',
-                    color: Colors.orange,
-                    onPressed: _esportaSezioni,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBraniListCardMobile() {
-    return Card(
-      elevation: 1,
-      margin: const EdgeInsets.all(1),
-      child: Padding(
-        padding: const EdgeInsets.all(4.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('ELENCO BRANI:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    '${_braniVolume.length}',
-                    style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.blue),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-              decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(2),
-              ),
-              child: const Row(
-                children: [
-                  SizedBox(width: 16, child: Text('#', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold))),
-                  SizedBox(width: 2),
-                  SizedBox(width: 28, child: Text('PAG', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                  SizedBox(width: 2),
-                  SizedBox(width: 28, child: Text('DOC', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                  SizedBox(width: 2),
-                  Expanded(child: Text('TITOLO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold))),
-                  SizedBox(width: 2),
-                  SizedBox(width: 40, child: Text('AUTORE', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                  SizedBox(width: 2),
-                  SizedBox(width: 40, child: Text('STRUM', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                  SizedBox(width: 2),
-                  SizedBox(width: 28, child: Text('AZIONI', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
                 ],
               ),
             ),
-            const SizedBox(height: 1),
-            ..._braniVolume.asMap().entries.map((entry) => _buildBranoItemMobile(entry.key, entry.value)),
-            const SizedBox(height: 2),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            isMobile
+                ? Row(
               children: [
-                Text(
-                  'Totale: ${_braniVolume.length} brani',
-                  style: const TextStyle(fontSize: 8, color: Colors.grey, fontStyle: FontStyle.italic),
-                ),
-                _buildMiniButtonMobile(
-                  icon: Icons.add,
-                  label: 'AGGIUNGI',
-                  color: Colors.green,
-                  onPressed: _aggiungiRiga,
-                  extraSmall: true,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBranoItemMobile(int index, BranoVolume brano) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 0.2)),
-        color: index.isEven ? Colors.white : Colors.grey.shade50,
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 2),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 16,
-            child: Text(
-              '${index + 1}.',
-              style: const TextStyle(fontSize: 7, color: Colors.grey, fontWeight: FontWeight.bold),
-            ),
-          ),
-          const SizedBox(width: 2),
-          SizedBox(
-            width: 28,
-            child: TextField(
-              controller: _paginaControllers[index],
-              focusNode: _paginaFocusNodes[index],
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 9, height: 1.1),
-              decoration: InputDecoration(
-                hintText: 'pag',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(1),
-                  borderSide: const BorderSide(width: 0.2),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 1, vertical: 0),
-                isDense: true,
-              ),
-              keyboardType: TextInputType.number,
-              onChanged: (value) => _braniVolume[index].pagina = value,
-            ),
-          ),
-          const SizedBox(width: 2),
-          SizedBox(
-            width: 28,
-            child: TextField(
-              controller: _pagDocControllers[index],
-              focusNode: _pagDocFocusNodes[index],
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 9, height: 1.1),
-              decoration: InputDecoration(
-                hintText: 'doc',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(1),
-                  borderSide: const BorderSide(width: 0.2),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 1, vertical: 0),
-                isDense: true,
-              ),
-              keyboardType: TextInputType.number,
-              onChanged: (value) => _braniVolume[index].pagDoc = value,
-            ),
-          ),
-          const SizedBox(width: 2),
-          Expanded(
-            child: TextField(
-              controller: _titoloControllers[index],
-              focusNode: _titoloFocusNodes[index],
-              style: const TextStyle(fontSize: 9, height: 1.1),
-              decoration: InputDecoration(
-                hintText: 'Titolo...',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(1),
-                  borderSide: const BorderSide(width: 0.2),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-                isDense: true,
-              ),
-              onChanged: (value) => _braniVolume[index].titolo = value,
-            ),
-          ),
-          const SizedBox(width: 2),
-          SizedBox(
-            width: 40,
-            height: 20,
-            child: _buildDropdownMobile(
-              value: brano.autore,
-              items: _autoriList,
-              hintText: 'ðŸ‘¤',
-              onChanged: (value) {
-                setState(() {
-                  _braniVolume[index].autore = value ?? '';
-                });
-              },
-            ),
-          ),
-          const SizedBox(width: 2),
-          SizedBox(
-            width: 40,
-            height: 20,
-            child: _buildDropdownMobile(
-              value: brano.strumento,
-              items: _strumentiList,
-              hintText: 'ðŸŽµ',
-              onChanged: (value) {
-                setState(() {
-                  _braniVolume[index].strumento = value ?? '';
-                });
-              },
-            ),
-          ),
-          const SizedBox(width: 2),
-          SizedBox(
-            width: 28,
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.open_in_browser, size: 8, color: Colors.blue),
-                  onPressed: () => _openInPdf(index),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 10, minHeight: 10),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete, size: 8, color: Colors.red),
-                  onPressed: () => _rimuoviRiga(index),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 10, minHeight: 10),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMiniButtonMobile({required IconData icon, required String label, required Color color, required VoidCallback onPressed, bool extraSmall = false}) {
-    return ElevatedButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: extraSmall ? 8 : 10),
-      label: Text(label, style: TextStyle(fontSize: extraSmall ? 7 : 8)),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: color,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
-        minimumSize: Size(0, extraSmall ? 16 : 20),
-      ),
-    );
-  }
-
-  Widget _buildRisultatiCardMobile() {
-    return Card(
-      elevation: 1,
-      margin: const EdgeInsets.all(1),
-      child: Padding(
-        padding: const EdgeInsets.all(4.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('BRANI TROVATI:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: _getCsvModeColor(_csvMode).withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    '${_extractedData.length}',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                      color: _getCsvModeColor(_csvMode),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            ..._extractedData.take(3).map((item) => _buildBranoAutomaticoMobile(item)),
-            if (_extractedData.length > 3) ...[
-              const SizedBox(height: 2),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _importaDatiAutomatici,
-                  icon: const Icon(Icons.download, size: 10),
-                  label: const Text('IMPORTA TUTTI', style: TextStyle(fontSize: 8)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.purple,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    minimumSize: const Size(0, 20),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBranoAutomaticoMobile(Map<String, dynamic> item) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 0.2)),
-        color: Colors.grey.shade50,
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              color: Colors.teal.shade50,
-              borderRadius: BorderRadius.circular(2),
-            ),
-            child: Text(
-              item['pagina']?.toString() ?? '0',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.teal),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Text(
-              item['titolo']?.toString() ?? 'N/D',
-              style: const TextStyle(fontSize: 9),
-              overflow: TextOverflow.ellipsis,
-              maxLines: 1,
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.arrow_downward, size: 10, color: Colors.green),
-            onPressed: () => _importaSingolaSezione(item),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // DESKTOP CONTROLS
-  Widget _buildControlsAndResults() {
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(4.0),
-        child: Column(
-          children: [
-            _buildFileActionsRowDesktop(),
-            const SizedBox(height: 4),
-            _buildFileInfoCardDesktop(),
-            const SizedBox(height: 4),
-            _buildCampiVolumeEAnalisiDesktop(),
-            const SizedBox(height: 4),
-            _buildCsvTypeCardDesktop(),
-            const SizedBox(height: 4),
-            _buildStatusEBraniActionsDesktop(),
-            const SizedBox(height: 4),
-            _buildBraniListCardDesktop(),
-            const SizedBox(height: 4),
-            if (_extractedData.isNotEmpty) _buildRisultatiCardDesktop(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFileActionsRowDesktop() {
-    return Card(
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(4.0),
-        child: Row(
-          children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: _isProcessing ? null : _selectPdfFile,
-                icon: const Icon(Icons.attach_file, size: 12),
-                label: const Text('CAMBIA PDF', style: TextStyle(fontSize: 9)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                ),
-              ),
-            ),
-            const SizedBox(width: 2),
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: _isProcessing ? null : _exportToCsv,
-                icon: const Icon(Icons.file_download, size: 12),
-                label: const Text('ESPORTA CSV', style: TextStyle(fontSize: 9)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green[700],
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                ),
-              ),
-            ),
-            const SizedBox(width: 2),
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: _isProcessing ? null : _clearSelection,
-                icon: const Icon(Icons.close, size: 12),
-                label: const Text('CHIUDI', style: TextStyle(fontSize: 9)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.grey[700],
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFileInfoCardDesktop() {
-    return Card(
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(4.0),
-        child: Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: Colors.green[50],
-            borderRadius: BorderRadius.circular(2),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Colors.green, size: 12),
-              const SizedBox(width: 3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SelectableText(
-                      _selectedPdf!.path.split('/').last,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 9),
-                    ),
-                    SelectableText(
-                      '${(_selectedPdf!.lengthSync() / 1024).toStringAsFixed(1)} KB',
-                      style: const TextStyle(fontSize: 8, color: Colors.grey),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCampiVolumeEAnalisiDesktop() {
-    return Card(
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(4.0),
-        child: Column(
-          children: [
-            const Text('INFORMAZIONI DEL VOLUME:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 2),
-
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('ðŸ‘¤ Autore:', style: TextStyle(fontSize: 9, color: Colors.grey)),
-                      SizedBox(
-                        height: 26,
-                        child: _buildDropdownDesktop(
-                          value: _autoreVolume,
-                          items: _autoriList,
-                          hintText: 'Digita o seleziona...',
-                          icon: Icons.person,
-                          onChanged: (value) => setState(() => _autoreVolume = value ?? ''),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 4),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('ðŸŽµ Strumento:', style: TextStyle(fontSize: 9, color: Colors.grey)),
-                      SizedBox(
-                        height: 26,
-                        child: _buildDropdownDesktop(
-                          value: _strumentoVolume,
-                          items: _strumentiList,
-                          hintText: 'Digita o seleziona...',
-                          icon: Icons.music_note,
-                          onChanged: (value) => setState(() => _strumentoVolume = value ?? ''),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 4),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('ðŸ“ Archivio:', style: TextStyle(fontSize: 9, color: Colors.grey)),
-                      SizedBox(
-                        height: 26,
-                        child: _buildDropdownDesktop(
-                          value: _archivioVolume,
-                          items: _archiviList,
-                          hintText: 'Digita o seleziona...',
-                          icon: Icons.folder,
-                          onChanged: (value) => setState(() => _archivioVolume = value ?? ''),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 4),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('ðŸ” Analisi:', style: TextStyle(fontSize: 9, color: Colors.grey)),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: _isProcessing ? null : _extractSummary,
-                          icon: const Icon(Icons.search, size: 10),
-                          label: const Text('ANALIZZA PDF', style: TextStyle(fontSize: 9)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.orange[700],
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            minimumSize: const Size(0, 26),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 2),
-
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _applicaCampiVolumeATutti,
-                    icon: const Icon(Icons.auto_fix_high, size: 10),
-                    label: const Text('APPLICA A TUTTI I BRANI', style: TextStyle(fontSize: 8)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.purple,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      minimumSize: const Size(0, 22),
-                    ),
-                  ),
+                _buildResponsiveButton(
+                  icon: Icons.attach_file,
+                  label: 'MODIFICA',
+                  color: Colors.blue,
+                  onPressed: _selectPdfFile,
+                  isMobile: true,
                 ),
                 const SizedBox(width: 2),
-
-                Expanded(
-                  flex: 2,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade300, width: 0.3),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+                _buildResponsiveButton(
+                  icon: Icons.close,
+                  label: 'CHIUDI',
+                  color: Colors.red,
+                  onPressed: _clearSelection,
+                  isMobile: true,
+                ),
+              ],
+            )
+                : Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.attach_file, size: 16),
+                  onPressed: _selectPdfFile,
+                  tooltip: 'Seleziona/Modifica PDF',
+                  color: Colors.blue,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 16),
+                  onPressed: _clearSelection,
+                  tooltip: 'Chiudi PDF',
+                  color: Colors.red,
                 ),
               ],
             ),
@@ -1508,99 +502,86 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  Widget _buildDropdownDesktop({
-    required String value,
-    required List<String> items,
-    required String hintText,
-    IconData? icon,
-    required Function(String?) onChanged,
-  }) {
-    final cleanItems = items.where((item) => item.isNotEmpty).toList();
-
-    return LayoutBuilder(
-        builder: (context, constraints) {
-          return Autocomplete<String>(
-            optionsBuilder: (TextEditingValue textEditingValue) {
-              if (textEditingValue.text.isEmpty) return cleanItems;
-              return cleanItems.where((String option) =>
-                  option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
-            },
-            onSelected: (String selection) => onChanged(selection),
-            fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
-              if (value.isNotEmpty && textEditingController.text.isEmpty) {
-                textEditingController.text = value;
-              }
-              return TextField(
-                controller: textEditingController,
-                focusNode: focusNode,
-                onChanged: (val) => onChanged(val),
-                style: const TextStyle(fontSize: 12, color: Colors.black),
-                decoration: InputDecoration(
-                  hintText: hintText,
-                  hintStyle: const TextStyle(color: Colors.black54),
-                  prefixIcon: icon != null ? Icon(icon, size: 16, color: Colors.black54) : null,
-                  fillColor: Colors.white,
-                  filled: true,
-                  border: const OutlineInputBorder(borderSide: BorderSide(color: Colors.black26)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                  isDense: true,
-                  suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.black54),
-                ),
-              );
-            },
-            optionsViewBuilder: (context, onSelected, options) {
-              return ExcludeSemantics(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Material(
-                    elevation: 4.0,
-                    color: Colors.white,
-                    child: SizedBox(
-                      width: constraints.maxWidth,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 300),
-                        child: ListView.builder(
-                          padding: EdgeInsets.zero,
-                          shrinkWrap: true,
-                          itemCount: options.length,
-                          itemBuilder: (context, index) {
-                            final option = options.elementAt(index);
-                            return ListTile(
-                              title: Text(option, style: const TextStyle(color: Colors.black, fontSize: 12)),
-                              onTap: () => onSelected(option),
-                              dense: true,
-                              hoverColor: Colors.grey[200],
-                            );
+  Widget _buildCampiVolumeEAnalisi() {
+    final isMobile = MediaQuery.of(context).size.width < 768;
+    return Card(
+      elevation: isMobile ? 1 : 1,
+      margin: isMobile ? const EdgeInsets.all(1) : const EdgeInsets.all(4),
+      child: Padding(
+        padding: isMobile ? const EdgeInsets.all(4.0) : const EdgeInsets.all(4.0),
+        child: Column(
+          children: [
+            Text(
+              'ARCHIVIO DEL VOLUME:',
+              style: TextStyle(fontSize: isMobile ? 10 : 10, fontWeight: FontWeight.bold, color: Colors.teal[800]),
+            ),
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(isMobile ? '📁' : '📁 Archivio:', style: TextStyle(fontSize: isMobile ? 9 : 9, color: Colors.grey)),
+                      SizedBox(
+                        height: isMobile ? 24 : 26,
+                        child: _buildDropdownResponsive(
+                          value: _archivioVolume,
+                          items: _archiviList,
+                          hintText: isMobile ? 'Archivio...' : 'Digita o seleziona archivio...',
+                          icon: Icons.folder,
+                          isMobile: isMobile,
+                          onChanged: (value) {
+                            setState(() => _archivioVolume = value ?? '');
+                            if (_braniVolume.isNotEmpty) {
+                              _braniVolume[0].archivio = value ?? '';
+                            }
                           },
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              );
-            },
-          );
-        }
+              ],
+            ),
+            SizedBox(height: isMobile ? 2 : 4),
+            SizedBox(
+              width: double.infinity,
+              child: _buildResponsiveButton(
+                icon: Icons.auto_fix_high,
+                label: isMobile ? 'APPLICA A TUTTI I BRANI' : 'APPLICA ARCHIVIO A TUTTI I BRANI',
+                color: Colors.purple,
+                onPressed: _applicaCampiVolumeATutti,
+                isMobile: isMobile,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _buildCsvTypeCardDesktop() {
+  Widget _buildCsvTypeCard() {
+    final isMobile = MediaQuery.of(context).size.width < 768;
     return Card(
-      elevation: 1,
+      elevation: isMobile ? 1 : 1,
+      margin: isMobile ? const EdgeInsets.all(1) : const EdgeInsets.all(4),
       child: Padding(
-        padding: const EdgeInsets.all(4.0),
+        padding: isMobile ? const EdgeInsets.all(4.0) : const EdgeInsets.all(4.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('MODALITÃ€ CSV:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+            Text('MODALITÀ CSV:', style: TextStyle(fontSize: isMobile ? 10 : 10, fontWeight: FontWeight.bold)),
             const SizedBox(height: 2),
             Row(
               children: [
-                _buildCsvModeOptionDesktop('catalogo', 'CATALOGO DB', Icons.storage, Colors.blue),
-                const SizedBox(width: 2),
-                _buildCsvModeOptionDesktop('autonomo', 'AUTONOMO', Icons.analytics, Colors.green),
-                const SizedBox(width: 2),
-                _buildCsvModeOptionDesktop('vuoto', 'VUOTO', Icons.edit, Colors.orange),
+                _buildCsvModeOption('catalogo', 'CATALOGO DB', Icons.storage, Colors.blue, isMobile),
+                SizedBox(width: isMobile ? 2 : 2),
+                _buildCsvModeOption('autonomo', 'AUTONOMO', Icons.analytics, Colors.green, isMobile),
+                SizedBox(width: isMobile ? 2 : 2),
+                _buildCsvModeOption('vuoto', 'VUOTO', Icons.edit, Colors.orange, isMobile),
+                SizedBox(width: isMobile ? 2 : 2),
+                _buildCsvModeOption('analizza', isMobile ? 'ANALIZZA' : 'ANALIZZA', Icons.search, Colors.red, isMobile),
               ],
             ),
           ],
@@ -1609,14 +590,18 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  Widget _buildCsvModeOptionDesktop(String mode, String label, IconData icon, Color color) {
+  Widget _buildCsvModeOption(String mode, String label, IconData icon, Color color, bool isMobile) {
     final isSelected = _csvMode == mode;
+    final containerHeight = isMobile ? 32.0 : 40.0;
+    final iconSize = isMobile ? 12.0 : 14.0;
+    final fontSize = isMobile ? 8.0 : 8.0;
+
     return Expanded(
       child: GestureDetector(
         onTap: _isProcessing ? null : () async {
           setState(() {
             _csvMode = mode;
-            _status = 'ModalitÃ  CSV: ${_getCsvModeLabel(mode)}';
+            _status = 'Modalità CSV: ${_getCsvModeLabel(mode)}';
           });
 
           if (mode == 'catalogo' && _selectedPdf != null) {
@@ -1624,58 +609,35 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
               _isProcessing = true;
               _status = 'Ricerca volume nel catalogo DB...';
             });
-
             try {
               await _cercaVolumeNelCatalogo();
             } catch (e) {
               setState(() {
-                _status = 'âŒ Errore ricerca catalogo: $e';
+                _status = '❌ Errore ricerca catalogo: $e';
               });
             } finally {
               setState(() {
                 _isProcessing = false;
               });
             }
-          } else if (mode != 'catalogo') {
+          } else if (mode == 'analizza' && _selectedPdf != null) {
+            await _extractSummary();
+          } else if (mode != 'catalogo' && mode != 'analizza') {
             await _caricaTuttiValoriDB();
           }
         },
         child: Container(
-          height: 40,
+          height: containerHeight,
           decoration: BoxDecoration(
             color: isSelected ? color.withOpacity(0.15) : Colors.grey[100],
             borderRadius: BorderRadius.circular(3),
-            border: Border.all(
-              color: isSelected ? color : Colors.grey[300]!,
-              width: isSelected ? 1 : 0.5,
-            ),
+            border: Border.all(color: isSelected ? color : Colors.grey[300]!, width: isSelected ? 1 : 0.5),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Stack(
-                children: [
-                  Icon(icon, color: isSelected ? color : Colors.grey[600], size: 14),
-                  if (_isProcessing && mode == 'catalogo' && isSelected)
-                    Positioned(
-                      right: 0,
-                      top: 0,
-                      child: Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: Colors.orange,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              Text(label, style: TextStyle(
-                fontSize: 8,
-                fontWeight: FontWeight.bold,
-                color: isSelected ? color : Colors.grey[700],
-              )),
+              Icon(icon, color: isSelected ? color : Colors.grey[600], size: iconSize),
+              Text(label, style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold, color: isSelected ? color : Colors.grey[700])),
             ],
           ),
         ),
@@ -1683,28 +645,28 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  Widget _buildStatusEBraniActionsDesktop() {
+  Widget _buildStatusEBraniActions() {
+    final isMobile = MediaQuery.of(context).size.width < 768;
     return Card(
-      elevation: 1,
+      elevation: isMobile ? 1 : 1,
+      margin: isMobile ? const EdgeInsets.all(1) : const EdgeInsets.all(4),
       child: Padding(
-        padding: const EdgeInsets.all(4.0),
+        padding: isMobile ? const EdgeInsets.all(4.0) : const EdgeInsets.all(4.0),
         child: Column(
           children: [
             Row(
               children: [
                 if (_isProcessing)
-                  const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.5))
+                  SizedBox(width: isMobile ? 12 : 14, height: isMobile ? 12 : 14, child: const CircularProgressIndicator(strokeWidth: 1.5))
                 else
-                  Icon(Icons.info, color: _status.contains('Errore') ? Colors.red : Colors.blue, size: 14),
+                  Icon(Icons.info, color: _status.contains('Errore') ? Colors.red : Colors.blue, size: isMobile ? 12 : 14),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     _status,
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: _status.contains('Errore') ? Colors.red : Colors.grey[700],
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: TextStyle(fontSize: isMobile ? 9 : 9, color: _status.contains('Errore') ? Colors.red : Colors.grey[700]),
+                    maxLines: isMobile ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -1713,29 +675,32 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
             Row(
               children: [
                 Expanded(
-                  child: _buildMiniButtonDesktop(
+                  child: _buildResponsiveButton(
                     icon: Icons.add,
-                    label: 'AGGIUNGI BRANO',
+                    label: isMobile ? 'AGGIUNGI' : 'AGGIUNGI BRANO',
                     color: Colors.green,
                     onPressed: _aggiungiRiga,
+                    isMobile: isMobile,
                   ),
                 ),
-                const SizedBox(width: 2),
+                SizedBox(width: isMobile ? 2 : 2),
                 Expanded(
-                  child: _buildMiniButtonDesktop(
+                  child: _buildResponsiveButton(
                     icon: Icons.upload,
-                    label: 'IMPORTA CSV',
+                    label: isMobile ? 'IMPORTA' : 'IMPORTA CSV',
                     color: Colors.blue,
                     onPressed: _importaDaCsv,
+                    isMobile: isMobile,
                   ),
                 ),
-                const SizedBox(width: 2),
+                SizedBox(width: isMobile ? 2 : 2),
                 Expanded(
-                  child: _buildMiniButtonDesktop(
+                  child: _buildResponsiveButton(
                     icon: Icons.download,
-                    label: 'ESPORTA CSV',
+                    label: isMobile ? 'ESPORTA' : 'ESPORTA CSV',
                     color: Colors.orange,
                     onPressed: _esportaSezioni,
+                    isMobile: isMobile,
                   ),
                 ),
               ],
@@ -1746,290 +711,49 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  Widget _buildBraniListCardDesktop() {
+  Widget _buildRisultatiCard() {
+    final isMobile = MediaQuery.of(context).size.width < 768;
     return Card(
-      elevation: 1,
+      elevation: isMobile ? 1 : 1,
+      margin: isMobile ? const EdgeInsets.all(1) : const EdgeInsets.all(4),
       child: Padding(
-        padding: const EdgeInsets.all(4.0),
+        padding: isMobile ? const EdgeInsets.all(4.0) : const EdgeInsets.all(4.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('ELENCO BRANI:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                Text('BRANI TROVATI (ANALISI AUTOMATICA):', style: TextStyle(fontSize: isMobile ? 10 : 10, fontWeight: FontWeight.bold)),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    '${_braniVolume.length}',
-                    style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.blue),
-                  ),
+                  decoration: BoxDecoration(color: _getCsvModeColor(_csvMode).withOpacity(0.2), borderRadius: BorderRadius.circular(4)),
+                  child: Text('${_extractedData.length}', style: TextStyle(fontSize: isMobile ? 9 : 9, fontWeight: FontWeight.bold, color: _getCsvModeColor(_csvMode))),
                 ),
               ],
             ),
             const SizedBox(height: 2),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-              decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(2),
-                border: Border.all(color: Colors.grey.shade300, width: 0.3),
-              ),
-              child: const Row(
-                children: [
-                  SizedBox(width: 25, child: Text('#', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                  SizedBox(width: 2),
-                  SizedBox(width: 35, child: Text('PAG.', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                  SizedBox(width: 2),
-                  SizedBox(width: 35, child: Text('DOC.', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                  SizedBox(width: 2),
-                  Expanded(child: Text('TITOLO DEL BRANO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold))),
-                  SizedBox(width: 2),
-                  SizedBox(width: 60, child: Text('AUTORE', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                  SizedBox(width: 2),
-                  SizedBox(width: 60, child: Text('STRUMENTO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                  SizedBox(width: 2),
-                  SizedBox(width: 40, child: Text('AZIONI', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 1),
-            ..._braniVolume.asMap().entries.map((entry) => _buildBranoItemDesktop(entry.key, entry.value)),
-            const SizedBox(height: 2),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Totale: ${_braniVolume.length} brani',
-                  style: const TextStyle(fontSize: 8, color: Colors.grey, fontStyle: FontStyle.italic),
-                ),
-                _buildMiniButtonDesktop(
-                  icon: Icons.add,
-                  label: 'AGGIUNGI ALTRO BRANO',
-                  color: Colors.green,
-                  onPressed: _aggiungiRiga,
-                  small: true,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBranoItemDesktop(int index, BranoVolume brano) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 0.2)),
-        color: index.isEven ? Colors.white : Colors.grey.shade50,
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 2),
-      child: Center(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 10,
-              child: Text(
-                '${index + 1}.',
-                style: const TextStyle(fontSize: 8, color: Colors.grey, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const SizedBox(width: 2),
-            SizedBox(
-              width: 35,
-              child: TextField(
-                controller: _paginaControllers[index],
-                focusNode: _paginaFocusNodes[index],
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 8, height: 2.1),
-                decoration: InputDecoration(
-                  hintText: 'pag',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(1),
-                    borderSide: const BorderSide(width: 0.2),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 1, vertical: 0),
-                  isDense: true,
-                ),
-                keyboardType: TextInputType.number,
-                onChanged: (value) => _braniVolume[index].pagina = value,
-              ),
-            ),
-            const SizedBox(width: 2),
-            SizedBox(
-              width: 35,
-              child: TextField(
-                controller: _pagDocControllers[index],
-                focusNode: _pagDocFocusNodes[index],
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 8, height: 2.1),
-                decoration: InputDecoration(
-                  hintText: 'Ndoc',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(1),
-                    borderSide: const BorderSide(width: 0.2),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 1, vertical: 0),
-                  isDense: true,
-                ),
-                keyboardType: TextInputType.number,
-                onChanged: (value) => _braniVolume[index].pagDoc = value,
-              ),
-            ),
-            const SizedBox(width: 2),
-            Expanded(
-              child: SizedBox(
-                child: TextField(
-                  controller: _titoloControllers[index],
-                  focusNode: _titoloFocusNodes[index],
-                  style: const TextStyle(fontSize: 8, height: 2.1),
-                  decoration: InputDecoration(
-                    hintText: 'Inserisci titolo brano...',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(1),
-                      borderSide: const BorderSide(width: 0.2),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-                    isDense: true,
-                  ),
-                  onChanged: (value) => _braniVolume[index].titolo = value,
+            if (isMobile)
+              ..._extractedData.take(3).map((item) => _buildBranoAutomatico(item, true)),
+            if (!isMobile)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 100),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: _extractedData.length,
+                  itemBuilder: (context, index) => _buildBranoAutomatico(_extractedData[index], false, index),
                 ),
               ),
-            ),
-            const SizedBox(width: 2),
-            SizedBox(
-              width: 50,
-              height: 35,
-              child: _buildDropdownMobile(
-                value: brano.autore,
-                items: _autoriList,
-                hintText: 'Autore...',
-                onChanged: (value) {
-                  setState(() {
-                    _braniVolume[index].autore = value ?? '';
-                  });
-                },
-              ),
-            ),
-            const SizedBox(width: 2),
-            SizedBox(
-              width: 60,
-              height: 22,
-              child: _buildDropdownMobile(
-                value: brano.strumento,
-                items: _strumentiList,
-                hintText: 'Strumento...',
-                onChanged: (value) {
-                  setState(() {
-                    _braniVolume[index].strumento = value ?? '';
-                  });
-                },
-              ),
-            ),
-            const SizedBox(width: 2),
-            SizedBox(
-              width: 40,
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.open_in_browser, size: 10, color: Colors.blue),
-                    onPressed: () => _openInPdf(index),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                    tooltip: 'Apri nel PDF',
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.delete, size: 10, color: Colors.red),
-                    onPressed: () => _rimuoviRiga(index),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                    tooltip: 'Elimina brano',
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMiniButtonDesktop({required IconData icon, required String label, required Color color, required VoidCallback onPressed, bool small = false}) {
-    return ElevatedButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: small ? 10 : 12),
-      label: Text(label, style: TextStyle(fontSize: small ? 8 : 9)),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: color,
-        foregroundColor: Colors.white,
-        padding: EdgeInsets.symmetric(vertical: small ? 2 : 3, horizontal: 2),
-        minimumSize: Size(0, small ? 20 : 24),
-      ),
-    );
-  }
-
-  Widget _buildRisultatiCardDesktop() {
-    return Card(
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(4.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('BRANI TROVATI (ANALISI AUTOMATICA):', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: _getCsvModeColor(_csvMode).withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    '${_extractedData.length}',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                      color: _getCsvModeColor(_csvMode),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 100),
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: _extractedData.length,
-                itemBuilder: (context, index) {
-                  final item = _extractedData[index];
-                  return _buildBranoAutomaticoDesktop(item, index);
-                },
-              ),
-            ),
             if (_extractedData.isNotEmpty) ...[
               const SizedBox(height: 2),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton.icon(
+                child: _buildResponsiveButton(
+                  icon: Icons.download,
+                  label: isMobile ? 'IMPORTA TUTTI' : 'IMPORTA TUTTI NELLA LISTA',
+                  color: Colors.purple,
                   onPressed: _importaDatiAutomatici,
-                  icon: const Icon(Icons.download, size: 10),
-                  label: const Text('IMPORTA TUTTI NELLA LISTA', style: TextStyle(fontSize: 9)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.purple,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    minimumSize: const Size(0, 24),
-                  ),
+                  isMobile: isMobile,
                 ),
               ),
             ],
@@ -2039,22 +763,19 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  Widget _buildBranoAutomaticoDesktop(Map<String, dynamic> item, int index) {
+  Widget _buildBranoAutomatico(Map<String, dynamic> item, bool isMobile, [int? index]) {
     return Container(
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 0.2)),
-        color: index.isEven ? Colors.white : Colors.grey.shade50,
+        color: (index != null && index.isEven) ? Colors.white : Colors.grey.shade50,
       ),
       padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
       child: Row(
         children: [
           Container(
-            width: 35,
+            width: isMobile ? 30 : 35,
             padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              color: Colors.teal.shade50,
-              borderRadius: BorderRadius.circular(2),
-            ),
+            decoration: BoxDecoration(color: Colors.teal.shade50, borderRadius: BorderRadius.circular(2)),
             child: Text(
               item['pagina']?.toString() ?? '0',
               textAlign: TextAlign.center,
@@ -2067,68 +788,204 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
               item['titolo']?.toString() ?? 'N/D',
               style: const TextStyle(fontSize: 9),
               overflow: TextOverflow.ellipsis,
+              maxLines: isMobile ? 1 : null,
             ),
           ),
-          SizedBox(
-            width: 40,
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.open_in_browser, size: 10, color: Colors.blue),
-                  onPressed: () {
-                    final page = int.tryParse(item['pagina'].toString());
-                    if (page != null) {
-                      setState(() {
-                        _currentPdfPage = page;
-                        _pdfRebuildKey++; // ðŸ”¥ INCREMENTA ANCHE QUI
-                      });
-                    }
-                  },
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.arrow_downward, size: 10, color: Colors.green),
-                  onPressed: () => _importaSingolaSezione(item),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                ),
-              ],
+          if (!isMobile)
+            SizedBox(
+              width: 40,
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.open_in_browser, size: 10, color: Colors.blue),
+                    onPressed: () {
+                      final page = int.tryParse(item['pagina'].toString());
+                      if (page != null) {
+                        setState(() {
+                          _currentPdfPage = page;
+                          _pdfRebuildKey++;
+                        });
+                      }
+                    },
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.arrow_downward, size: 10, color: Colors.green),
+                    onPressed: () => _importaSingolaSezione(item),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                  ),
+                ],
+              ),
             ),
-          ),
+          if (isMobile)
+            IconButton(
+              icon: const Icon(Icons.arrow_downward, size: 10, color: Colors.green),
+              onPressed: () => _importaSingolaSezione(item),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+            ),
         ],
       ),
     );
   }
 
-  // METODI DI GESTIONE
+  Widget _buildResponsiveButton({required IconData icon, required String label, required Color color, required VoidCallback onPressed, required bool isMobile}) {
+    final iconSize = isMobile ? 10.0 : 12.0;
+    final fontSize = isMobile ? 8.0 : 9.0;
+    final padding = isMobile ? const EdgeInsets.symmetric(vertical: 2, horizontal: 2) : const EdgeInsets.symmetric(vertical: 3, horizontal: 4);
+    final minHeight = isMobile ? 20.0 : 24.0;
+
+    return ElevatedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: iconSize),
+      label: Text(label, style: TextStyle(fontSize: fontSize)),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        padding: padding,
+        minimumSize: Size(0, minHeight),
+      ),
+    );
+  }
+
+  Widget _buildDropdownResponsive({required String value, required List<String> items, required String hintText, IconData? icon, required bool isMobile, required Function(String?) onChanged}) {
+    final cleanItems = items.where((item) => item.isNotEmpty).toList();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Autocomplete<String>(
+          optionsBuilder: (TextEditingValue textEditingValue) {
+            if (textEditingValue.text.isEmpty) return cleanItems;
+            return cleanItems.where((String option) => option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
+          },
+          onSelected: onChanged,
+          fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
+            if (value.isNotEmpty && textEditingController.text.isEmpty) {
+              textEditingController.text = value;
+            }
+            return TextField(
+              controller: textEditingController,
+              focusNode: focusNode,
+              onChanged: (val) => onChanged(val),
+              style: TextStyle(fontSize: isMobile ? 9 : 12, color: Colors.black),
+              decoration: InputDecoration(
+                hintText: hintText,
+                hintStyle: const TextStyle(color: Colors.black54),
+                prefixIcon: icon != null && !isMobile ? Icon(icon, size: 16, color: Colors.black54) : null,
+                fillColor: Colors.white,
+                filled: true,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(isMobile ? 1 : 4), borderSide: const BorderSide(width: 0.2, color: Colors.black26)),
+                contentPadding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 8, vertical: isMobile ? 0 : 4),
+                isDense: true,
+                suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.black54),
+              ),
+            );
+          },
+          optionsViewBuilder: (context, onSelected, options) {
+            return ExcludeSemantics(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Material(
+                  elevation: isMobile ? 2.0 : 4.0,
+                  color: Colors.white,
+                  child: SizedBox(
+                    width: constraints.maxWidth,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: isMobile ? 200 : 300),
+                      child: ListView.builder(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        itemCount: options.length,
+                        itemBuilder: (context, index) {
+                          final option = options.elementAt(index);
+                          return ListTile(
+                            title: Text(option, style: TextStyle(color: Colors.black, fontSize: isMobile ? 10 : 12)),
+                            onTap: () => onSelected(option),
+                            dense: true,
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _openInPdf(int index) {
+    final pageText = _braniVolume[index].numPag.trim();
+    final page = int.tryParse(pageText);
+
+    if (page != null && page > 0) {
+      setState(() {
+        _currentPdfPage = page;
+        _showPdfViewer = true;
+        _pdfRebuildKey++;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Navigazione alla pagina $page...'), duration: const Duration(seconds: 1), backgroundColor: Colors.blue),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pagina non valida. Inserire un numero di pagina.'), duration: Duration(seconds: 2), backgroundColor: Colors.orange),
+      );
+    }
+  }
+
   Future<void> _selectPdfFile() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf'],
-        allowMultiple: false,
-      );
+      final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf'], allowMultiple: false);
 
       if (result != null && result.files.isNotEmpty) {
+        final fileName = result.files.first.name.replaceAll('.pdf', '').replaceAll('.PDF', '');
+
+        // Pulisci liste esistenti
+        for (var controller in _paginaControllers) controller.dispose();
+        for (var controller in _pagDocControllers) controller.dispose();
+        for (var controller in _titoloControllers) controller.dispose();
+        for (var focusNode in _paginaFocusNodes) focusNode.dispose();
+        for (var focusNode in _pagDocFocusNodes) focusNode.dispose();
+        for (var focusNode in _titoloFocusNodes) focusNode.dispose();
+
+        _paginaControllers.clear();
+        _pagDocControllers.clear();
+        _titoloControllers.clear();
+        _paginaFocusNodes.clear();
+        _pagDocFocusNodes.clear();
+        _titoloFocusNodes.clear();
+        _braniVolume.clear();
+
+        // Inizializza Volume
+        _braniVolume.add(BranoVolume(numero: 1, tipoDocu: 'V', numPag: '0', titolo: fileName));
+
+        // Aggiungi 14 elementi vuoti
+        for (int i = 0; i < 14; i++) {
+          _braniVolume.add(BranoVolume(numero: i + 2, tipoDocu: 'B', numPag: '', titolo: ''));
+        }
+
+        // Inizializza controller
+        for (int i = 0; i < _braniVolume.length; i++) {
+          _paginaControllers.add(TextEditingController(text: _braniVolume[i].numPag));
+          _pagDocControllers.add(TextEditingController(text: _braniVolume[i].numOrig));
+          _titoloControllers.add(TextEditingController(text: _braniVolume[i].titolo));
+          _paginaFocusNodes.add(FocusNode());
+          _pagDocFocusNodes.add(FocusNode());
+          _titoloFocusNodes.add(FocusNode());
+        }
+
         setState(() {
           _selectedPdf = File(result.files.first.path!);
           _status = 'PDF selezionato - Pronto per l\'analisi';
           _extractedData.clear();
-          _currentPdfPage = 1; // RESET a pagina 1
+          _currentPdfPage = 1;
           _isPdfExpanded = false;
-          _pdfRebuildKey++; // ðŸ”¥ INCREMENTA PER FORZARE REBUILD DEL PDF
-          _autoreVolume = '';
-          _strumentoVolume = '';
-          _archivioVolume = '';
-
-          // Reset altri campi
-          for (int i = 0; i < _braniVolume.length; i++) {
-            _paginaControllers[i].text = '';
-            _pagDocControllers[i].text = '';
-            _titoloControllers[i].text = '';
-            _braniVolume[i] = BranoVolume(numero: i + 1);
-          }
+          _pdfRebuildKey++;
+          _csvMode = 'vuoto';
         });
       }
     } catch (e) {
@@ -2137,47 +994,65 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
   }
 
   void _clearSelection() {
+    // Pulisci controller
+    for (var controller in _paginaControllers) controller.dispose();
+    for (var controller in _pagDocControllers) controller.dispose();
+    for (var controller in _titoloControllers) controller.dispose();
+    for (var focusNode in _paginaFocusNodes) focusNode.dispose();
+    for (var focusNode in _pagDocFocusNodes) focusNode.dispose();
+    for (var focusNode in _titoloFocusNodes) focusNode.dispose();
+
     setState(() {
       _selectedPdf = null;
       _extractedData.clear();
-      _csvMode = 'autonomo';
+      _csvMode = 'vuoto';
       _status = 'Pronto';
       _currentPdfPage = 1;
       _isPdfExpanded = false;
-      _pdfRebuildKey++; // ðŸ”¥ INCREMENTA ANCHE QUI
-      _autoreVolume = '';
-      _strumentoVolume = '';
+      _pdfRebuildKey++;
       _archivioVolume = '';
+
+      // Pulisci liste
+      _braniVolume.clear();
+      _paginaControllers.clear();
+      _pagDocControllers.clear();
+      _titoloControllers.clear();
+      _paginaFocusNodes.clear();
+      _pagDocFocusNodes.clear();
+      _titoloFocusNodes.clear();
     });
   }
 
   void _applicaCampiVolumeATutti() {
+    if (_braniVolume.isEmpty) return;
+
+    final volumeArchivio = _braniVolume[0].archivio;
+
     setState(() {
-      for (var brano in _braniVolume) {
-        if (_autoreVolume.isNotEmpty) brano.autore = _autoreVolume;
-        if (_strumentoVolume.isNotEmpty) brano.strumento = _strumentoVolume;
-        if (_archivioVolume.isNotEmpty) brano.archivio = _archivioVolume;
+      for (int i = 1; i < _braniVolume.length; i++) {
+        if (volumeArchivio.isNotEmpty) _braniVolume[i].archivio = volumeArchivio;
       }
-      _status = 'Campi applicati a tutti i brani';
+      _status = 'Archivio del Volume applicato a tutti i brani';
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Campi del volume applicati a tutti i brani'),
-        backgroundColor: Colors.purple,
-        duration: Duration(seconds: 1),
-      ),
+      const SnackBar(content: Text('Archivio del Volume applicato a tutti i brani'), backgroundColor: Colors.purple, duration: Duration(seconds: 1)),
     );
   }
 
   void _aggiungiRiga() {
     setState(() {
-      final nuovoBrano = BranoVolume(numero: _braniVolume.length + 1);
-      _braniVolume.add(nuovoBrano);
+      final nuovoBrano = BranoVolume(numero: _braniVolume.length + 1, tipoDocu: 'B', numPag: '', titolo: '');
 
-      _paginaControllers.add(TextEditingController(text: nuovoBrano.pagina));
-      _pagDocControllers.add(TextEditingController(text: nuovoBrano.pagDoc));
-      _titoloControllers.add(TextEditingController(text: nuovoBrano.titolo));
+      // Copia Archivio dal Volume se esiste
+      if (_braniVolume.isNotEmpty) {
+        nuovoBrano.archivio = _braniVolume[0].archivio;
+      }
+
+      _braniVolume.add(nuovoBrano);
+      _paginaControllers.add(TextEditingController(text: ''));
+      _pagDocControllers.add(TextEditingController(text: ''));
+      _titoloControllers.add(TextEditingController(text: ''));
       _paginaFocusNodes.add(FocusNode());
       _pagDocFocusNodes.add(FocusNode());
       _titoloFocusNodes.add(FocusNode());
@@ -2187,38 +1062,58 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
   }
 
   void _rimuoviRiga(int index) {
-    if (_braniVolume.length > 15) {
-      setState(() {
-        _paginaControllers[index].dispose();
-        _pagDocControllers[index].dispose();
-        _titoloControllers[index].dispose();
-        _paginaFocusNodes[index].dispose();
-        _pagDocFocusNodes[index].dispose();
-        _titoloFocusNodes[index].dispose();
-
-        _braniVolume.removeAt(index);
-        _paginaControllers.removeAt(index);
-        _pagDocControllers.removeAt(index);
-        _titoloControllers.removeAt(index);
-        _paginaFocusNodes.removeAt(index);
-        _pagDocFocusNodes.removeAt(index);
-        _titoloFocusNodes.removeAt(index);
-
-        for (int i = 0; i < _braniVolume.length; i++) {
-          _braniVolume[i].numero = i + 1;
-        }
-
-        _status = 'Brano rimosso - Totale: ${_braniVolume.length}';
-      });
-    } else {
+    // Impedisci rimozione del Volume (indice 0)
+    if (index == 0 || _braniVolume.length <= 1) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Devi mantenere almeno 15 brani'),
-          backgroundColor: Colors.orange,
-          duration: Duration(seconds: 1),
-        ),
+        const SnackBar(content: Text('Il Volume non può essere rimosso'), backgroundColor: Colors.orange, duration: Duration(seconds: 1)),
       );
+      return;
     }
+
+    setState(() {
+      _paginaControllers[index].dispose();
+      _pagDocControllers[index].dispose();
+      _titoloControllers[index].dispose();
+      _paginaFocusNodes[index].dispose();
+      _pagDocFocusNodes[index].dispose();
+      _titoloFocusNodes[index].dispose();
+
+      _braniVolume.removeAt(index);
+      _paginaControllers.removeAt(index);
+      _pagDocControllers.removeAt(index);
+      _titoloControllers.removeAt(index);
+      _paginaFocusNodes.removeAt(index);
+      _pagDocFocusNodes.removeAt(index);
+      _titoloFocusNodes.removeAt(index);
+
+      // Riaggiorna numeri
+      for (int i = 0; i < _braniVolume.length; i++) {
+        _braniVolume[i].numero = i + 1;
+      }
+
+      _status = 'Brano rimosso - Totale: ${_braniVolume.length}';
+    });
+  }
+
+  void _inserisciRigaDopo(int index) {
+    setState(() {
+      final nuovoBrano = BranoVolume(numero: _braniVolume.length + 1, tipoDocu: 'B', numPag: '', titolo: '');
+      _braniVolume.insert(index + 1, nuovoBrano);
+
+      _paginaControllers.insert(index + 1, TextEditingController(text: ''));
+      _pagDocControllers.insert(index + 1, TextEditingController(text: ''));
+      _titoloControllers.insert(index + 1, TextEditingController(text: ''));
+      _paginaFocusNodes.insert(index + 1, FocusNode());
+      _pagDocFocusNodes.insert(index + 1, FocusNode());
+      _titoloFocusNodes.insert(index + 1, FocusNode());
+
+      // Riaggiorna numeri
+      for (int i = 0; i < _braniVolume.length; i++) {
+        _braniVolume[i].numero = i + 1;
+      }
+
+      _status = 'Inserita nuova riga dopo la posizione ${index + 1}';
+    });
   }
 
   Future<void> _extractSummary() async {
@@ -2247,64 +1142,15 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         final sections = result['sezioni'] as List<Map<String, dynamic>>;
         setState(() {
           _extractedData = sections;
-          _status = 'âœ… Analisi completata! Trovati ${sections.length} brani.';
+          _status = '✓ Analisi completata! Trovati ${sections.length} brani.';
         });
 
         _showDetailedReport(result);
-
-        // Genera HTML se necessario
-        final htmlContent = await _pdfAnalyzerService.generateHtmlOutline(sections);
-        if (htmlContent != null) {
-          await _saveHtmlPreview(htmlContent);
-        }
       } else {
-        setState(() => _status = 'âŒ ${result['errore']}');
+        setState(() => _status = '❌ ${result['errore']}');
       }
-    } catch (e) {
-      setState(() => _status = 'âŒ Errore durante l\'analisi: $e');
-    } finally {
-      setState(() => _isProcessing = false);
-    }
-  }
-
-  Future<void> _exportToCsv() async {
-    if (_selectedPdf == null) return;
-    setState(() => _isProcessing = true);
-
-    try {
-      final dir = await getApplicationDocumentsDirectory();
-      final String filename;
-      final List<List<String>> csvData;
-
-      switch (_csvMode) {
-        case 'catalogo': filename = 'catalogo_db_${DateTime.now().millisecondsSinceEpoch}.csv'; csvData = _generateCsvFromCatalog(); break;
-        case 'autonomo': filename = 'sommario_${DateTime.now().millisecondsSinceEpoch}.csv'; csvData = _generateCsvAutonomo(); break;
-        case 'vuoto': filename = 'template_vuoto_${DateTime.now().millisecondsSinceEpoch}.csv'; csvData = _generateCsvVuoto(); break;
-        default: filename = 'sommario_${DateTime.now().millisecondsSinceEpoch}.csv'; csvData = _generateCsvAutonomo();
-      }
-
-      final csvPath = p.join(dir.path, filename);
-      final csvString = const ListToCsvConverter().convert(csvData);
-      _generatedCsv = File(csvPath);
-      await _generatedCsv!.writeAsString(csvString, flush: true);
-
-      setState(() => _status = 'CSV esportato in modalitÃ  ${_getCsvModeLabel(_csvMode)}');
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('CSV ${_getCsvModeLabel(_csvMode)} esportato con successo'),
-          backgroundColor: Colors.green,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } catch (e) {
-      setState(() => _status = 'Errore esportazione: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Errore durante l\'esportazione: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+    } catch (e, stack) {
+      setState(() => _status = '❌ Errore durante l\'analisi: $e');
     } finally {
       setState(() => _isProcessing = false);
     }
@@ -2312,11 +1158,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
   Future<void> _importaDaCsv() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['csv'],
-        allowMultiple: false,
-      );
+      final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['csv'], allowMultiple: false);
 
       if (result != null && result.files.isNotEmpty) {
         final file = File(result.files.first.path!);
@@ -2325,8 +1167,8 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
         for (int i = 0; i < _braniVolume.length && i < 15; i++) {
           setState(() {
-            _braniVolume[i].pagina = '';
-            _braniVolume[i].pagDoc = '';
+            _braniVolume[i].numPag = '';
+            _braniVolume[i].numOrig = '';
             _braniVolume[i].titolo = '';
             _braniVolume[i].autore = '';
             _braniVolume[i].strumento = '';
@@ -2342,8 +1184,8 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
           final row = csvData[i];
           if (row.length >= 3 && righeImportate < 15) {
             setState(() {
-              _braniVolume[righeImportate].pagina = row[0].toString();
-              _braniVolume[righeImportate].pagDoc = row[1].toString();
+              _braniVolume[righeImportate].numPag = row[0].toString();
+              _braniVolume[righeImportate].numOrig = row[1].toString();
               _braniVolume[righeImportate].titolo = row[2].toString();
               _paginaControllers[righeImportate].text = row[0].toString();
               _pagDocControllers[righeImportate].text = row[1].toString();
@@ -2363,53 +1205,39 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Importati $righeImportate brani dal CSV'),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 2),
-          ),
+          SnackBar(content: Text('Importati $righeImportate brani dal CSV'), backgroundColor: Colors.green, duration: const Duration(seconds: 2)),
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Errore durante l\'importazione: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Errore durante l\'importazione: $e'), backgroundColor: Colors.red));
     }
   }
 
   Future<void> _esportaSezioni() async {
     try {
-      final braniConDati = _braniVolume.where((brano) =>
-      brano.pagina.isNotEmpty || brano.titolo.isNotEmpty
-      ).toList();
+      final braniConDati = _braniVolume.where((brano) => brano.numPag.isNotEmpty || brano.titolo.isNotEmpty).toList();
 
       if (braniConDati.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Nessun dato da esportare'),
-            backgroundColor: Colors.orange,
-            duration: Duration(seconds: 2),
-          ),
+          const SnackBar(content: Text('Nessun dato da esportare'), backgroundColor: Colors.orange, duration: Duration(seconds: 2)),
         );
         return;
       }
 
       final csvData = <List<String>>[];
-      csvData.add(['Pagina', 'PagDoc', 'TitoloBrano', 'Autore', 'Strumento', 'Archivio', 'Volume', 'DataCreazione']);
+      csvData.add(['numPag', 'numOrig', 'TitoloBrano', 'Autore', 'Strumento', 'Archivio', 'Volume', 'DataCreazione', 'tipoDocu']);
 
       for (final brano in braniConDati) {
         csvData.add([
-          brano.pagina,
-          brano.pagDoc,
+          brano.numPag,
+          brano.numOrig,
           brano.titolo,
           brano.autore,
           brano.strumento,
           brano.archivio,
           _selectedPdf?.path.split('/').last ?? 'Sconosciuto',
-          DateTime.now().toIso8601String()
+          DateTime.now().toIso8601String(),
+          brano.tipoDocu
         ]);
       }
 
@@ -2425,19 +1253,10 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('CSV esportato con ${braniConDati.length} brani'),
-          backgroundColor: Colors.green,
-          duration: const Duration(seconds: 2),
-        ),
+        SnackBar(content: Text('CSV esportato con ${braniConDati.length} brani'), backgroundColor: Colors.green, duration: const Duration(seconds: 2)),
       );
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Errore durante l\'esportazione: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Errore durante l\'esportazione: $e'), backgroundColor: Colors.red));
     }
   }
 
@@ -2446,20 +1265,20 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
     int righeImportate = 0;
     for (final item in _extractedData) {
-      final indexVuota = _braniVolume.indexWhere((brano) =>
-      brano.pagina.isEmpty && brano.titolo.isEmpty
-      );
+      final indexVuota = _braniVolume.indexWhere((brano) => brano.numPag.isEmpty && brano.titolo.isEmpty);
 
       if (indexVuota != -1 && righeImportate < 50) {
         setState(() {
-          _braniVolume[indexVuota].pagina = item['pagina'].toString();
+          _braniVolume[indexVuota].numPag = item['pagina'].toString();
           _braniVolume[indexVuota].titolo = item['titolo'].toString();
           _paginaControllers[indexVuota].text = item['pagina'].toString();
           _titoloControllers[indexVuota].text = item['titolo'].toString();
 
-          if (_autoreVolume.isNotEmpty) _braniVolume[indexVuota].autore = _autoreVolume;
-          if (_strumentoVolume.isNotEmpty) _braniVolume[indexVuota].strumento = _strumentoVolume;
-          if (_archivioVolume.isNotEmpty) _braniVolume[indexVuota].archivio = _archivioVolume;
+          if (_braniVolume.isNotEmpty) {
+            _braniVolume[indexVuota].autore = _braniVolume[0].autore;
+            _braniVolume[indexVuota].strumento = _braniVolume[0].strumento;
+            _braniVolume[indexVuota].archivio = _braniVolume[0].archivio;
+          }
 
           righeImportate++;
         });
@@ -2467,14 +1286,16 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         _aggiungiRiga();
         final ultimoIndex = _braniVolume.length - 1;
         setState(() {
-          _braniVolume[ultimoIndex].pagina = item['pagina'].toString();
+          _braniVolume[ultimoIndex].numPag = item['pagina'].toString();
           _braniVolume[ultimoIndex].titolo = item['titolo'].toString();
           _paginaControllers[ultimoIndex].text = item['pagina'].toString();
           _titoloControllers[ultimoIndex].text = item['titolo'].toString();
 
-          if (_autoreVolume.isNotEmpty) _braniVolume[ultimoIndex].autore = _autoreVolume;
-          if (_strumentoVolume.isNotEmpty) _braniVolume[ultimoIndex].strumento = _strumentoVolume;
-          if (_archivioVolume.isNotEmpty) _braniVolume[ultimoIndex].archivio = _archivioVolume;
+          if (_braniVolume.isNotEmpty) {
+            _braniVolume[ultimoIndex].autore = _braniVolume[0].autore;
+            _braniVolume[ultimoIndex].strumento = _braniVolume[0].strumento;
+            _braniVolume[ultimoIndex].archivio = _braniVolume[0].archivio;
+          }
 
           righeImportate++;
         });
@@ -2486,136 +1307,54 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Importati $righeImportate brani nella lista'),
-        backgroundColor: Colors.green,
-        duration: const Duration(seconds: 2),
-      ),
+      SnackBar(content: Text('Importati $righeImportate brani nella lista'), backgroundColor: Colors.green, duration: const Duration(seconds: 2)),
     );
   }
 
   void _importaSingolaSezione(Map<String, dynamic> sezione) {
-    final indexVuota = _braniVolume.indexWhere((brano) =>
-    brano.pagina.isEmpty && brano.titolo.isEmpty
-    );
+    final indexVuota = _braniVolume.indexWhere((brano) => brano.numPag.isEmpty && brano.titolo.isEmpty);
 
     if (indexVuota != -1) {
       setState(() {
-        _braniVolume[indexVuota].pagina = sezione['pagina'].toString();
+        _braniVolume[indexVuota].numPag = sezione['pagina'].toString();
         _braniVolume[indexVuota].titolo = sezione['titolo'].toString();
         _paginaControllers[indexVuota].text = sezione['pagina'].toString();
         _titoloControllers[indexVuota].text = sezione['titolo'].toString();
 
-        if (_autoreVolume.isNotEmpty) _braniVolume[indexVuota].autore = _autoreVolume;
-        if (_strumentoVolume.isNotEmpty) _braniVolume[indexVuota].strumento = _strumentoVolume;
-        if (_archivioVolume.isNotEmpty) _braniVolume[indexVuota].archivio = _archivioVolume;
+        if (_braniVolume.isNotEmpty) {
+          _braniVolume[indexVuota].autore = _braniVolume[0].autore;
+          _braniVolume[indexVuota].strumento = _braniVolume[0].strumento;
+          _braniVolume[indexVuota].archivio = _braniVolume[0].archivio;
+        }
       });
     } else {
       _aggiungiRiga();
       final ultimoIndex = _braniVolume.length - 1;
       setState(() {
-        _braniVolume[ultimoIndex].pagina = sezione['pagina'].toString();
+        _braniVolume[ultimoIndex].numPag = sezione['pagina'].toString();
         _braniVolume[ultimoIndex].titolo = sezione['titolo'].toString();
         _paginaControllers[ultimoIndex].text = sezione['pagina'].toString();
         _titoloControllers[ultimoIndex].text = sezione['titolo'].toString();
 
-        if (_autoreVolume.isNotEmpty) _braniVolume[ultimoIndex].autore = _autoreVolume;
-        if (_strumentoVolume.isNotEmpty) _braniVolume[ultimoIndex].strumento = _strumentoVolume;
-        if (_archivioVolume.isNotEmpty) _braniVolume[ultimoIndex].archivio = _archivioVolume;
+        if (_braniVolume.isNotEmpty) {
+          _braniVolume[ultimoIndex].autore = _braniVolume[0].autore;
+          _braniVolume[ultimoIndex].strumento = _braniVolume[0].strumento;
+          _braniVolume[ultimoIndex].archivio = _braniVolume[0].archivio;
+        }
       });
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Importato brano: ${sezione['titolo']}'),
-        backgroundColor: Colors.green,
-        duration: const Duration(seconds: 1),
-      ),
+      SnackBar(content: Text('Importato brano: ${sezione['titolo']}'), backgroundColor: Colors.green, duration: const Duration(seconds: 1)),
     );
   }
 
-  // METODI PER CSV GENERATION
-  List<List<String>> _generateCsvFromCatalog() {
-    final csvData = <List<String>>[
-      ['ID_CATALOGO', 'TITOLO', 'DESCRIZIONE', 'PAGINA', 'LIVELLO',
-        'CATEGORIA', 'TAGS', 'DATA_INSERIMENTO', 'STATUS', 'NOTE']
-    ];
-
-    if (_extractedData.isNotEmpty) {
-      int idCounter = 1000;
-      for (final item in _extractedData) {
-        csvData.add([
-          (idCounter++).toString(),
-          item['titolo']?.toString() ?? '',
-          item['descrizione']?.toString() ?? '',
-          item['pagina']?.toString() ?? '',
-          item['livello']?.toString() ?? '',
-          'PDF_SOMMARIO',
-          'pdf,analisi,sommario',
-          DateTime.now().toIso8601String(),
-          'ATTIVO',
-          'Generato automaticamente dal file: ${_selectedPdf!.path.split('/').last}'
-        ]);
-      }
-    } else {
-      csvData.add([
-        '1000', 'Esempio voce catalogo', 'Descrizione di esempio', '1', '1',
-        'ESEMPIO', 'esempio,template', DateTime.now().toIso8601String(), 'ATTIVO', 'Voce di esempio'
-      ]);
-    }
-
-    return csvData;
-  }
-
-  List<List<String>> _generateCsvAutonomo() {
-    final csvData = <List<String>>[
-      ['Titolo', 'Pagina', 'Livello', 'Tipo', 'File Fonte', 'Data Estrazione', 'Note']
-    ];
-
-    if (_extractedData.isNotEmpty) {
-      for (final item in _extractedData) {
-        csvData.add([
-          item['titolo']?.toString() ?? '',
-          item['pagina']?.toString() ?? '',
-          item['livello']?.toString() ?? '',
-          item['tipo']?.toString() ?? '',
-          item['file_fonte']?.toString() ?? _selectedPdf!.path.split('/').last,
-          DateTime.now().toIso8601String(),
-          'Estratto automaticamente'
-        ]);
-      }
-    } else {
-      csvData.add([
-        'Nessun dato estratto', '1', '1', 'nessuno',
-        _selectedPdf!.path.split('/').last,
-        DateTime.now().toIso8601String(),
-        'Nessun brano trovato nel PDF'
-      ]);
-    }
-
-    return csvData;
-  }
-
-  List<List<String>> _generateCsvVuoto() {
-    return [
-      ['SEZIONE', 'TITOLO', 'PAGINA_INIZIO', 'PAGINA_FINE', 'LIVELLO', 'DESCRIZIONE', 'NOTE'],
-      ['1', 'Capitolo 1', '1', '10', '1', 'Inserire descrizione', ''],
-      ['1.1', 'Sottocapitolo 1.1', '2', '5', '2', 'Inserire descrizione', ''],
-      ['1.2', 'Sottocapitolo 1.2', '6', '10', '2', 'Inserire descrizione', ''],
-      ['2', 'Capitolo 2', '11', '20', '1', 'Inserire descrizione', ''],
-      ['', '', '', '', '', '', ''],
-      ['NOTA:', 'Modificare questo template per inserire il sommario manualmente', '', '', '', '', ''],
-      ['FILE_ORIGINE:', _selectedPdf?.path.split('/').last ?? 'N/A', '', '', '', '', ''],
-      ['DATA_CREAZIONE:', DateTime.now().toIso8601String(), '', '', '', '', ''],
-    ];
-  }
-
-  // METODI HELPER
   String _getCsvModeLabel(String mode) {
     switch (mode) {
       case 'catalogo': return 'Dal catalogo DB';
       case 'autonomo': return 'Autonomo';
       case 'vuoto': return 'Vuoto da digitare';
+      case 'analizza': return 'Analizza PDF';
       default: return 'Autonomo';
     }
   }
@@ -2635,36 +1374,26 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       final htmlPath = p.join(dir.path, 'sommario_${DateTime.now().millisecondsSinceEpoch}.html');
       final htmlFile = File(htmlPath);
       await htmlFile.writeAsString(htmlContent);
-      debugPrint('ðŸ’¾ HTML salvato: $htmlPath');
+      debugPrint('💾 HTML salvato: $htmlPath');
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sommario HTML salvato'),
-          backgroundColor: Colors.blue,
-          duration: const Duration(seconds: 1),
-        ),
+        const SnackBar(content: Text('Sommario HTML salvato'), backgroundColor: Colors.blue, duration: Duration(seconds: 1)),
       );
     } catch (e) {
-      debugPrint('âŒ Errore salvataggio HTML: $e');
+      debugPrint('❌ Errore salvataggio HTML: $e');
     }
   }
 
   void _showDetailedReport(Map<String, dynamic> analysisResult) {
-    // âœ… USA IL REPORT GIA' GENERATO DAL SERVIZIO PDFAnalyzerService
     final report = analysisResult['report'] ?? 'Nessun report disponibile';
     final sections = analysisResult['sezioni'] as List<Map<String, dynamic>>;
 
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('ðŸ“Š Report Analisi'),
-        content: SingleChildScrollView(
-          child: Text(report, style: const TextStyle(fontFamily: 'monospace', fontSize: 11)),
-        ),
+        title: const Text('📊 Report Analisi'),
+        content: SingleChildScrollView(child: Text(report, style: const TextStyle(fontFamily: 'monospace', fontSize: 11))),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('CHIUDI', style: TextStyle(fontSize: 11)),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('CHIUDI', style: TextStyle(fontSize: 11))),
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context);
@@ -2676,13 +1405,401 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       ),
     );
   }
+
+  Widget _buildEditingStyleList() {
+    final isMobile = MediaQuery.of(context).size.width < 768;
+    final rowHeight = isMobile ? 24.0 : 26.0;
+
+    if (_braniVolume.isEmpty || _paginaControllers.isEmpty) {
+      return Card(
+        elevation: 2,
+        margin: const EdgeInsets.all(8),
+        child: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Center(child: Text('Nessun dato disponibile. Seleziona un PDF.', style: TextStyle(fontSize: isMobile ? 12 : 14, color: Colors.grey))),
+        ),
+      );
+    }
+
+    return Card(
+      elevation: 2,
+      margin: const EdgeInsets.all(8),
+      child: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('SOMMARIO DEL VOLUME', style: TextStyle(fontSize: isMobile ? 12 : 14, fontWeight: FontWeight.bold, color: Colors.teal[800])),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: Colors.teal.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
+                    child: Text('${_braniVolume.length} elementi', style: TextStyle(fontSize: isMobile ? 10 : 12, fontWeight: FontWeight.bold, color: Colors.teal[800])),
+                  ),
+                ],
+              ),
+            ),
+
+            // TITOLI COLONNE
+            Container(
+              height: rowHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(3)),
+              child: Row(
+                children: [
+                  SizedBox(width: 35, child: const Text('TIPO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey), textAlign: TextAlign.center)),
+                  const SizedBox(width: 2),
+                  SizedBox(width: 45, child: const Text('PAG.', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey), textAlign: TextAlign.center)),
+                  const SizedBox(width: 2),
+                  Expanded(flex: 4, child: const Text('TITOLO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey))),
+                  const SizedBox(width: 2),
+                  SizedBox(width: 120, child: const Text('AUTORE', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey))),
+                  const SizedBox(width: 2),
+                  SizedBox(width: 80, child: const Text('STRUMENTO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey))),
+                  const SizedBox(width: 2),
+                  SizedBox(width: 80, child: const Text('AZIONI', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey), textAlign: TextAlign.center)),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 2),
+
+            // LISTA RIGHE
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: isMobile ? 250.0 : 350.0),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: _braniVolume.length,
+                itemBuilder: (context, index) {
+                  if (index >= _braniVolume.length || index >= _paginaControllers.length || index >= _titoloControllers.length) {
+                    return Container(
+                      height: rowHeight,
+                      color: Colors.red[50],
+                      child: Center(child: Text('Errore: indice $index fuori range', style: const TextStyle(fontSize: 10, color: Colors.red))),
+                    );
+                  }
+
+                  return Container(
+                    height: rowHeight,
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 0.3)),
+                      color: index.isEven ? Colors.white : Colors.grey.shade50,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Row(
+                      children: [
+                        // TIPO DOCU
+                        SizedBox(
+                          width: 25,
+                          height: rowHeight - 4,
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _braniVolume[index].tipoDocu == 'V' ? Colors.red.shade50 : Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(2),
+                              border: Border.all(color: _braniVolume[index].tipoDocu == 'V' ? Colors.blue.shade200 : Colors.green.shade200, width: 0.5),
+                            ),
+                            child: Text(
+                              _braniVolume[index].tipoDocu,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: _braniVolume[index].tipoDocu == 'V' ? Colors.blue.shade800 : Colors.green.shade800,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(width: 2),
+
+                        // NUM PAG
+                        SizedBox(
+                          width: 35,
+                          height: rowHeight - 4,
+                          child: TextField(
+                            controller: _paginaControllers[index],
+                            focusNode: _paginaFocusNodes[index],
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.teal, height: 1.0),
+                            decoration: InputDecoration(
+                              hintText: 'pag',
+                              hintStyle: const TextStyle(fontSize: 8),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(2), borderSide: const BorderSide(color: Colors.grey, width: 0.3)),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 1, vertical: 4),
+                              isDense: true,
+                            ),
+                            keyboardType: TextInputType.number,
+                            onChanged: (value) => _braniVolume[index].numPag = value,
+                          ),
+                        ),
+
+                        const SizedBox(width: 4),
+
+                        // TITOLO
+                        Expanded(
+                          flex: 4,
+                          child: SizedBox(
+                            height: rowHeight - 4,
+                            child: TextField(
+                              controller: _titoloControllers[index],
+                              focusNode: _titoloFocusNodes[index],
+                              style: const TextStyle(fontSize: 10, height: 1.0),
+                              decoration: InputDecoration(
+                                hintText: _braniVolume[index].tipoDocu == 'V' ? 'Volume...' : 'Brano...',
+                                hintStyle: const TextStyle(fontSize: 9),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(2), borderSide: const BorderSide(color: Colors.grey, width: 0.3)),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                                isDense: true,
+                              ),
+                              onChanged: (value) => _braniVolume[index].titolo = value,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(width: 4),
+
+                        // AUTORE
+                        SizedBox(
+                          width: 120,
+                          height: rowHeight - 4,
+                          child: _buildAutoreDropdownCompact(
+                            value: _braniVolume[index].autore,
+                            isMobile: isMobile,
+                            onChanged: (value) {
+                              setState(() {
+                                _braniVolume[index].autore = value ?? '';
+                              });
+                            },
+                          ),
+                        ),
+
+                        const SizedBox(width: 4),
+
+                        // STRUMENTO
+                        SizedBox(
+                          width: 80,
+                          height: rowHeight - 4,
+                          child: _buildStrumentoAutocompleteCompact(
+                            value: _braniVolume[index].strumento,
+                            isMobile: isMobile,
+                            onChanged: (value) {
+                              setState(() {
+                                _braniVolume[index].strumento = value ?? '';
+                              });
+                            },
+                          ),
+                        ),
+
+                        const SizedBox(width: 4),
+
+                        // AZIONI
+                        SizedBox(
+                          width: 80,
+                          height: rowHeight - 4,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (index > 0)
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.picture_as_pdf,
+                                    size: 12,
+                                    color: _braniVolume[index].numPag.trim().isNotEmpty ? Colors.teal : Colors.grey,
+                                  ),
+                                  onPressed: _braniVolume[index].numPag.trim().isNotEmpty ? () => _openInPdf(index) : null,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
+                                  tooltip: 'Vai a pagina',
+                                ),
+                              IconButton(
+                                icon: const Icon(Icons.delete, size: 12, color: Colors.red),
+                                onPressed: index == 0 ? null : () => _rimuoviRiga(index),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
+                                tooltip: index == 0 ? 'Non cancellabile (Volume)' : 'Cancella',
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.add, size: 12, color: Colors.green),
+                                onPressed: () => _inserisciRigaDopo(index),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
+                                tooltip: 'Inserisci riga',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  _buildResponsiveButton(
+                    icon: Icons.add,
+                    label: 'NUOVO BRANO',
+                    color: Colors.teal,
+                    onPressed: _aggiungiRiga,
+                    isMobile: isMobile,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAutoreDropdownCompact({required String value, required bool isMobile, required Function(String?) onChanged}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Autocomplete<String>(
+          optionsBuilder: (TextEditingValue textEditingValue) {
+            if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
+            return _autoriList.where((option) => option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
+          },
+          onSelected: onChanged,
+          fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
+            if (value.isNotEmpty && textEditingController.text.isEmpty) {
+              textEditingController.text = value;
+            }
+            return TextField(
+              controller: textEditingController,
+              focusNode: focusNode,
+              onChanged: (newValue) {
+                if (!_autoriList.contains(newValue)) {
+                  onChanged(newValue);
+                }
+              },
+              style: const TextStyle(fontSize: 9, height: 1.0),
+              decoration: const InputDecoration(
+                hintText: 'Autore...',
+                hintStyle: TextStyle(fontSize: 8),
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 0),
+                isDense: true,
+                isCollapsed: true,
+              ),
+            );
+          },
+          optionsViewBuilder: (context, onSelected, options) {
+            return Align(
+              alignment: Alignment.topLeft,
+              child: Material(
+                elevation: 2.0,
+                child: SizedBox(
+                  width: constraints.maxWidth,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 100),
+                    child: ListView.builder(
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
+                      itemCount: options.length,
+                      itemBuilder: (context, i) {
+                        final option = options.elementAt(i);
+                        return Container(
+                          height: 24,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(option, style: const TextStyle(fontSize: 9), overflow: TextOverflow.ellipsis),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildStrumentoAutocompleteCompact({required String value, required bool isMobile, required Function(String?) onChanged}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Autocomplete<String>(
+          optionsBuilder: (TextEditingValue textEditingValue) {
+            if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
+            return _strumentiList.where((option) => option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
+          },
+          onSelected: onChanged,
+          fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
+            if (value.isNotEmpty && textEditingController.text.isEmpty) {
+              textEditingController.text = value;
+            }
+            return TextField(
+              controller: textEditingController,
+              focusNode: focusNode,
+              onChanged: (newValue) {
+                if (!_strumentiList.contains(newValue)) {
+                  onChanged(newValue);
+                }
+              },
+              style: const TextStyle(fontSize: 9, height: 1.0),
+              decoration: const InputDecoration(
+                hintText: '🎵',
+                hintStyle: TextStyle(fontSize: 8),
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 0),
+                isDense: true,
+                isCollapsed: true,
+              ),
+            );
+          },
+          optionsViewBuilder: (context, onSelected, options) {
+            return Align(
+              alignment: Alignment.topLeft,
+              child: Material(
+                elevation: 2.0,
+                child: SizedBox(
+                  width: constraints.maxWidth,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 100),
+                    child: ListView.builder(
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
+                      itemCount: options.length,
+                      itemBuilder: (context, i) {
+                        final option = options.elementAt(i);
+                        return Container(
+                          height: 24,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(option, style: const TextStyle(fontSize: 9), overflow: TextOverflow.ellipsis),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 }
 
-// CLASSE BRANOVOLUME
 class BranoVolume {
   int numero;
-  String pagina;
-  String pagDoc;
+  String tipoDocu;
+  String numPag;
+  String numOrig;
   String titolo;
   String autore;
   String strumento;
@@ -2690,8 +1807,9 @@ class BranoVolume {
 
   BranoVolume({
     required this.numero,
-    this.pagina = '',
-    this.pagDoc = '',
+    this.tipoDocu = '',
+    this.numPag = '',
+    this.numOrig = '',
     this.titolo = '',
     this.autore = '',
     this.strumento = '',
