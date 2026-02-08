@@ -936,6 +936,35 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       );
     }
   }
+  void _allineaNumeriPagina(int index) {
+    // Logica per allineare numeri pagina
+    print('📐 Allinea numeri pagina per indice: $index');
+
+    // Esempio: Normalizza il formato dei numeri
+    if (_braniVolume[index].numPag.isNotEmpty) {
+      final numPag = _braniVolume[index].numPag;
+
+      // Rimuovi spazi
+      String cleaned = numPag.trim();
+
+      // Se è un numero, assicurati che non abbia zeri iniziali non necessari
+      if (int.tryParse(cleaned) != null) {
+        cleaned = int.parse(cleaned).toString();
+      }
+
+      setState(() {
+        _braniVolume[index].numPag = cleaned;
+        _paginaControllers[index].text = cleaned;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Pagina allineata: $cleaned'),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    }
+  }
 
   Future<void> _selectPdfFile() async {
     try {
@@ -1406,9 +1435,276 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
+// Funzione per costruire una riga ultra-compatta
+  Widget _buildRigaBranoCompact(int index, bool isMobile, double rowHeight) {
+    final campoHeight = rowHeight * 0.65; // 65% dell'altezza riga
+
+    return Container(
+      height: rowHeight,
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: Colors.grey.shade300, width: 0.2)),
+        color: index.isEven ? Colors.white : Colors.grey.shade50,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // TIPO DOCU
+          SizedBox(
+            width: 26,
+            height: campoHeight,
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _braniVolume[index].tipoDocu == 'V'
+                    ? Colors.blue.shade50.withOpacity(0.7)
+                    : Colors.green.shade50.withOpacity(0.7),
+                borderRadius: BorderRadius.circular(1),
+                border: Border.all(
+                  color: _braniVolume[index].tipoDocu == 'V'
+                      ? Colors.blue.shade300
+                      : Colors.green.shade300,
+                  width: 0.2,
+                ),
+              ),
+              child: Text(
+                _braniVolume[index].tipoDocu,
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold,
+                  color: _braniVolume[index].tipoDocu == 'V'
+                      ? Colors.blue.shade800
+                      : Colors.green.shade800,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 1),
+
+          // NUM PAG
+          SizedBox(
+            width: 32,
+            height: campoHeight,
+            child: TextField(
+              controller: _paginaControllers[index],
+              focusNode: _paginaFocusNodes[index],
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.bold,
+                color: Colors.teal,
+                height: 1.0,
+              ),
+              decoration: InputDecoration(
+                hintText: 'pag',
+                hintStyle: const TextStyle(fontSize: 7),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(1),
+                  borderSide: const BorderSide(color: Colors.grey, width: 0.15),
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 1),
+                isDense: true,
+                isCollapsed: true,
+              ),
+              keyboardType: TextInputType.number,
+              onChanged: (value) => _braniVolume[index].numPag = value,
+            ),
+          ),
+
+          const SizedBox(width: 1),
+
+          // NUM ORIG
+          SizedBox(
+            width: 28,
+            height: campoHeight,
+            child: TextField(
+              controller: _pagDocControllers[index],
+              focusNode: _pagDocFocusNodes[index],
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 8,
+                color: Colors.purple,
+                height: 1.0,
+              ),
+              decoration: InputDecoration(
+                hintText: 'orig',
+                hintStyle: const TextStyle(fontSize: 6),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(1),
+                  borderSide: const BorderSide(color: Colors.grey, width: 0.15),
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 1),
+                isDense: true,
+                isCollapsed: true,
+              ),
+              onChanged: (value) => _braniVolume[index].numOrig = value,
+            ),
+          ),
+
+          const SizedBox(width: 2),
+
+          // TITOLO
+          Expanded(
+            flex: 3,
+            child: SizedBox(
+              height: campoHeight,
+              child: TextField(
+                controller: _titoloControllers[index],
+                focusNode: _titoloFocusNodes[index],
+                style: const TextStyle(fontSize: 9, height: 1.0),
+                decoration: InputDecoration(
+                  hintText: _braniVolume[index].tipoDocu == 'V' ? 'Volume...' : 'Brano...',
+                  hintStyle: const TextStyle(fontSize: 7),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(1),
+                    borderSide: const BorderSide(color: Colors.grey, width: 0.15),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                  isDense: true,
+                  isCollapsed: true,
+                ),
+                onChanged: (value) => _braniVolume[index].titolo = value,
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 2),
+
+          // AUTORE
+          SizedBox(
+            width: 95,
+            height: campoHeight,
+            child: _buildAutoreDropdownCompact(
+              value: _braniVolume[index].autore,
+              isMobile: isMobile,
+              ultraCompact: true,
+              onChanged: (value) {
+                setState(() {
+                  _braniVolume[index].autore = value ?? '';
+                });
+              },
+            ),
+          ),
+
+          const SizedBox(width: 2),
+
+          // STRUMENTO
+          SizedBox(
+            width: 65,
+            height: campoHeight,
+            child: _buildStrumentoAutocompleteCompact(
+              value: _braniVolume[index].strumento,
+              isMobile: isMobile,
+              ultraCompact: true,
+              onChanged: (value) {
+                setState(() {
+                  _braniVolume[index].strumento = value ?? '';
+                });
+              },
+            ),
+          ),
+
+          const SizedBox(width: 2),
+
+          // AZIONI
+          SizedBox(
+            width: 80,
+            height: campoHeight,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // PDF (solo per brani)
+                if (index > 0)
+                  IconButton(
+                    icon: Icon(
+                      Icons.picture_as_pdf,
+                      size: 9,
+                      color: _braniVolume[index].numPag.trim().isNotEmpty
+                          ? Colors.blue.shade700
+                          : Colors.grey.shade400,
+                    ),
+                    onPressed: _braniVolume[index].numPag.trim().isNotEmpty
+                        ? () => _openInPdf(index)
+                        : null,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 7,
+                      minHeight: 7,
+                      maxWidth: 10,
+                      maxHeight: 10,
+                    ),
+                    tooltip: 'Vai a pagina PDF',
+                    splashRadius: 5,
+                  ),
+
+                // ALLINEA
+                IconButton(
+                  icon: Icon(
+                    Icons.format_align_left,
+                    size: 9,
+                    color: Colors.orange.shade700,
+                  ),
+                  onPressed: () => _allineaNumeriPagina(index),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 7,
+                    minHeight: 7,
+                    maxWidth: 10,
+                    maxHeight: 10,
+                  ),
+                  tooltip: 'Allinea numeri pagina',
+                  splashRadius: 5,
+                ),
+
+                // CANCELLA
+                IconButton(
+                  icon: Icon(
+                    Icons.delete_outline,
+                    size: 9,
+                    color: index == 0 ? Colors.grey.shade400 : Colors.red.shade600,
+                  ),
+                  onPressed: index == 0 ? null : () => _rimuoviRiga(index),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 7,
+                    minHeight: 7,
+                    maxWidth: 10,
+                    maxHeight: 10,
+                  ),
+                  tooltip: index == 0 ? 'Non cancellabile (Volume)' : 'Cancella riga',
+                  splashRadius: 5,
+                ),
+
+                // INSERISCI
+                IconButton(
+                  icon: Icon(
+                    Icons.add_circle_outline,
+                    size: 9,
+                    color: Colors.green.shade600,
+                  ),
+                  onPressed: () => _inserisciRigaDopo(index),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 7,
+                    minHeight: 7,
+                    maxWidth: 10,
+                    maxHeight: 10,
+                  ),
+                  tooltip: 'Inserisci riga dopo',
+                  splashRadius: 5,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
   Widget _buildEditingStyleList() {
     final isMobile = MediaQuery.of(context).size.width < 768;
-    final rowHeight = isMobile ? 24.0 : 26.0;
+    final rowHeight = isMobile ? 18.0 : 20.0; // 👈 ULTRACOMPATTO: 18/20px
 
     if (_braniVolume.isEmpty || _paginaControllers.isEmpty) {
       return Card(
@@ -1416,7 +1712,15 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         margin: const EdgeInsets.all(8),
         child: Padding(
           padding: const EdgeInsets.all(8.0),
-          child: Center(child: Text('Nessun dato disponibile. Seleziona un PDF.', style: TextStyle(fontSize: isMobile ? 12 : 14, color: Colors.grey))),
+          child: Center(
+            child: Text(
+              'Nessun dato disponibile. Seleziona un PDF.',
+              style: TextStyle(
+                  fontSize: isMobile ? 12 : 14,
+                  color: Colors.grey
+              ),
+            ),
+          ),
         ),
       );
     }
@@ -1429,216 +1733,187 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // HEADER
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('SOMMARIO DEL VOLUME', style: TextStyle(fontSize: isMobile ? 12 : 14, fontWeight: FontWeight.bold, color: Colors.teal[800])),
+                  Text(
+                    'SOMMARIO DEL VOLUME',
+                    style: TextStyle(
+                      fontSize: isMobile ? 12 : 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.teal[800],
+                    ),
+                  ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: Colors.teal.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
-                    child: Text('${_braniVolume.length} elementi', style: TextStyle(fontSize: isMobile ? 10 : 12, fontWeight: FontWeight.bold, color: Colors.teal[800])),
+                    decoration: BoxDecoration(
+                      color: Colors.teal.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      '${_braniVolume.length} elementi',
+                      style: TextStyle(
+                        fontSize: isMobile ? 10 : 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.teal[800],
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
 
-            // TITOLI COLONNE
+            // INTESTAZIONI COLONNE ULTRACOMPATTE
             Container(
               height: rowHeight,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(3)),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
+                borderRadius: BorderRadius.circular(2),
+              ),
               child: Row(
                 children: [
-                  SizedBox(width: 35, child: const Text('TIPO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey), textAlign: TextAlign.center)),
+                  // TIPO
+                  SizedBox(
+                    width: 26,
+                    child: const Text(
+                      'TIPO',
+                      style: TextStyle(
+                        fontSize: 7,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(width: 1),
+
+                  // PAG.
+                  SizedBox(
+                    width: 32,
+                    child: const Text(
+                      'PAG.',
+                      style: TextStyle(
+                        fontSize: 7,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(width: 1),
+
+                  // ORIG
+                  SizedBox(
+                    width: 28,
+                    child: const Text(
+                      'ORIG',
+                      style: TextStyle(
+                        fontSize: 7,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                   const SizedBox(width: 2),
-                  SizedBox(width: 45, child: const Text('PAG.', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey), textAlign: TextAlign.center)),
+
+                  // TITOLO
+                  Expanded(
+                    flex: 3,
+                    child: const Text(
+                      'TITOLO',
+                      style: TextStyle(
+                        fontSize: 7,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                      ),
+                    ),
+                  ),
                   const SizedBox(width: 2),
-                  Expanded(flex: 4, child: const Text('TITOLO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey))),
+
+                  // AUTORE
+                  SizedBox(
+                    width: 95,
+                    child: const Text(
+                      'AUTORE',
+                      style: TextStyle(
+                        fontSize: 7,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                      ),
+                    ),
+                  ),
                   const SizedBox(width: 2),
-                  SizedBox(width: 120, child: const Text('AUTORE', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey))),
+
+                  // STRUMENTO
+                  SizedBox(
+                    width: 65,
+                    child: const Text(
+                      'STRUMENTO',
+                      style: TextStyle(
+                        fontSize: 7,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                      ),
+                    ),
+                  ),
                   const SizedBox(width: 2),
-                  SizedBox(width: 80, child: const Text('STRUMENTO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey))),
-                  const SizedBox(width: 2),
-                  SizedBox(width: 80, child: const Text('AZIONI', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey), textAlign: TextAlign.center)),
+
+                  // AZIONI
+                  SizedBox(
+                    width: 80,
+                    child: const Text(
+                      'AZIONI',
+                      style: TextStyle(
+                        fontSize: 7,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 ],
               ),
             ),
 
             const SizedBox(height: 2),
 
-            // LISTA RIGHE
+            // LISTA RIGHE ULTRACOMPATTE
             ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: isMobile ? 250.0 : 350.0),
+              constraints: BoxConstraints(
+                maxHeight: isMobile ? 350.0 : 450.0, // 👈 AUMENTATO per più righe
+              ),
               child: ListView.builder(
                 shrinkWrap: true,
                 itemCount: _braniVolume.length,
                 itemBuilder: (context, index) {
-                  if (index >= _braniVolume.length || index >= _paginaControllers.length || index >= _titoloControllers.length) {
+                  // Controllo sicurezza
+                  if (index >= _braniVolume.length ||
+                      index >= _paginaControllers.length ||
+                      index >= _titoloControllers.length ||
+                      index >= _pagDocControllers.length) {
                     return Container(
                       height: rowHeight,
                       color: Colors.red[50],
-                      child: Center(child: Text('Errore: indice $index fuori range', style: const TextStyle(fontSize: 10, color: Colors.red))),
+                      child: Center(
+                        child: Text(
+                          'Errore: indice $index fuori range',
+                          style: const TextStyle(fontSize: 9, color: Colors.red),
+                        ),
+                      ),
                     );
                   }
 
-                  return Container(
-                    height: rowHeight,
-                    decoration: BoxDecoration(
-                      border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 0.3)),
-                      color: index.isEven ? Colors.white : Colors.grey.shade50,
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      children: [
-                        // TIPO DOCU
-                        SizedBox(
-                          width: 25,
-                          height: rowHeight - 4,
-                          child: Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: _braniVolume[index].tipoDocu == 'V' ? Colors.red.shade50 : Colors.green.shade50,
-                              borderRadius: BorderRadius.circular(2),
-                              border: Border.all(color: _braniVolume[index].tipoDocu == 'V' ? Colors.blue.shade200 : Colors.green.shade200, width: 0.5),
-                            ),
-                            child: Text(
-                              _braniVolume[index].tipoDocu,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: _braniVolume[index].tipoDocu == 'V' ? Colors.blue.shade800 : Colors.green.shade800,
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(width: 2),
-
-                        // NUM PAG
-                        SizedBox(
-                          width: 35,
-                          height: rowHeight - 4,
-                          child: TextField(
-                            controller: _paginaControllers[index],
-                            focusNode: _paginaFocusNodes[index],
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.teal, height: 1.0),
-                            decoration: InputDecoration(
-                              hintText: 'pag',
-                              hintStyle: const TextStyle(fontSize: 8),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(2), borderSide: const BorderSide(color: Colors.grey, width: 0.3)),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 1, vertical: 4),
-                              isDense: true,
-                            ),
-                            keyboardType: TextInputType.number,
-                            onChanged: (value) => _braniVolume[index].numPag = value,
-                          ),
-                        ),
-
-                        const SizedBox(width: 4),
-
-                        // TITOLO
-                        Expanded(
-                          flex: 4,
-                          child: SizedBox(
-                            height: rowHeight - 4,
-                            child: TextField(
-                              controller: _titoloControllers[index],
-                              focusNode: _titoloFocusNodes[index],
-                              style: const TextStyle(fontSize: 10, height: 1.0),
-                              decoration: InputDecoration(
-                                hintText: _braniVolume[index].tipoDocu == 'V' ? 'Volume...' : 'Brano...',
-                                hintStyle: const TextStyle(fontSize: 9),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(2), borderSide: const BorderSide(color: Colors.grey, width: 0.3)),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                                isDense: true,
-                              ),
-                              onChanged: (value) => _braniVolume[index].titolo = value,
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(width: 4),
-
-                        // AUTORE
-                        SizedBox(
-                          width: 120,
-                          height: rowHeight - 4,
-                          child: _buildAutoreDropdownCompact(
-                            value: _braniVolume[index].autore,
-                            isMobile: isMobile,
-                            onChanged: (value) {
-                              setState(() {
-                                _braniVolume[index].autore = value ?? '';
-                              });
-                            },
-                          ),
-                        ),
-
-                        const SizedBox(width: 4),
-
-                        // STRUMENTO
-                        SizedBox(
-                          width: 80,
-                          height: rowHeight - 4,
-                          child: _buildStrumentoAutocompleteCompact(
-                            value: _braniVolume[index].strumento,
-                            isMobile: isMobile,
-                            onChanged: (value) {
-                              setState(() {
-                                _braniVolume[index].strumento = value ?? '';
-                              });
-                            },
-                          ),
-                        ),
-
-                        const SizedBox(width: 4),
-
-                        // AZIONI
-                        SizedBox(
-                          width: 80,
-                          height: rowHeight - 4,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (index > 0)
-                                IconButton(
-                                  icon: Icon(
-                                    Icons.picture_as_pdf,
-                                    size: 12,
-                                    color: _braniVolume[index].numPag.trim().isNotEmpty ? Colors.teal : Colors.grey,
-                                  ),
-                                  onPressed: _braniVolume[index].numPag.trim().isNotEmpty ? () => _openInPdf(index) : null,
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
-                                  tooltip: 'Vai a pagina',
-                                ),
-                              IconButton(
-                                icon: const Icon(Icons.delete, size: 12, color: Colors.red),
-                                onPressed: index == 0 ? null : () => _rimuoviRiga(index),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
-                                tooltip: index == 0 ? 'Non cancellabile (Volume)' : 'Cancella',
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.add, size: 12, color: Colors.green),
-                                onPressed: () => _inserisciRigaDopo(index),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
-                                tooltip: 'Inserisci riga',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
+                  return _buildRigaBranoCompact(index, isMobile, rowHeight);
                 },
               ),
             ),
 
+            // FOOTER
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Row(
@@ -1660,36 +1935,57 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  Widget _buildAutoreDropdownCompact({required String value, required bool isMobile, required Function(String?) onChanged}) {
+// Versione ultra-compatta per Autore
+  Widget _buildAutoreDropdownCompact({
+    required String value,
+    required bool isMobile,
+    required Function(String?) onChanged,
+    bool ultraCompact = false,
+  }) {
     return LayoutBuilder(
       builder: (context, constraints) {
         return Autocomplete<String>(
           optionsBuilder: (TextEditingValue textEditingValue) {
-            if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
-            return _autoriList.where((option) => option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
+            if (textEditingValue.text.isEmpty) {
+              return _autoriList.where((item) => item.isNotEmpty);
+            }
+            return _autoriList.where((option) =>
+                option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
           },
-          onSelected: onChanged,
+          onSelected: (String selectedValue) {
+            // 👇 QUESTA È LA CHIAVE: Chiama onChanged con il valore selezionato
+            onChanged(selectedValue);
+          },
           fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
-            if (value.isNotEmpty && textEditingController.text.isEmpty) {
+            // 👇 IMPOSTA IL VALORE INIZIALE CORRETTAMENTE
+            if (textEditingController.text.isEmpty && value.isNotEmpty) {
               textEditingController.text = value;
             }
+
             return TextField(
               controller: textEditingController,
               focusNode: focusNode,
-              onChanged: (newValue) {
-                if (!_autoriList.contains(newValue)) {
-                  onChanged(newValue);
-                }
-              },
-              style: const TextStyle(fontSize: 9, height: 1.0),
-              decoration: const InputDecoration(
+              style: TextStyle(
+                fontSize: ultraCompact ? 8 : 9,
+                height: 1.0,
+              ),
+              decoration: InputDecoration(
                 hintText: 'Autore...',
-                hintStyle: TextStyle(fontSize: 8),
+                hintStyle: TextStyle(fontSize: ultraCompact ? 6 : 7),
                 border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 0),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: ultraCompact ? 1 : 2,
+                  vertical: 0,
+                ),
                 isDense: true,
                 isCollapsed: true,
               ),
+              // 👇 RIMUOVI onChanged DA QUI - Lascia che Autocomplete gestisca la selezione
+              // onChanged: (newValue) {
+              //   if (!_autoriList.contains(newValue)) {
+              //     onChanged(newValue);
+              //   }
+              // },
             );
           },
           optionsViewBuilder: (context, onSelected, options) {
@@ -1700,19 +1996,36 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                 child: SizedBox(
                   width: constraints.maxWidth,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 100),
+                    constraints: BoxConstraints(maxHeight: ultraCompact ? 120 : 150),
                     child: ListView.builder(
                       padding: EdgeInsets.zero,
                       shrinkWrap: true,
                       itemCount: options.length,
                       itemBuilder: (context, i) {
                         final option = options.elementAt(i);
-                        return Container(
-                          height: 24,
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(option, style: const TextStyle(fontSize: 9), overflow: TextOverflow.ellipsis),
+                        return GestureDetector(
+                          onTap: () {
+                            onSelected(option); // 👈 QUESTO TRIGGERA onSelected
+                          },
+                          child: Container(
+                            height: ultraCompact ? 20 : 22,
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            decoration: BoxDecoration(
+                              border: i < options.length - 1
+                                  ? Border(bottom: BorderSide(color: Colors.grey.shade200))
+                                  : null,
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                option,
+                                style: TextStyle(
+                                  fontSize: ultraCompact ? 7 : 8,
+                                  color: Colors.black87,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                           ),
                         );
                       },
@@ -1727,36 +2040,55 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
     );
   }
 
-  Widget _buildStrumentoAutocompleteCompact({required String value, required bool isMobile, required Function(String?) onChanged}) {
+// Versione ultra-compatta per Strumento (simile a Autore)
+  Widget _buildStrumentoAutocompleteCompact({
+    required String value,
+    required bool isMobile,
+    required Function(String?) onChanged,
+    bool ultraCompact = false,
+  }) {
     return LayoutBuilder(
       builder: (context, constraints) {
         return Autocomplete<String>(
           optionsBuilder: (TextEditingValue textEditingValue) {
-            if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
-            return _strumentiList.where((option) => option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
+            if (textEditingValue.text.isEmpty) {
+              return _strumentiList.where((item) => item.isNotEmpty);
+            }
+            return _strumentiList.where((option) =>
+                option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
           },
-          onSelected: onChanged,
+          onSelected: (String selectedValue) {
+            // 👇 STESSO PATTERN DI AUTORE
+            onChanged(selectedValue);
+          },
           fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
-            if (value.isNotEmpty && textEditingController.text.isEmpty) {
+            // 👇 IMPOSTA IL VALORE INIZIALE CORRETTAMENTE
+            if (textEditingController.text.isEmpty && value.isNotEmpty) {
               textEditingController.text = value;
             }
+
             return TextField(
               controller: textEditingController,
               focusNode: focusNode,
-              onChanged: (newValue) {
-                if (!_strumentiList.contains(newValue)) {
-                  onChanged(newValue);
-                }
-              },
-              style: const TextStyle(fontSize: 9, height: 1.0),
-              decoration: const InputDecoration(
+              style: TextStyle(
+                fontSize: ultraCompact ? 8 : 9,
+                height: 1.0,
+              ),
+              decoration: InputDecoration(
                 hintText: '🎵',
-                hintStyle: TextStyle(fontSize: 8),
+                hintStyle: TextStyle(
+                  fontSize: ultraCompact ? 6 : 7,
+                  color: Colors.grey,
+                ),
                 border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 0),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: ultraCompact ? 1 : 2,
+                  vertical: 0,
+                ),
                 isDense: true,
                 isCollapsed: true,
               ),
+              // 👇 NESSUN onChanged QUI - Uguale ad Autore
             );
           },
           optionsViewBuilder: (context, onSelected, options) {
@@ -1767,19 +2099,36 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                 child: SizedBox(
                   width: constraints.maxWidth,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 100),
+                    constraints: BoxConstraints(maxHeight: ultraCompact ? 120 : 150),
                     child: ListView.builder(
                       padding: EdgeInsets.zero,
                       shrinkWrap: true,
                       itemCount: options.length,
                       itemBuilder: (context, i) {
                         final option = options.elementAt(i);
-                        return Container(
-                          height: 24,
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(option, style: const TextStyle(fontSize: 9), overflow: TextOverflow.ellipsis),
+                        return GestureDetector(
+                          onTap: () {
+                            onSelected(option); // 👈 STESSO MECCANISMO
+                          },
+                          child: Container(
+                            height: ultraCompact ? 20 : 22,
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            decoration: BoxDecoration(
+                              border: i < options.length - 1
+                                  ? Border(bottom: BorderSide(color: Colors.grey.shade200))
+                                  : null,
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                option,
+                                style: TextStyle(
+                                  fontSize: ultraCompact ? 7 : 8,
+                                  color: Colors.black87,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                           ),
                         );
                       },
