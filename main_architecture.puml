@@ -1,55 +1,80 @@
 ﻿@startuml
-title LiveScore - Main Screens Architecture
+title LiveScore - Main Screens & PDF Integration Architecture
+
 skinparam component {
     BackgroundColor White
     BorderColor DarkGray
     ArrowColor #666666
 }
+
 skinparam node {
     BackgroundColor<<Core>> #FFEBCD
     BackgroundColor<<Utility>> #E6E6FA
-    BackgroundColor<<Data>> #F0FFF0
-}
-component "CsvViewerScreen" <<Core>>
-component "MainScreen" <<Core>>
-component "DashboardScreen" <<Core>>
-
-rectangle "Services" {
-  component "DatabaseHelper"
-  component "DatabaseService"
-  component "PdfExtractorService"
-  component "DatabaseService"
-  component "DatabaseService"
-  component "DatabaseService"
-  component "PdfCatalogService"
+    BackgroundColor<<Service>> #F0FFF0
 }
 
-database "Models" {
-  component "Brano"
+' ========== SCREENS ==========
+package "UI Screens" {
+  component "MainScreen" <<Core>>
+  component "DashboardScreen" <<Core>>
+  component "CsvViewerScreen" <<Core>>
+  component "ProduciSommarioPdfScreen" <<Core>>
+  component "GestioneVariazioniScreen" <<Core>>
+  component "FunzioniVariazioneDatiScreen" <<Core>>
 }
-' ========== MAIN RELATIONSHIPS ==========
-CsvViewerScreen --> DatabaseService : queries
-MainScreen --> DatabaseService : manages
+
+' ========== WIDGETS ==========
+package "Reusable Widgets" {
+  component "PdfViewerSfWidget\n(Syncfusion)" <<Utility>>
+  component "PdfViewerWidget\n(pdfx)" <<Utility>>
+}
+
+' ========== SERVICES & UTILS ==========
+package "Core Services" {
+  component "DatabaseService" <<Service>>
+  component "PdfAnalyzerService" <<Service>>
+  component "PdfRealExtractorWindows" <<Service>>
+  component "FileOpener" <<Utility>>
+}
+
+database "Data" {
+  component "SQLite DB"
+  component "PDF Cache\n(Temp Folder)"
+}
+
+' ========== RELATIONSHIPS ==========
+
+' Navigation & Flow
+MainScreen --> DashboardScreen
+MainScreen --> CsvViewerScreen
+MainScreen --> ProduciSommarioPdfScreen
+MainScreen --> GestioneVariazioniScreen
+
+' PDF Logic
+ProduciSommarioPdfScreen --> PdfAnalyzerService : extracts data
+PdfAnalyzerService --> PdfRealExtractorWindows : uses
+ProduciSommarioPdfScreen --> PdfViewerSfWidget : previews PDF
+
+' File Opening Logic (The new bridge)
+CsvViewerScreen --> FileOpener : calls
+FunzioniVariazioneDatiScreen --> FileOpener : calls
+FileOpener --> PdfViewerSfWidget : opens internal PDF
+FileOpener --> "System Opener" : external fallback
+
+' Database
 DashboardScreen --> DatabaseService : monitors
+DatabaseService --> "SQLite DB" : queries/updates
 
-DatabaseService --> DatabaseHelper : uses
-DatabaseService --> Brano : handles
-DatabaseService --> "SQLite DB" : accesses
-
-' ========== DATA FLOW ==========
-User --> CsvViewerScreen : views CSV
-User --> MainScreen : manages DB
-User --> DashboardScreen : monitors
-
-CsvViewerScreen --> Brano : displays
-MainScreen --> "SQLite DB" : modifies
+' File System
+PdfViewerSfWidget --> "PDF Cache" : reads
+PdfAnalyzerService --> "PDF Cache" : cleans/writes
 
 ' ========== LEGEND ==========
 legend right
   <color:#FFEBCD>■</color> Core Screen
-  <color:#E6E6FA>■</color> Services
-  <color:#F0FFF0>■</color> Data/Models
-  --> : dependency/interaction
+  <color:#E6E6FA>■</color> Utility / Widget
+  <color:#F0FFF0>■</color> Service
+  --> : interaction / dependency
 endlegend
 
 @enduml

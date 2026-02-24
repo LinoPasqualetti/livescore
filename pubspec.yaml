@@ -30,7 +30,7 @@ dependencies:
   # File Operations
   file_picker: ^10.3.7
   open_file: ^3.4.3
-
+  excel: ^4.0.0  # Per leggere file Excel
   # CSV Processing
   csv: ^6.0.0
 
@@ -61,6 +61,7 @@ dependencies:
 
   # UI Components aggiuntive
   syncfusion_flutter_pdfviewer: ^32.1.23
+  pdfrx: ^1.0.11  # Assicurati di usare l'ultima versione
   flutter_typeahead: 4.3.2  # RIMUOVI ^ (versione esatta)
   dropdown_button2: ^2.3.9
   dropdown_search: ^6.0.1

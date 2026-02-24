@@ -6,6 +6,7 @@ import 'package:livescore/screens/dichiarazione_file_volume_screen.dart';
 import 'package:livescore/screens/popola_cataloghi_screen.dart';
 import 'package:livescore/screens/gestione_indici_screen.dart';
 import 'package:livescore/screens/esporta_catalogo_csv_screen.dart';
+import 'package:livescore/screens/csv_viewer_screen.dart';
 
 // ENUM per la posizione della sidebar
 enum SidebarPosition {
@@ -263,8 +264,9 @@ class _PersistentSidebarState extends State<PersistentSidebar> {
           children: [
             _buildSidebarItem(
               icon: Icons.tune,
-              label: 'Gestione Sommari',
-              onTap: () => _navigateTo(context, const GestioneIndiciScreen()),
+              label: 'Visione  Sommari',
+             // onTap: () => _navigateTo(context, const GestioneIndiciScreen()),
+                onTap: () => _navigateTo(context, const CsvViewerScreen()),
             ),
             _buildSidebarItem(
               icon: Icons.file_download,

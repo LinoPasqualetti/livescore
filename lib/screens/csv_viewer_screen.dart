@@ -337,7 +337,6 @@ class _CsvViewerScreenState extends State<CsvViewerScreen>
     for (int i = 0; i < headers.length; i++) {
       String headerFromFile = headers[i].toString().trim().toLowerCase();
 
-      // Mappatura completa come nel vecchio codice
       const keys = {
         'idbra': 'IdBra',
         'tipomulti': 'TipoMulti',
@@ -348,6 +347,9 @@ class _CsvViewerScreenState extends State<CsvViewerScreen>
         'archivioprovenienza': 'ArchivioProvenienza',
         'volume': 'Volume',
         'numpag': 'NumPag',
+        'pagina': 'NumPag',        // 🔴 Mappa 'pagina' a 'NumPag'
+        'page': 'NumPag',           // 🔴 Mappa 'page' a 'NumPag'
+        'livello': 'Livello',       // 🔴 Per eventuale uso futuro
         'numorig': 'NumOrig',
         'primolink': 'PrimoLink',
         'idvolume': 'IdVolume',
@@ -355,7 +357,6 @@ class _CsvViewerScreenState extends State<CsvViewerScreen>
         'percresto': 'PercResto'
       };
 
-      // Controlla ogni possibile chiave
       keys.forEach((key, value) {
         if (headerFromFile.contains(key) && !map.containsKey(value)) {
           map[value] = i;
@@ -364,7 +365,6 @@ class _CsvViewerScreenState extends State<CsvViewerScreen>
       });
     }
 
-    // Debug mappa
     print("\n🗺️  MAPPA COLONNE FINALE:");
     map.forEach((key, value) {
       String headerName = value < headers.length ? headers[value] : 'N/A';

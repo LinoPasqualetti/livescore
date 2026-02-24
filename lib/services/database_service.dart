@@ -141,7 +141,7 @@ class DatabaseService with ChangeNotifier {
       }
 
     } catch (e) {
-      debugPrint('âš ï¸ Errore migrazione: $e');
+      debugPrint('⚠️ Errore migrazione: $e');
     }
   }
 
@@ -179,15 +179,15 @@ class DatabaseService with ChangeNotifier {
 
       if (_activeCatalogDbName.isNotEmpty) {
         final dbPath = p.join(_databasePath, _activeCatalogDbName);
-        debugPrint('ðŸ“‚ Tentativo di aprire database: $dbPath');
+        debugPrint('📂 Tentativo di aprire database: $dbPath');
 
         _dbCatalogoAttivo = await openDatabase(dbPath);
-        debugPrint('ðŸŽ¯ Catalogo attivo caricato: $_activeCatalogDbName');
+        debugPrint('🎯 Catalogo attivo caricato: $_activeCatalogDbName');
 
         await _diagnosticaImmediataDatabase();
       }
     } catch (e) {
-      debugPrint('âŒ Errore caricamento catalogo: $e');
+      debugPrint('❌ Errore caricamento catalogo: $e');
     }
   }
 
@@ -195,14 +195,14 @@ class DatabaseService with ChangeNotifier {
     if (_dbCatalogoAttivo == null) return;
 
     try {
-      debugPrint('\n DIAGNOSTICA IMMEDIATA DATABASE');
+      debugPrint('\n🔍 DIAGNOSTICA IMMEDIATA DATABASE');
       debugPrint('==================================');
 
       final tables = await _dbCatalogoAttivo!.rawQuery(
           "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
       );
 
-      debugPrint('ðŸ“‹ Tabelle nel database:');
+      debugPrint('📋 Tabelle nel database:');
       for (final table in tables) {
         debugPrint('   - ${table['name']}');
       }
@@ -213,7 +213,7 @@ class DatabaseService with ChangeNotifier {
       final numSpartiti = countSpartiti.first['count'] as int? ?? 0;
       final numFTS = countFTS.first['count'] as int? ?? 0;
 
-      debugPrint('ðŸ“Š Conteggio record:');
+      debugPrint('📊 Conteggio record:');
       debugPrint('   - spartiti: $numSpartiti');
       debugPrint('   - spartiti_fts: $numFTS');
 
@@ -227,7 +227,7 @@ class DatabaseService with ChangeNotifier {
         }
       }
 
-      debugPrint('\nðŸ§ª TEST RICERCA BASE:');
+      debugPrint('\n🧪 TEST RICERCA BASE:');
       final testResults = await _dbCatalogoAttivo!.rawQuery('''
         SELECT titolo, autore FROM spartiti 
         WHERE titolo LIKE '%test%' OR autore LIKE '%test%' 
@@ -241,7 +241,7 @@ class DatabaseService with ChangeNotifier {
         }
       }
 
-      debugPrint('\nðŸ§ª TEST RICERCA FTS:');
+      debugPrint('\n🧪 TEST RICERCA FTS:');
       try {
         final testFTS = await _dbCatalogoAttivo!.rawQuery('''
           SELECT s.titolo, s.autore 
@@ -257,16 +257,16 @@ class DatabaseService with ChangeNotifier {
             debugPrint('   ${i + 1}. ${testFTS[i]['titolo']} - ${testFTS[i]['autore']}');
           }
         } else {
-          debugPrint('   âš ï¸ Nessun risultato FTS');
+          debugPrint('   ⚠️ Nessun risultato FTS');
         }
       } catch (e) {
-        debugPrint('   âŒ Errore ricerca FTS: $e');
+        debugPrint('   ❌ Errore ricerca FTS: $e');
       }
 
-      debugPrint('âœ… Diagnostica completata\n');
+      debugPrint('✅ Diagnostica completata\n');
 
     } catch (e) {
-      debugPrint('âŒ Errore diagnostica database: $e');
+      debugPrint('❌ Errore diagnostica database: $e');
     }
   }
 
@@ -313,11 +313,11 @@ class DatabaseService with ChangeNotifier {
   Future<void> synchronizeCatalogs() async {
     if (_dbGlobale == null) return;
 
-    debugPrint('ðŸ”„ Sincronizzazione cataloghi...');
+    debugPrint('🔄 Sincronizzazione cataloghi...');
 
     try {
       final cataloghi = await _dbGlobale!.query('elenco_cataloghi');
-      debugPrint('ðŸ“‹ Cataloghi nel DB globale: ${cataloghi.length}');
+      debugPrint('📋 Cataloghi nel DB globale: ${cataloghi.length}');
 
       for (final catalogo in cataloghi) {
         final dbName = catalogo['nome_file_db'] as String?;
@@ -327,7 +327,7 @@ class DatabaseService with ChangeNotifier {
           final dbPath = p.join(_databasePath, dbName);
 
           if (!await File(dbPath).exists()) {
-            debugPrint('ðŸ“ Database non trovato: $nomeCatalogo ($dbName)');
+            debugPrint('📁 Database non trovato: $nomeCatalogo ($dbName)');
 
             if (dbName == _vecchioDbName) {
               await _creaSchemaECopiaDatiConTrigger(dbName);
@@ -335,15 +335,15 @@ class DatabaseService with ChangeNotifier {
               await createCatalogoDatabase(dbName);
             }
           } else {
-            debugPrint('âœ… Database esiste: $nomeCatalogo');
+            debugPrint('✅ Database esiste: $nomeCatalogo');
           }
         }
       }
 
-      debugPrint('âœ… Sincronizzazione cataloghi completata');
+      debugPrint('✅ Sincronizzazione cataloghi completata');
 
     } catch (e) {
-      debugPrint('âŒ Errore sincronizzazione cataloghi: $e');
+      debugPrint('❌ Errore sincronizzazione cataloghi: $e');
     }
   }
   /// Ottimizza il database (compatta, ricostruisce indici, VACUUM)
@@ -531,7 +531,7 @@ class DatabaseService with ChangeNotifier {
 
       return csvFiles;
     } catch (e) {
-      debugPrint('âŒ Errore lettura file temporanei: $e');
+      debugPrint('❌ Errore lettura file temporanei: $e');
       return [];
     }
   }
@@ -546,23 +546,23 @@ class DatabaseService with ChangeNotifier {
     final dbPath = p.join(_databasePath, dbName);
 
     try {
-      debugPrint('\n CREAZIONE DATABASE CON TRIGGER ATTIVI');
+      debugPrint('\n🏗️ CREAZIONE DATABASE CON TRIGGER ATTIVI');
       debugPrint('=========================================');
 
-      debugPrint(' Creazione schema con trigger FTS...');
+      debugPrint('🔧 Creazione schema con trigger FTS...');
       await createCatalogoDatabase(dbName);
 
       final db = await openDatabase(dbPath);
 
-      debugPrint('Copia dati con indicizzazione automatica...');
+      debugPrint('📋 Copia dati con indicizzazione automatica...');
       await _copiaDatiDaAssetConIndicizzazioneAutomatica(db, dbName);
 
       await db.close();
 
-      debugPrint('âœ… Database creato con successo');
+      debugPrint('✅ Database creato con successo');
 
     } catch (e) {
-      debugPrint(' Errore creazione database: $e');
+      debugPrint('❌ Errore creazione database: $e');
       await createCatalogoDatabase(dbName);
     }
   }
@@ -883,11 +883,11 @@ FROM spartiti
   Future<void> syncAllCatalogCounts() async {
     try {
       if (_dbGlobale == null) {
-        debugPrint('âŒ Database globale non disponibile');
+        debugPrint('❌ Database globale non disponibile');
         return;
       }
 
-      debugPrint('\nðŸ”„ Sincronizzazione conteggi cataloghi');
+      debugPrint('\n🔄 Sincronizzazione conteggi cataloghi');
       debugPrint('=====================================');
 
       final cataloghi = await _dbGlobale!.query('elenco_cataloghi');
@@ -902,27 +902,27 @@ FROM spartiti
 
             if (await File(dbPath).exists()) {
               final db = await openDatabase(dbPath, readOnly: true);
-final countResult = await db.rawQuery('SELECT COUNT(*) as count FROM spartiti');
-final count = countResult.first['count'] as int? ?? 0;
+              final countResult = await db.rawQuery('SELECT COUNT(*) as count FROM spartiti');
+              final count = countResult.first['count'] as int? ?? 0;
 // await db.close(); //  RIMOSSO - causava chiusure accidentali
 
               await _updateCatalogCount(dbName, count);
 
-              debugPrint('âœ… $nomeCatalogo ($dbName): $count brani');
+              debugPrint('✅ $nomeCatalogo ($dbName): $count brani');
             } else {
-              debugPrint('âš ï¸ $nomeCatalogo: database non trovato');
+              debugPrint('⚠️ $nomeCatalogo: database non trovato');
               await _updateCatalogCount(dbName, 0);
             }
           } catch (e) {
-            debugPrint('âŒ Errore sincronizzazione $nomeCatalogo: $e');
+            debugPrint('❌ Errore sincronizzazione $nomeCatalogo: $e');
           }
         }
       }
 
-      debugPrint('âœ… Sincronizzazione conteggi completata');
+      debugPrint('✅ Sincronizzazione conteggi completata');
 
     } catch (e) {
-      debugPrint('âŒ Errore sincronizzazione globale: $e');
+      debugPrint('❌ Errore sincronizzazione globale: $e');
     }
   }
 
@@ -930,11 +930,11 @@ final count = countResult.first['count'] as int? ?? 0;
     final dbPath = p.join(_databasePath, dbName);
     final db = await openDatabase(dbPath, version: 1, onCreate: _creaSchemaCatalogoCompleto);
     await db.close();
-    debugPrint('âœ… Database catalogo creato: $dbName');
+    debugPrint('✅ Database catalogo creato: $dbName');
   }
 
   Future<void> _creaSchemaCatalogoCompleto(Database db, int version) async {
-    debugPrint('ðŸ—ï¸ Creazione schema catalogo COMPLETO...');
+    debugPrint('🏗️ Creazione schema catalogo COMPLETO...');
 
     await db.execute('''
       CREATE TABLE IF NOT EXISTS spartiti (
@@ -974,7 +974,7 @@ final count = countResult.first['count'] as int? ?? 0;
     await db.execute('CREATE INDEX IF NOT EXISTS idx_spartiti_volume ON spartiti(volume)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_spartiti_archivio ON spartiti(ArchivioProvenienza)');
 
-    debugPrint('âœ… Schema catalogo completo creato');
+    debugPrint('✅ Schema catalogo completo creato');
   }
 
   Future<void> _creaTriggerFTS(Database db) async {
@@ -1009,20 +1009,20 @@ final count = countResult.first['count'] as int? ?? 0;
         END
       ''');
 
-      debugPrint('âœ… Trigger FTS creati');
+      debugPrint('✅ Trigger FTS creati');
     } catch (e) {
-      debugPrint('âŒ Errore creazione trigger FTS: $e');
+      debugPrint('❌ Errore creazione trigger FTS: $e');
     }
   }
 
   Future<void> risincronizzaFTSCompleta({Function(double)? onProgress}) async {
     if (_activeCatalogDbName.isEmpty) {
-      debugPrint('âŒ Nessun catalogo attivo');
+      debugPrint('❌ Nessun catalogo attivo');
       return;
     }
 
     try {
-      debugPrint('\nðŸŽ¯ REINDICIZZAZIONE FTS MANUALE');
+      debugPrint('\n🎯 REINDICIZZAZIONE FTS MANUALE');
       debugPrint('===============================');
 
       final dbPath = p.join(_databasePath, _activeCatalogDbName);
@@ -1037,7 +1037,7 @@ final count = countResult.first['count'] as int? ?? 0;
       final countResult = await db.rawQuery('SELECT COUNT(*) as count FROM spartiti');
       final total = countResult.first['count'] as int? ?? 0;
 
-      debugPrint('ðŸ”„ Ricopiando $total record...');
+      debugPrint('🔄 Ricopiando $total record...');
 
       int reindexed = 0;
       await db.transaction((txn) async {
@@ -1064,7 +1064,7 @@ final count = countResult.first['count'] as int? ?? 0;
           }
 
           if (reindexed % 1000 == 0) {
-            debugPrint('   ðŸ“¦ Reindicizzati $reindexed/$total record...');
+            debugPrint('   📦 Reindicizzati $reindexed/$total record...');
           }
         }
       });
@@ -1075,43 +1075,43 @@ final count = countResult.first['count'] as int? ?? 0;
 
 // await db.close(); //  RIMOSSO - il database è già gestito da _dbCatalogoAttivo
 
-      debugPrint('âœ… Reindicizzazione completata: $reindexed record');
-      debugPrint('ðŸ“Š Conteggio aggiornato: $total brani nel catalogo');
+      debugPrint('✅ Reindicizzazione completata: $reindexed record');
+      debugPrint('📊 Conteggio aggiornato: $total brani nel catalogo');
 
       notifyListeners();
 
     } catch (e) {
-      debugPrint('âŒ Errore reindicizzazione: $e');
+      debugPrint('❌ Errore reindicizzazione: $e');
     }
   }
 
   // ============================ METODI DI RICERCA ============================
 
   Future<List<Map<String, dynamic>>> searchFTS(String query) async {
-    debugPrint('\n INIZIO RICERCA FTS - Stato: ${_dbCatalogoAttivo?.isOpen ?? "null"}');
+    debugPrint('\n🔍 INIZIO RICERCA FTS - Stato: ${_dbCatalogoAttivo?.isOpen ?? "null"}');
 
     // FORZA RIAPERTURA SE NECESSARIO
     if (_dbCatalogoAttivo == null || !_dbCatalogoAttivo!.isOpen) {
-      debugPrint('Riapertura database per ricerca...');
+      debugPrint('🔄 Riapertura database per ricerca...');
       await _caricaCatalogoAttivo();
 
       if (_dbCatalogoAttivo == null || !_dbCatalogoAttivo!.isOpen) {
-        debugPrint('CRITICO: Impossibile aprire database');
+        debugPrint('❌ CRITICO: Impossibile aprire database');
         return [];
       }
     }
     if (_dbCatalogoAttivo == null) {
-      debugPrint('Database catalogo non caricato');
+      debugPrint('❌ Database catalogo non caricato');
       return [];
     }
 
     if (query.isEmpty) {
-      debugPrint('Query vuota');
+      debugPrint('ℹ️ Query vuota');
       return [];
     }
 
     try {
-      debugPrint('\n RICERCA FTS INIZIATA ');
+      debugPrint('\n🔍 RICERCA FTS INIZIATA ');
       debugPrint('Query: "$query"');
       debugPrint('Database attivo: $_activeCatalogDbName');
 
@@ -1121,18 +1121,18 @@ final count = countResult.first['count'] as int? ?? 0;
       final numSpartiti = countSpartiti.first['count'] as int? ?? 0;
       final numFTS = countFTS.first['count'] as int? ?? 0;
 
-      debugPrint('Stato database:');
+      debugPrint('📊 Stato database:');
       debugPrint('   - Record in spartiti: $numSpartiti');
       debugPrint('   - Record in spartiti_fts: $numFTS');
 
       if (numSpartiti == 0) {
-        debugPrint('Database spartiti vuoto!');
+        debugPrint('ℹ️ Database spartiti vuoto!');
         return [];
       }
 
       if (numFTS == 0) {
-        debugPrint('Tabella FTS vuota! Ricerca non funzionerà');
-        debugPrint('ðŸ’¡ Usare il bottone "Reindicizza FTS"');
+        debugPrint('⚠️ Tabella FTS vuota! Ricerca non funzionerà');
+        debugPrint('💡 Usare il bottone "Reindicizza FTS"');
         return await _searchFallback(query);
       }
 
@@ -1145,7 +1145,7 @@ final count = countResult.first['count'] as int? ?? 0;
         LIMIT 1000
       ''';
 
-      debugPrint('Query FTS eseguita:');
+      debugPrint('📝 Query FTS eseguita:');
       debugPrint('   SQL: $ftsQuery');
       debugPrint('   Parametri: ["$query"]');
 
@@ -1153,17 +1153,17 @@ final count = countResult.first['count'] as int? ?? 0;
       final results = await _dbCatalogoAttivo!.rawQuery(ftsQuery, [query]);
       stopwatch.stop();
 
-      debugPrint('Tempo esecuzione: ${stopwatch.elapsedMilliseconds}ms');
-      debugPrint('Risultati trovati: ${results.length}');
+      debugPrint('⏱️ Tempo esecuzione: ${stopwatch.elapsedMilliseconds}ms');
+      debugPrint('📊 Risultati trovati: ${results.length}');
 
       if (results.isNotEmpty) {
-        debugPrint('PRIMI 5 RISULTATI:');
+        debugPrint('🎯 PRIMI 5 RISULTATI:');
         for (int i = 0; i < results.length && i < 5; i++) {
           final result = results[i];
           debugPrint('   ${i + 1}. ${result['titolo']} - ${result['autore']} (ID: ${result['IdBra']})');
         }
       } else {
-        debugPrint('Nessun risultato trovato');
+        debugPrint('❌ Nessun risultato trovato');
 
         try {
           final testQuery = '''
@@ -1177,32 +1177,32 @@ final count = countResult.first['count'] as int? ?? 0;
           debugPrint('   Risultati diretti FTS: ${testResults.length}');
 
           if (testResults.isNotEmpty) {
-            debugPrint('   ðŸ’¡ FTS funziona ma il JOIN potrebbe avere problemi');
+            debugPrint('   💡 FTS funziona ma il JOIN potrebbe avere problemi');
           }
         } catch (e) {
-          debugPrint('   âŒ Errore query alternativa: $e');
+          debugPrint('   ❌ Errore query alternativa: $e');
         }
       }
 
-      debugPrint('ðŸ”ðŸ”ðŸ” RICERCA FTS COMPLETATA ðŸ”ðŸ”ðŸ”\n');
+      debugPrint('🔍🔍🔍 RICERCA FTS COMPLETATA 🔍🔍🔍\n');
 
       return results;
 
     } catch (e, stackTrace) {
-      debugPrint('âŒâŒâŒ ERRORE RICERCA FTS âŒâŒâŒ');
+      debugPrint('❌❌❌ ERRORE RICERCA FTS ❌❌❌');
       debugPrint('Errore: $e');
       debugPrint('Stack trace: $stackTrace');
-      debugPrint('Tentativo ricerca fallback...');
+      debugPrint('🔄 Tentativo ricerca fallback...');
 
       return await _searchFallback(query);
     }
   }
 
   Future<List<Map<String, dynamic>>> _searchFallback(String query) async {
-    debugPrint('\nðŸ”„ ATTIVAZIONE RICERCA FALLBACK');
+    debugPrint('\n🔄 ATTIVAZIONE RICERCA FALLBACK');
 
     if (_dbCatalogoAttivo == null) {
-      debugPrint('âŒ Database non disponibile per fallback');
+      debugPrint('❌ Database non disponibile per fallback');
       return [];
     }
 
@@ -1214,7 +1214,7 @@ final count = countResult.first['count'] as int? ?? 0;
         LIMIT 100
       ''';
 
-      debugPrint('ðŸ“ Query fallback:');
+      debugPrint('📝 Query fallback:');
       debugPrint('   SQL: $fallbackQuery');
       debugPrint('   Parametri: ["$searchTerm", "$searchTerm", "$searchTerm", "$searchTerm"]');
 
@@ -1225,22 +1225,22 @@ final count = countResult.first['count'] as int? ?? 0;
       );
       stopwatch.stop();
 
-      debugPrint('â±ï¸  Tempo fallback: ${stopwatch.elapsedMilliseconds}ms');
-      debugPrint('ðŸ“Š Risultati fallback: ${results.length}');
+      debugPrint('⏱️  Tempo fallback: ${stopwatch.elapsedMilliseconds}ms');
+      debugPrint('📊 Risultati fallback: ${results.length}');
 
       if (results.isNotEmpty) {
-        debugPrint('ðŸŽ¯ PRIMI 3 RISULTATI FALLBACK:');
+        debugPrint('🎯 PRIMI 3 RISULTATI FALLBACK:');
         for (int i = 0; i < results.length && i < 3; i++) {
           final result = results[i];
           debugPrint('   ${i + 1}. ${result['titolo']} - ${result['autore']}');
         }
       }
 
-      debugPrint('ðŸ”„ RICERCA FALLBACK COMPLETATA\n');
+      debugPrint('🔄 RICERCA FALLBACK COMPLETATA\n');
 
       return results;
     } catch (e) {
-      debugPrint('âŒ Errore ricerca fallback: $e');
+      debugPrint('❌ Errore ricerca fallback: $e');
       return [];
     }
   }
@@ -1265,8 +1265,8 @@ final count = countResult.first['count'] as int? ?? 0;
         'difference': (numSpartiti - numFTS).abs(),
         'needs_reindex': numSpartiti != numFTS,
         'message': numSpartiti == numFTS
-            ? 'âœ… FTS sincronizzata ($numSpartiti record)'
-            : 'âš ï¸ FTS non sincronizzata: $numSpartiti spartiti vs $numFTS in FTS'
+            ? '✅ FTS sincronizzata ($numSpartiti record)'
+            : '⚠️ FTS non sincronizzata: $numSpartiti spartiti vs $numFTS in FTS'
       };
     } catch (e) {
       return {'status': 'error', 'message': 'Errore verifica FTS: $e'};
@@ -1276,7 +1276,7 @@ final count = countResult.first['count'] as int? ?? 0;
   // ============================ METODI DI IMPORT CSV BASE ============================
 
   Future<int> importFromCsv(String csvPath, String targetDbName) async {
-    debugPrint('\nðŸ“¥ðŸ“¥ðŸ“¥ INIZIO IMPORT CSV BASE ðŸ“¥ðŸ“¥ðŸ“¥');
+    debugPrint('\n📥📥📥 INIZIO IMPORT CSV BASE 📥📥📥');
     debugPrint('Percorso CSV: $csvPath');
     debugPrint('Database destinazione: $targetDbName');
 
@@ -1292,7 +1292,7 @@ final count = countResult.first['count'] as int? ?? 0;
 
       final csvFile = File(csvPath);
       if (!await csvFile.exists()) {
-        debugPrint('âŒ File CSV non trovato');
+        debugPrint('❌ File CSV non trovato');
         await db.close();
         return 0;
       }
@@ -1316,21 +1316,21 @@ final count = countResult.first['count'] as int? ?? 0;
           .toList();
 
       if (lines.isEmpty) {
-        debugPrint('âš ï¸ File CSV vuoto');
+        debugPrint('⚠️ File CSV vuoto');
         await db.close();
         return 0;
       }
 
-      debugPrint('ðŸ“„ Righe CSV trovate: ${lines.length}');
+      debugPrint('📄 Righe CSV trovate: ${lines.length}');
 
       final firstLine = lines[0];
       final separator = firstLine.contains(';') ? ';' : ',';
-      debugPrint('ðŸ”¤ Separatore rilevato: "$separator"');
+      debugPrint('🔤 Separatore rilevato: "$separator"');
 
       List<String> headers = _parseCsvLine(firstLine, separator);
       headers = headers.map((h) => h.trim().replaceAll('"', '')).toList();
 
-      debugPrint('ðŸ“‹ Colonne CSV (${headers.length}):');
+      debugPrint('📋 Colonne CSV (${headers.length}):');
       for (int i = 0; i < headers.length; i++) {
         debugPrint('   $i. "${headers[i]}"');
       }
@@ -1357,14 +1357,14 @@ final count = countResult.first['count'] as int? ?? 0;
 
         if (foundIndex != null) {
           columnIndices[dbColumn] = foundIndex;
-          debugPrint('âœ… "${dbColumn}" trovato alla colonna ${foundIndex} (${headers[foundIndex]})');
+          debugPrint('✅ "${dbColumn}" trovato alla colonna ${foundIndex} (${headers[foundIndex]})');
         } else {
-          debugPrint('âŒ "${dbColumn}" NON TROVATO! Nomi cercati: $possibleNames');
+          debugPrint('❌ "${dbColumn}" NON TROVATO! Nomi cercati: $possibleNames');
         }
       }
 
       if (columnIndices.length < requiredFields.length) {
-        debugPrint('âš ï¸ Mancano alcune colonne obbligatorie. VerrÃ  usato un valore di default.');
+        debugPrint('⚠️ Mancano alcune colonne obbligatorie. Verrà usato un valore di default.');
       }
 
       final optionalFields = {
@@ -1403,7 +1403,7 @@ final count = countResult.first['count'] as int? ?? 0;
       const int batchSize = 500;
       var batch = db.batch();
 
-      debugPrint('\nðŸ”„ Inizio importazione...');
+      debugPrint('\n🔄 Inizio importazione...');
 
       for (int i = 1; i < lines.length; i++) {
         final line = lines[i].trim();
@@ -1415,7 +1415,7 @@ final count = countResult.first['count'] as int? ?? 0;
 
           if (values.length < headers.length) {
             if (errorCount < 5) {
-              debugPrint('âš ï¸ Riga $i: Troppo pochi valori (${values.length} vs ${headers.length})');
+              debugPrint('⚠️ Riga $i: Troppo pochi valori (${values.length} vs ${headers.length})');
             }
             errorCount++;
             continue;
@@ -1469,7 +1469,7 @@ final count = countResult.first['count'] as int? ?? 0;
           importedCount++;
 
           if (importedCount % batchSize == 0) {
-            debugPrint('ðŸ“¦ Commit batch di $batchSize record...');
+            debugPrint('📦 Commit batch di $batchSize record...');
             await batch.commit(noResult: true);
             batch = db.batch();
           }
@@ -1481,25 +1481,25 @@ final count = countResult.first['count'] as int? ?? 0;
         } catch (e) {
           errorCount++;
           if (errorCount <= 10) {
-            debugPrint('âŒ Errore riga $i: ${e.toString().split('\n').first}');
+            debugPrint('❌ Errore riga $i: ${e.toString().split('\n').first}');
           }
           continue;
         }
       }
 
-      debugPrint('ðŸ“¦ Commit batch finale...');
+      debugPrint('📦 Commit batch finale...');
       await batch.commit(noResult: true);
 
       await _enableTriggers(db);
       await _rebuildFTS(db);
 
       final countAfter = await db.rawQuery('SELECT COUNT(*) as count FROM spartiti');
-final recordsAfter = countAfter.first['count'] as int? ?? 0;
+      final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
 // await db.close(); //  RIMOSSO - mantiene il database aperto
 
-      debugPrint('\nâœ…âœ…âœ… IMPORT CSV COMPLETATO âœ…âœ…âœ…');
-      debugPrint('ðŸ“Š Statistiche:');
+      debugPrint('\n✅✅✅ IMPORT CSV COMPLETATO ✅✅✅');
+      debugPrint('📊 Statistiche:');
       debugPrint('   - Righe CSV: ${lines.length - 1}');
       debugPrint('   - Record importati: $importedCount');
       debugPrint('   - Record nel database: $recordsAfter');
@@ -1511,7 +1511,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       return importedCount;
 
     } catch (e, stackTrace) {
-      debugPrint('âŒâŒâŒ ERRORE IMPORT CSV âŒâŒâŒ');
+      debugPrint('❌❌❌ ERRORE IMPORT CSV ❌❌❌');
       debugPrint('Errore: $e');
       debugPrint('Stack trace: $stackTrace');
       return 0;
@@ -2063,13 +2063,10 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       return null;
     }
   }
-
-
-
   Future<String?> exportByVolumeId(String idVolume) async {
     try {
       if (_dbCatalogoAttivo == null) {
-        print('âŒ Database catalogo non caricato');
+        print('❌ Database catalogo non caricato');
         return null;
       }
 
@@ -2107,10 +2104,10 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       await sink.flush();
       await sink.close();
 
-      print('âœ… CSV ID volume "$idVolume" esportato: $count record');
+      print('✅ CSV ID volume "$idVolume" esportato: $count record');
       return filePath;
     } catch (e) {
-      print('âŒ Errore esportazione ID volume "$idVolume": $e');
+      print('❌ Errore esportazione ID volume "$idVolume": $e');
       return null;
     }
   }
@@ -2118,7 +2115,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
   Future<String?> exportVolumeRecordsToCsv() async {
     try {
       if (_dbCatalogoAttivo == null) {
-        print('âŒ Database catalogo non caricato');
+        print('❌ Database catalogo non caricato');
         return null;
       }
 
@@ -2156,10 +2153,10 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       await sink.flush();
       await sink.close();
 
-      print('âœ… CSV solo record volume esportato: $count record');
+      print('✅ CSV solo record volume esportato: $count record');
       return filePath;
     } catch (e) {
-      print('âŒ Errore esportazione solo record volume: $e');
+      print('❌ Errore esportazione solo record volume: $e');
       return null;
     }
   }
@@ -2167,7 +2164,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
   Future<String?> exportPieceRecordsToCsv() async {
     try {
       if (_dbCatalogoAttivo == null) {
-        print('âŒ Database catalogo non caricato');
+        print('❌ Database catalogo non caricato');
         return null;
       }
 
@@ -2205,10 +2202,10 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       await sink.flush();
       await sink.close();
 
-      print('âœ… CSV solo record brani esportato: $count record');
+      print('✅ CSV solo record brani esportato: $count record');
       return filePath;
     } catch (e) {
-      print('âŒ Errore esportazione solo record brani: $e');
+      print('❌ Errore esportazione solo record brani: $e');
       return null;
     }
   }
@@ -2216,7 +2213,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
   Future<String?> exportCatalogStatsToCsv() async {
     try {
       if (_dbCatalogoAttivo == null) {
-        print('âŒ Database catalogo non caricato');
+        print('❌ Database catalogo non caricato');
         return null;
       }
 
@@ -2254,10 +2251,10 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       await sink.flush();
       await sink.close();
 
-      print('âœ… Statistiche CSV esportate');
+      print('✅ Statistiche CSV esportate');
       return filePath;
     } catch (e) {
-      print('âŒ Errore esportazione statistiche: $e');
+      print('❌ Errore esportazione statistiche: $e');
       return null;
     }
   }
@@ -2348,12 +2345,12 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
   Future<void> _verifyTableStructure(Database db) async {
     try {
       final tableInfo = await db.rawQuery("PRAGMA table_info('spartiti')");
-      debugPrint('ðŸ—ï¸ Struttura tabella spartiti:');
+      debugPrint('🏗️ Struttura tabella spartiti:');
       for (final column in tableInfo) {
         debugPrint('   ${column['name']} (${column['type']})');
       }
     } catch (e) {
-      debugPrint('âš ï¸ Errore verifica struttura: $e');
+      debugPrint('⚠️ Errore verifica struttura: $e');
     }
   }
 
@@ -2389,24 +2386,24 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       await db.execute('DROP TRIGGER IF EXISTS spartiti_ai');
       await db.execute('DROP TRIGGER IF EXISTS spartiti_au');
       await db.execute('DROP TRIGGER IF EXISTS spartiti_ad');
-      debugPrint('ðŸ”§ Trigger disabilitati');
+      debugPrint('🔧 Trigger disabilitati');
     } catch (e) {
-      debugPrint('âš ï¸ Errore disabilitazione trigger: $e');
+      debugPrint('⚠️ Errore disabilitazione trigger: $e');
     }
   }
 
   Future<void> _enableTriggers(Database db) async {
     try {
       await _creaTriggerFTS(db);
-      debugPrint('ðŸ”§ Trigger riattivati');
+      debugPrint('🔧 Trigger riattivati');
     } catch (e) {
-      debugPrint('âš ï¸ Errore abilitazione trigger: $e');
+      debugPrint('⚠️ Errore abilitazione trigger: $e');
     }
   }
 
   Future<void> _rebuildFTS(Database db) async {
     try {
-      debugPrint('ðŸ”„ Ricostruzione indice FTS...');
+      debugPrint('🔄 Ricostruzione indice FTS...');
 
       final countResult = await db.rawQuery('SELECT COUNT(*) as count FROM spartiti');
       final total = countResult.first['count'] as int? ?? 0;
@@ -2421,17 +2418,17 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       FROM spartiti
     ''');
 
-      debugPrint('âœ… Indice FTS ricostruito ($total record)');
+      debugPrint('✅ Indice FTS ricostruito ($total record)');
 
       return;
 
     } catch (e) {
-      debugPrint('âŒ Errore ricostruzione FTS: $e');
+      debugPrint('❌ Errore ricostruzione FTS: $e');
       try {
         await db.execute('INSERT INTO spartiti_fts(spartiti_fts) VALUES(\'rebuild\')');
-        debugPrint('âœ… Indice FTS ricostruito con comando REBUILD');
+        debugPrint('✅ Indice FTS ricostruito con comando REBUILD');
       } catch (e2) {
-        debugPrint('âŒ Anche il REBUILD ha fallito: $e2');
+        debugPrint('❌ Anche il REBUILD ha fallito: $e2');
       }
     }
   }
@@ -2456,15 +2453,15 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
               where: 'nome_file_db = ?',
               whereArgs: [dbName]
           );
-          debugPrint('ðŸ“Š Conteggio catalogo aggiornato: $count brani');
+          debugPrint('📊 Conteggio catalogo aggiornato: $count brani');
         } else {
-          debugPrint('âš ï¸ Catalogo non trovato: $dbName');
+          debugPrint('⚠️ Catalogo non trovato: $dbName');
         }
       } else {
-        debugPrint('âš ï¸ Database globale non disponibile');
+        debugPrint('⚠️ Database globale non disponibile');
       }
     } catch (e) {
-      debugPrint('âŒ Errore aggiornamento conteggio catalogo: $e');
+      debugPrint('❌ Errore aggiornamento conteggio catalogo: $e');
     }
   }
 
@@ -2523,14 +2520,14 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
   // ============================ METODI DIAGNOSTICI ============================
 
   Future<int> populateCatalogFromMaster(String targetDbName) async {
-    debugPrint('ðŸ“š Popolazione catalogo $targetDbName da master');
+    debugPrint('📚 Popolazione catalogo $targetDbName da master');
 
     try {
       final masterPath = p.join(_databasePath, _vecchioDbName);
       final targetPath = p.join(_databasePath, targetDbName);
 
       if (!await File(masterPath).exists()) {
-        debugPrint('âŒ Database master non trovato');
+        debugPrint('❌ Database master non trovato');
         return 0;
       }
 
@@ -2552,26 +2549,26 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       await masterDb.close();
       await targetDb.close();
 
-      debugPrint('âœ… Copiati $copiedCount record dal master');
+      debugPrint('✅ Copiati $copiedCount record dal master');
       return copiedCount;
 
     } catch (e) {
-      debugPrint('âŒ Errore popolazione da master: $e');
+      debugPrint('❌ Errore popolazione da master: $e');
       return 0;
     }
   }
 
   Future<void> runDiagnostics() async {
-    debugPrint('\nðŸ” DIAGNOSTICA DATABASE SERVICE ðŸ”');
+    debugPrint('\n🔍 DIAGNOSTICA DATABASE SERVICE 🔍');
     debugPrint('====================================\n');
 
     try {
-      debugPrint('ðŸ“ Percorso database: $_databasePath');
-      debugPrint('ðŸŽ¯ Catalogo attivo: $_activeCatalogDbName');
+      debugPrint('📁 Percorso database: $_databasePath');
+      debugPrint('🎯 Catalogo attivo: $_activeCatalogDbName');
 
       if (_dbGlobale != null) {
         final cataloghi = await getAvailableVolumes();
-        debugPrint('ðŸ“Š Cataloghi disponibili: ${cataloghi.length}');
+        debugPrint('📊 Cataloghi disponibili: ${cataloghi.length}');
 
         for (final cat in cataloghi) {
           debugPrint('  - ${cat['nome_catalogo']} (${cat['nome_file_db']}): ${cat['conteggio_brani']} brani');
@@ -2580,32 +2577,32 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
       if (_dbCatalogoAttivo != null) {
         final ftsStatus = await getFTSStatus();
-        debugPrint('\nðŸ” STATO FTS:');
+        debugPrint('\n🔍 STATO FTS:');
         debugPrint('  - Spartiti: ${ftsStatus['spartiti_count']}');
         debugPrint('  - FTS: ${ftsStatus['fts_count']}');
         debugPrint('  - Sincronizzato: ${ftsStatus['synced']}');
         debugPrint('  - Messaggio: ${ftsStatus['message']}');
 
-        debugPrint('\nðŸ§ª TEST RICERCA RAPIDO "a":');
+        debugPrint('\n🧪 TEST RICERCA RAPIDO "a":');
         final testResults = await searchFTS('a');
         debugPrint('  - Risultati: ${testResults.length}');
       }
 
-      debugPrint('\nâœ… Diagnostica completata\n');
+      debugPrint('\n✅ Diagnostica completata\n');
     } catch (e) {
-      debugPrint('âŒ Errore diagnostica: $e\n');
+      debugPrint('❌ Errore diagnostica: $e\n');
     }
   }
 
   Future<void> testSmallImport(String csvPath, String targetDbName, int maxRows) async {
-    debugPrint('\nðŸ§ª TEST IMPORT PICCOLO (max $maxRows righe)');
+    debugPrint('\n🧪 TEST IMPORT PICCOLO (max $maxRows righe)');
 
     final tempDbName = 'test_${DateTime.now().millisecondsSinceEpoch}.db';
     await createCatalogoDatabase(tempDbName);
 
     final result = await importFromCsv(csvPath, tempDbName);
 
-    debugPrint('ðŸ§ª Test completato: $result record importati');
+    debugPrint('🧪 Test completato: $result record importati');
 
     final tempPath = p.join(_databasePath, tempDbName);
     try {
@@ -2641,11 +2638,11 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       }
 
       if (deletedCount > 0) {
-        debugPrint('ðŸ§¹ Puliti $deletedCount file CSV vecchi (> $maxAgeHours ore)');
+        debugPrint('🧹 Puliti $deletedCount file CSV vecchi (> $maxAgeHours ore)');
       }
 
     } catch (e) {
-      debugPrint('âš ï¸ Errore pulizia file CSV: $e');
+      debugPrint('⚠️ Errore pulizia file CSV: $e');
     }
   }
   String _formatBytes(int bytes) {
@@ -2801,11 +2798,11 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
       if (id > 0) {
         await createCatalogoDatabase(nomeFileDb);
-        debugPrint('âœ… Catalogo creato: $nomeCatalogo ($nomeFileDb)');
+        debugPrint('✅ Catalogo creato: $nomeCatalogo ($nomeFileDb)');
         return true;
       }
     } catch (e) {
-      debugPrint('âŒ Errore creazione catalogo: $e');
+      debugPrint('❌ Errore creazione catalogo: $e');
     }
     return false;
   }
@@ -2815,7 +2812,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       if (_dbGlobale == null) return false;
 
       if (dbName == _activeCatalogDbName) {
-        debugPrint('âš ï¸ Non puoi eliminare il catalogo attivo');
+        debugPrint('⚠️ Non puoi eliminare il catalogo attivo');
         return false;
       }
 
@@ -2829,12 +2826,12 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
         final dbPath = p.join(_databasePath, dbName);
         try {
           await File(dbPath).delete();
-          debugPrint('ðŸ—‘ï¸ Catalogo eliminato: $dbName');
+          debugPrint('🗑️ Catalogo eliminato: $dbName');
         } catch (_) {}
         return true;
       }
     } catch (e) {
-      debugPrint('âŒ Errore eliminazione catalogo: $e');
+      debugPrint('❌ Errore eliminazione catalogo: $e');
     }
     return false;
   }
@@ -2849,10 +2846,10 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
             where: 'id = ?',
             whereArgs: [id]
         );
-        debugPrint('ðŸ“ Catalogo aggiornato: ID $id');
+        debugPrint('📝 Catalogo aggiornato: ID $id');
       }
     } catch (e) {
-      debugPrint('âŒ Errore aggiornamento catalogo: $e');
+      debugPrint('❌ Errore aggiornamento catalogo: $e');
     }
   }
 
@@ -2867,7 +2864,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
         return count;
       }
     } catch (e) {
-      debugPrint('âŒ Errore conteggio record: $e');
+      debugPrint('❌ Errore conteggio record: $e');
     }
     return 0;
   }
@@ -2889,11 +2886,11 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
     final stopwatch = Stopwatch()..start();
 
     try {
-      debugPrint('\nðŸŽ¯ IMPORT AVANZATO CSV');
+      debugPrint('\n🎯 IMPORT AVANZATO CSV');
       debugPrint('======================');
-      debugPrint('ðŸ“ File: $csvPath');
-      debugPrint('ðŸ“Š Catalogo: $targetDbName');
-      debugPrint('âš™ï¸ Opzioni: deduplica=$deduplicate, strategia=$duplicateResolution');
+      debugPrint('📁 File: $csvPath');
+      debugPrint('📊 Catalogo: $targetDbName');
+      debugPrint('⚙️ Opzioni: deduplica=$deduplicate, strategia=$duplicateResolution');
 
       final dbPath = p.join(_databasePath, targetDbName);
       final db = await openDatabase(dbPath);
@@ -2923,16 +2920,16 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
       await _updateCatalogCount(targetDbName, postImportStats['total_records'] ?? 0);
 
-      debugPrint('\nðŸ“Š REPORT IMPORT COMPLETO');
+      debugPrint('\n📊 REPORT IMPORT COMPLETO');
       debugPrint('========================');
-      debugPrint('â±ï¸ Durata: ${duration}ms');
-      debugPrint('ðŸ“¥ Record importati: $importedCount');
-      debugPrint('ðŸ“ˆ Record totali pre-import: ${preImportStats['total_records']}');
-      debugPrint('ðŸ“ˆ Record totali post-import: ${postImportStats['total_records']}');
-      debugPrint('ðŸ“š Volumi pre-import: ${preImportStats['volume_count']}');
-      debugPrint('ðŸ“š Volumi post-import: ${postImportStats['volume_count']}');
-      debugPrint('ðŸŽµ Brani pre-import: ${preImportStats['piece_count']}');
-      debugPrint('ðŸŽµ Brani post-import: ${postImportStats['piece_count']}');
+      debugPrint('⏱️ Durata: ${duration}ms');
+      debugPrint('📥 Record importati: $importedCount');
+      debugPrint('📈 Record totali pre-import: ${preImportStats['total_records']}');
+      debugPrint('📈 Record totali post-import: ${postImportStats['total_records']}');
+      debugPrint('📚 Volumi pre-import: ${preImportStats['volume_count']}');
+      debugPrint('📚 Volumi post-import: ${postImportStats['volume_count']}');
+      debugPrint('🎵 Brani pre-import: ${preImportStats['piece_count']}');
+      debugPrint('🎵 Brani post-import: ${postImportStats['piece_count']}');
 
       return {
         'success': true,
@@ -2944,7 +2941,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       };
 
     } catch (e, stackTrace) {
-      debugPrint('âŒ ERRORE IMPORT AVANZATO: $e');
+      debugPrint('❌ ERRORE IMPORT AVANZATO: $e');
       debugPrint('Stack trace: $stackTrace');
 
       return {
@@ -2966,7 +2963,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
         Function(int current, int total)? onProgress,
       }
       ) async {
-    debugPrint('ðŸ“¥ Lettura e parsing CSV...');
+    debugPrint('📥 Lettura e parsing CSV...');
 
     final csvData = await _readAndParseCsv(csvPath);
     if (csvData.isEmpty) return 0;
@@ -2983,7 +2980,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       }
     }
 
-    debugPrint('ðŸ“š Volumi trovati: ${recordsByVolume.keys.length}');
+    debugPrint('📚 Volumi trovati: ${recordsByVolume.keys.length}');
 
     int totalImported = 0;
     int currentRecord = 0;
@@ -3027,7 +3024,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
       await _enableTriggers(db);
 
-      debugPrint('âœ… Importazione completata: $totalImported record');
+      debugPrint('✅ Importazione completata: $totalImported record');
       return totalImported;
 
     } catch (e) {
@@ -3050,7 +3047,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
     int? volumeIdBra = null;
     int? currentVolumeId = null;
 
-    debugPrint('ðŸ“– Importazione volume: "$volumeName" (${records.length} record)');
+    debugPrint('📖 Importazione volume: "$volumeName" (${records.length} record)');
 
     try {
       for (int i = 0; i < records.length; i++) {
@@ -3089,7 +3086,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
             if (existingVolumes.isNotEmpty) {
               volumeIdBra = existingVolumes.first['IdBra'] as int?;
               currentVolumeId = volumeIdBra;
-              debugPrint('   âš ï¸ Volume "$volumeName" giÃ  esistente (ID: $volumeIdBra)');
+              debugPrint('   ⚠️ Volume "$volumeName" già esistente (ID: $volumeIdBra)');
               continue;
             }
           }
@@ -3105,7 +3102,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
               whereArgs: [insertedId]
           );
 
-          debugPrint('   âœ… Creato record volume (ID: $insertedId)');
+          debugPrint('   ✅ Creato record volume (ID: $insertedId)');
           importedCount++;
 
         } else {
@@ -3127,7 +3124,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
             );
 
             if (existingPieces.isNotEmpty) {
-              debugPrint('   âš ï¸ Brano "${dbRecord['titolo']}" giÃ  esiste, salto');
+              debugPrint('   ⚠️ Brano "${dbRecord['titolo']}" già esiste, salto');
               continue;
             }
           }
@@ -3137,17 +3134,17 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
         }
       }
 
-      debugPrint('   âœ… Volume "$volumeName": $importedCount record importati');
+      debugPrint('   ✅ Volume "$volumeName": $importedCount record importati');
       return importedCount;
 
     } catch (e) {
-      debugPrint('âŒ Errore importazione volume "$volumeName": $e');
+      debugPrint('❌ Errore importazione volume "$volumeName": $e');
       return 0;
     }
   }
 
   Future<int> _createImplicitVolume(Database db, String volumeName) async {
-    debugPrint('   ðŸ“˜ Creazione volume implicito per: "$volumeName"');
+    debugPrint('   📘 Creazione volume implicito per: "$volumeName"');
 
     final volumeRecord = {
       'titolo': volumeName,
@@ -3179,7 +3176,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
   }
 
   Future<void> _deduplicateVolumes(Database db, {String strategy = 'keep_latest'}) async {
-    debugPrint('ðŸ” Ricerca volumi duplicati con strategia: $strategy');
+    debugPrint('🔍 Ricerca volumi duplicati con strategia: $strategy');
 
     final volumeRecords = await db.query(
         'spartiti',
@@ -3206,7 +3203,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
       final volumes = entry.value;
 
       if (volumes.length > 1) {
-        debugPrint('âš ï¸ Volume duplicato: "$volumeName" (${volumes.length} occorrenze)');
+        debugPrint('⚠️ Volume duplicato: "$volumeName" (${volumes.length} occorrenze)');
 
         int mainVolumeIndex = 0;
 
@@ -3244,7 +3241,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
         if (mainVolumeId == null) continue;
 
-        debugPrint('   âœ… Volume principale selezionato (ID $mainVolumeId)');
+        debugPrint('   ✅ Volume principale selezionato (ID $mainVolumeId)');
 
         for (int i = 0; i < volumes.length; i++) {
           if (i == mainVolumeIndex) continue;
@@ -3277,8 +3274,8 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
     }
 
     debugPrint(duplicatesFixed > 0
-        ? 'âœ… Risolti $duplicatesFixed duplicati volume'
-        : 'âœ… Nessun duplicato trovato');
+        ? '✅ Risolti $duplicatesFixed duplicati volume'
+        : '✅ Nessun duplicato trovato');
   }
 
   int _calculateRecordCompleteness(Map<String, dynamic> record) {
@@ -3326,7 +3323,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
         if (mainValue.isEmpty && dupValue.isNotEmpty) {
           updates[field] = dupValue;
-          debugPrint('      ðŸ“ Copiato $field: "$dupValue"');
+          debugPrint('      📝 Copiato $field: "$dupValue"');
         }
       }
 
@@ -3335,7 +3332,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
 
       if (dupNumPag > mainNumPag) {
         updates['NumPag'] = dupNumPag;
-        debugPrint('      ðŸ“ Aggiornato NumPag: $dupNumPag (era $mainNumPag)');
+        debugPrint('      📝 Aggiornato NumPag: $dupNumPag (era $mainNumPag)');
       }
 
       if (updates.isNotEmpty) {
@@ -3345,10 +3342,10 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
             where: 'IdBra = ?',
             whereArgs: [mainVolumeId]
         );
-        debugPrint('      âœ… Dati uniti nel volume principale');
+        debugPrint('      ✅ Dati uniti nel volume principale');
       }
     } catch (e) {
-      debugPrint('âš ï¸ Errore unione dati volume: $e');
+      debugPrint('⚠️ Errore unione dati volume: $e');
     }
   }
 
@@ -3405,7 +3402,7 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
         .map((h) => h.trim().replaceAll('"', ''))
         .toList();
 
-    debugPrint('ðŸ“‹ Colonne CSV: ${headers.length}');
+    debugPrint('📋 Colonne CSV: ${headers.length}');
 
     final List<Map<String, dynamic>> records = [];
 
@@ -3426,11 +3423,11 @@ final recordsAfter = countAfter.first['count'] as int? ?? 0;
           records.add(record);
         }
       } catch (e) {
-        debugPrint('âš ï¸ Errore parsing riga $i: $e');
+        debugPrint('⚠️ Errore parsing riga $i: $e');
       }
     }
 
-    debugPrint('ðŸ“„ Righe CSV lette: ${records.length}');
+    debugPrint('📄 Righe CSV lette: ${records.length}');
     return records;
   }
 }

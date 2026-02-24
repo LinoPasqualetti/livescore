@@ -1,12 +1,8 @@
-// lib/screens/funzioni_variazione_dati_screen.dart - VERSIONE MODIFICATA
-import 'dart:io';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:sqflite/sqflite.dart';
-import 'package:path/path.dart' as p;
+// lib/screens/funzioni_variazione_dati_screen.dart
+// VERSIONE CENTRALIZZATA CON FILEOPENER - CORRETTA
 
+import 'package:flutter/material.dart';
 import 'package:livescore/main.dart';
-import 'package:livescore/platform/opener_platform_interface.dart';
 import 'package:livescore/utils/file_opener.dart';
 
 class FunzioniVariazioneDatiScreen extends StatefulWidget {
@@ -22,6 +18,7 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
   String? _error;
   List<Map<String, dynamic>> _queryResults = [];
 
+  // Variabile per monitorare il tempo della query (opzionale)
   Duration? _dbQueryTime;
 
   late final TextEditingController _ricercaController;
@@ -64,14 +61,10 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
     final text = searchText.trim();
     if (text.isEmpty) return '';
 
-    // Rimuovi apostrofi e caratteri speciali problematici
     final cleanedText = text.replaceAll("'", " ").replaceAll("’", " ").replaceAll("`", " ");
-
     final words = cleanedText.split(' ').where((w) => w.isNotEmpty).map((w) => w.trim()).toList();
 
-    // Per parole di almeno 3 caratteri, aggiungi wildcard *
     final processed = words.map((w) {
-      // Rimuovi eventuali punteggiatura finale
       final cleanWord = w.replaceAll(RegExp(r'[.,;:!?]$'), '');
       if (cleanWord.length >= 3 && !cleanWord.endsWith('*')) {
         return '$cleanWord*';
@@ -79,10 +72,8 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
       return cleanWord;
     }).toList();
 
-    // Crea una query che cerca tutte le parole (AND) sia in titolo che autore
     if (processed.isEmpty) return '';
 
-    // Crea query per titolo e autore separatamente
     final titleQuery = processed.map((w) => 'titolo:$w').join(' AND ');
     final authorQuery = processed.map((w) => 'autore:$w').join(' AND ');
 
@@ -108,19 +99,12 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
         if (isAdvanced) {
           match = searchText;
         } else {
-          // Usa la funzione migliorata che gestisce apostrofi
           match = _processSimpleSearchTerms(searchText);
-
-          // DEBUG: Stampa la query generata
-          debugPrint('🔍 Query FTS generata: $match');
-
-          // Se la query è vuota dopo il processamento, cerca comunque la stringa originale
           if (match.isEmpty) {
             match = '(titolo:$searchText*) OR (autore:$searchText*)';
           }
         }
 
-        // MODIFICATO: Utilizzo di IdBra come chiave primaria per il join con FTS
         whereClauses.add('a.IdBra IN (SELECT rowid FROM spartiti_fts WHERE spartiti_fts MATCH ?)');
         whereArgs.add(match);
       }
@@ -134,22 +118,15 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
       String where = whereClauses.isNotEmpty ? 'WHERE ${whereClauses.join(' AND ')}' : '';
       final sql = "SELECT DISTINCT a.* FROM spartiti a $where ORDER BY a.titolo COLLATE NOCASE, a.strumento LIMIT 200";
 
-      // LOG DELLA QUERY PER DEBUG
-      debugPrint('🔍 SQL ESEGUITO: $sql');
-      debugPrint('📦 PARAMETRI: $whereArgs');
-
       final dbStopwatch = Stopwatch()..start();
       final results = await databaseService.dbCatalogoAttivo!.rawQuery(sql, whereArgs);
       dbStopwatch.stop();
-
-      // LOG CONTEGGIO RISULTATI
-      debugPrint('📊 RISULTATI TROVATI: ${results.length} (in ${dbStopwatch.elapsedMilliseconds}ms)');
 
       if (mounted) {
         setState(() {
           _queryResults = results;
           _isQueryRunning = false;
-          _dbQueryTime = dbStopwatch.elapsed;
+          _dbQueryTime = dbStopwatch.elapsed; // Corretto: usa il valore dello stopwatch
         });
       }
     } catch (e) {
@@ -159,12 +136,17 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
   }
 
   Future<void> _openPdfFromRow(Map<String, dynamic> row) async {
+    final volume = row['volume']?.toString() ?? '';
+    final percResto = row['PercResto']?.toString() ?? '';
+    final tipoMulti = FileOpener.getTipoMultiFromRow(row);
+    final page = int.tryParse(row['NumPag']?.toString() ?? '1') ?? 1;
+
     await FileOpener.openFile(
-        context: context,
-        percResto: row['PercResto']?.toString() ?? '',
-        volume: row['volume']?.toString() ?? '',
-        tipoMulti: row['TipoMulti']?.toString() ?? 'PDF',
-        page: int.tryParse(row['NumPag']?.toString() ?? '1') ?? 1
+      context: context,
+      percResto: percResto,
+      volume: volume,
+      tipoMulti: tipoMulti,
+      page: page,
     );
   }
 
@@ -186,6 +168,18 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
             Text('Catalogo: $nomeCatalogo', style: const TextStyle(fontSize: 11, color: Colors.yellowAccent)),
           ],
         ),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.all(8.0),
+            child: Row(
+              children: [
+                Icon(Icons.visibility, size: 16, color: Colors.green),
+                SizedBox(width: 4),
+                Text('SF MODE', style: TextStyle(fontSize: 10, color: Colors.green)),
+              ],
+            ),
+          ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(12.0),
@@ -210,7 +204,18 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
                 const SizedBox(width: 8),
                 OutlinedButton.icon(onPressed: () => _showFiltersModal(context), icon: const Icon(Icons.filter_alt), label: const Text('FILTRI')),
                 const Spacer(),
-                if (_queryResults.isNotEmpty) Text('${_queryResults.length} brani', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+                if (_queryResults.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.green,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${_queryResults.length} brani',
+                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12),
+                    ),
+                  ),
               ],
             ),
             const Divider(),
@@ -234,38 +239,16 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.15),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
+                  BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 8, offset: const Offset(0, 3)),
                 ],
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.asset(
-                  'assets/images/SherlockCerca2.png',
-                  fit: BoxFit.cover,
-                ),
+                child: Image.asset('assets/images/SherlockCerca2.png', fit: BoxFit.cover),
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
-              'Nessun risultato trovato',
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Prova con una ricerca diversa',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey,
-              ),
-            ),
+            const Text('Nessun risultato trovato', style: TextStyle(fontSize: 16, color: Colors.grey, fontWeight: FontWeight.w500)),
           ],
         ),
       );
@@ -285,15 +268,7 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
               Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   color: Colors.indigo[800],
-                  child: Text(
-                    titolo.toUpperCase(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  )
+                  child: Text(titolo.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12), overflow: TextOverflow.ellipsis)
               ),
             InkWell(
               onTap: () => _openPdfFromRow(row),
@@ -303,66 +278,27 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
                   color: index.isEven ? Colors.white : Colors.grey.shade50,
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: RichText(
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  text: TextSpan(
-                    style: const TextStyle(fontSize: 13, color: Colors.black87),
-                    children: [
-                      TextSpan(
-                          text: row['strumento'] ?? '',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.blue,
-                            fontSize: 13,
-                          )
-                      ),
-                      TextSpan(
-                          text: ' - ',
-                          style: const TextStyle(fontSize: 11)
-                      ),
-                      TextSpan(
-                          text: row['autore'] ?? '',
-                          style: const TextStyle(
-                            fontStyle: FontStyle.italic,
-                            fontSize: 11,
-                          )
-                      ),
-                      TextSpan(
-                          text: ' Pag: ',
-                          style: const TextStyle(fontSize: 11)
-                      ),
-                      TextSpan(
-                          text: row['NumPag']?.toString() ?? '',
-                          style: const TextStyle(
-                            color: Colors.teal,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          )
-                      ),
-                      TextSpan(
-                          text: ' Vol: ',
-                          style: const TextStyle(fontSize: 11)
-                      ),
-                      TextSpan(
-                          text: row['volume'] ?? '',
-                          style: TextStyle(
-                            color: Colors.red,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          )
-                      ),
-                      // Aggiungi archivio se presente
-                      if (row['ArchivioProvenienza'] != null && row['ArchivioProvenienza'].toString().isNotEmpty)
-                        TextSpan(
-                            text: ' Arch: ${row['ArchivioProvenienza']}',
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 10,
-                            )
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: RichText(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        text: TextSpan(
+                          style: const TextStyle(fontSize: 13, color: Colors.black87),
+                          children: [
+                            TextSpan(text: row['strumento'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue, fontSize: 13)),
+                            TextSpan(text: ' - ${row['autore'] ?? ''}', style: const TextStyle(fontStyle: FontStyle.italic, fontSize: 11)),
+                            TextSpan(text: ' Pag: ', style: const TextStyle(fontSize: 11)),
+                            TextSpan(text: row['NumPag']?.toString() ?? '', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.bold, fontSize: 13)),
+                            TextSpan(text: ' Vol: ', style: const TextStyle(fontSize: 11)),
+                            TextSpan(text: row['volume'] ?? '', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 12)),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
+                    ),
+                    const Icon(Icons.picture_as_pdf, size: 16, color: Colors.green),
+                  ],
                 ),
               ),
             ),
@@ -387,7 +323,6 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
             TextField(controller: _strumentoController, decoration: const InputDecoration(labelText: 'Strumento')),
             TextField(controller: _volumeController, decoration: const InputDecoration(labelText: 'Volume')),
             TextField(controller: _provenienzaController, decoration: const InputDecoration(labelText: 'Archivio')),
-            TextField(controller: _tipoMultiController, decoration: const InputDecoration(labelText: 'Tipo Multimedia')),
             const SizedBox(height: 24),
             ElevatedButton(onPressed: () { Navigator.pop(context); _executeQuery(); }, child: const Text('APPLICA FILTRI')),
             const SizedBox(height: 16),

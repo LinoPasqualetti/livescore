@@ -195,7 +195,7 @@ class DatabaseService with ChangeNotifier {
     if (_dbCatalogoAttivo == null) return;
 
     try {
-      debugPrint('\nðŸ” DIAGNOSTICA IMMEDIATA DATABASE');
+      debugPrint('\n DIAGNOSTICA IMMEDIATA DATABASE');
       debugPrint('==================================');
 
       final tables = await _dbCatalogoAttivo!.rawQuery(
@@ -220,7 +220,7 @@ class DatabaseService with ChangeNotifier {
       if (numSpartiti > 0) {
         final primaRiga = await _dbCatalogoAttivo!.rawQuery('SELECT * FROM spartiti LIMIT 1');
         if (primaRiga.isNotEmpty) {
-          debugPrint('ðŸ“„ Struttura prima riga spartiti:');
+          debugPrint('Struttura prima riga spartiti:');
           primaRiga.first.forEach((key, value) {
             debugPrint('   - $key: $value (${value.runtimeType})');
           });
@@ -546,15 +546,15 @@ class DatabaseService with ChangeNotifier {
     final dbPath = p.join(_databasePath, dbName);
 
     try {
-      debugPrint('\nðŸš€ CREAZIONE DATABASE CON TRIGGER ATTIVI');
+      debugPrint('\n CREAZIONE DATABASE CON TRIGGER ATTIVI');
       debugPrint('=========================================');
 
-      debugPrint('1ï¸âƒ£  Creazione schema con trigger FTS...');
+      debugPrint(' Creazione schema con trigger FTS...');
       await createCatalogoDatabase(dbName);
 
       final db = await openDatabase(dbPath);
 
-      debugPrint('2ï¸âƒ£  Copia dati con indicizzazione automatica...');
+      debugPrint('Copia dati con indicizzazione automatica...');
       await _copiaDatiDaAssetConIndicizzazioneAutomatica(db, dbName);
 
       await db.close();
@@ -562,7 +562,7 @@ class DatabaseService with ChangeNotifier {
       debugPrint('âœ… Database creato con successo');
 
     } catch (e) {
-      debugPrint('âŒ Errore creazione database: $e');
+      debugPrint(' Errore creazione database: $e');
       await createCatalogoDatabase(dbName);
     }
   }
@@ -1088,30 +1088,30 @@ FROM spartiti
   // ============================ METODI DI RICERCA ============================
 
   Future<List<Map<String, dynamic>>> searchFTS(String query) async {
-    debugPrint('\nðŸŽ¯ INIZIO RICERCA FTS - Stato: ${_dbCatalogoAttivo?.isOpen ?? "null"}');
+    debugPrint('\n INIZIO RICERCA FTS - Stato: ${_dbCatalogoAttivo?.isOpen ?? "null"}');
 
     // FORZA RIAPERTURA SE NECESSARIO
     if (_dbCatalogoAttivo == null || !_dbCatalogoAttivo!.isOpen) {
-      debugPrint('ðŸ”„ Riapertura database per ricerca...');
+      debugPrint('Riapertura database per ricerca...');
       await _caricaCatalogoAttivo();
 
       if (_dbCatalogoAttivo == null || !_dbCatalogoAttivo!.isOpen) {
-        debugPrint('âŒ CRITICO: Impossibile aprire database');
+        debugPrint('CRITICO: Impossibile aprire database');
         return [];
       }
     }
     if (_dbCatalogoAttivo == null) {
-      debugPrint('âŒ Database catalogo non caricato');
+      debugPrint('Database catalogo non caricato');
       return [];
     }
 
     if (query.isEmpty) {
-      debugPrint('âš ï¸ Query vuota');
+      debugPrint('Query vuota');
       return [];
     }
 
     try {
-      debugPrint('\nðŸ”ðŸ”ðŸ” RICERCA FTS INIZIATA ðŸ”ðŸ”ðŸ”');
+      debugPrint('\n RICERCA FTS INIZIATA ');
       debugPrint('Query: "$query"');
       debugPrint('Database attivo: $_activeCatalogDbName');
 
@@ -1121,17 +1121,17 @@ FROM spartiti
       final numSpartiti = countSpartiti.first['count'] as int? ?? 0;
       final numFTS = countFTS.first['count'] as int? ?? 0;
 
-      debugPrint('ðŸ“Š Stato database:');
+      debugPrint('Stato database:');
       debugPrint('   - Record in spartiti: $numSpartiti');
       debugPrint('   - Record in spartiti_fts: $numFTS');
 
       if (numSpartiti == 0) {
-        debugPrint('âš ï¸ Database spartiti vuoto!');
+        debugPrint('Database spartiti vuoto!');
         return [];
       }
 
       if (numFTS == 0) {
-        debugPrint('âš ï¸ Tabella FTS vuota! Ricerca non funzionerÃ .');
+        debugPrint('Tabella FTS vuota! Ricerca non funzionerà');
         debugPrint('ðŸ’¡ Usare il bottone "Reindicizza FTS"');
         return await _searchFallback(query);
       }
@@ -1142,10 +1142,10 @@ FROM spartiti
         JOIN spartiti_fts f ON s.IdBra = f.rowid
         WHERE spartiti_fts MATCH ?
         ORDER BY rank
-        LIMIT 100
+        LIMIT 1000
       ''';
 
-      debugPrint('ðŸ“ Query FTS eseguita:');
+      debugPrint('Query FTS eseguita:');
       debugPrint('   SQL: $ftsQuery');
       debugPrint('   Parametri: ["$query"]');
 
@@ -1153,17 +1153,17 @@ FROM spartiti
       final results = await _dbCatalogoAttivo!.rawQuery(ftsQuery, [query]);
       stopwatch.stop();
 
-      debugPrint('â±ï¸  Tempo esecuzione: ${stopwatch.elapsedMilliseconds}ms');
-      debugPrint('ðŸ“Š Risultati trovati: ${results.length}');
+      debugPrint('Tempo esecuzione: ${stopwatch.elapsedMilliseconds}ms');
+      debugPrint('Risultati trovati: ${results.length}');
 
       if (results.isNotEmpty) {
-        debugPrint('ðŸŽ¯ PRIMI 5 RISULTATI:');
+        debugPrint('PRIMI 5 RISULTATI:');
         for (int i = 0; i < results.length && i < 5; i++) {
           final result = results[i];
           debugPrint('   ${i + 1}. ${result['titolo']} - ${result['autore']} (ID: ${result['IdBra']})');
         }
       } else {
-        debugPrint('ðŸ˜ž Nessun risultato trovato');
+        debugPrint('Nessun risultato trovato');
 
         try {
           final testQuery = '''
@@ -1564,16 +1564,53 @@ FROM spartiti
   }
 
   Future<String?> exportFullCatalogToCsv() async {
+    print('\n🎯🎯🎯 exportFullCatalogToCsv() CHIAMATO 🎯🎯🎯');
+    print('🕐 Timestamp: ${DateTime.now()}');
+    print('📁 Database attivo: $_activeCatalogDbName');
+
     try {
       if (_dbCatalogoAttivo == null) {
         print('❌ Database catalogo non caricato');
         return null;
       }
 
+      // DEBUG: Conta i record totali
+      print('\n🔍 STATISTICHE DATABASE:');
+      final countQuery = await _dbCatalogoAttivo!.rawQuery('SELECT COUNT(*) as count FROM spartiti');
+      final totalCount = countQuery.first['count'] as int? ?? 0;
+      print('📊 Record totali nel database: $totalCount');
+
+      final volumeCountQuery = await _dbCatalogoAttivo!.rawQuery(
+          "SELECT COUNT(*) as count FROM spartiti WHERE tipodocu = 'V'"
+      );
+      final volumeCount = volumeCountQuery.first['count'] as int? ?? 0;
+      print('📚 Record di tipo volume (V): $volumeCount');
+
+      final braniCountQuery = await _dbCatalogoAttivo!.rawQuery(
+          "SELECT COUNT(*) as count FROM spartiti WHERE tipodocu = 'brano'"
+      );
+      final braniCount = braniCountQuery.first['count'] as int? ?? 0;
+      print('🎵 Record di tipo brano: $braniCount');
+
+      // DEBUG: Lista dei volumi unici
+      final volumiUniciQuery = await _dbCatalogoAttivo!.rawQuery(
+          "SELECT DISTINCT volume FROM spartiti WHERE volume IS NOT NULL AND volume != '' AND tipodocu = 'V' ORDER BY volume"
+      );
+      print('📖 Volumi unici (tipo V): ${volumiUniciQuery.length}');
+      if (volumiUniciQuery.length <= 10) {
+        for (final row in volumiUniciQuery) {
+          print('   - "${row['volume']}"');
+        }
+      }
+
       final tempDir = await getTemporaryDirectory();
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final fileName = 'catalogo_completo_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
+
+      print('\n📄 Creazione file CSV:');
+      print('   - Nome: $fileName');
+      print('   - Percorso: $filePath');
 
       final sink = _createCsvSink(filePath);
 
@@ -1584,23 +1621,55 @@ FROM spartiti
       ];
 
       _writeCsvRow(sink, headers);
+      print('✅ Intestazioni scritte: ${headers.length} colonne');
 
-      // ORDINAMENTO AGGIORNATO
-      final results = await _dbCatalogoAttivo!.rawQuery('''
+      // QUERY PER ESPORTAZIONE COMPLETA
+      final query = '''
       SELECT * FROM spartiti 
       ORDER BY 
         ArchivioProvenienza COLLATE NOCASE ASC,
         volume COLLATE NOCASE ASC,
         CASE TipoDocu 
-          WHEN 'V' THEN 1  -- Volume prima
-          WHEN 'brano' THEN 2  -- Poi brani
+          WHEN 'V' THEN 1
+          WHEN 'brano' THEN 2
           ELSE 3
         END,
         NumPag ASC,
         titolo COLLATE NOCASE ASC
-    ''');
+    ''';
+
+      print('\n🔍 Query eseguita per catalogo completo:');
+      print('   SQL: $query');
+
+      final stopwatch = Stopwatch()..start();
+      final results = await _dbCatalogoAttivo!.rawQuery(query);
+      stopwatch.stop();
+
+      print('⏱️ Tempo esecuzione query: ${stopwatch.elapsedMilliseconds}ms');
+      print('📊 Risultati query: ${results.length} record');
+
+      // DEBUG: Analisi primi record
+      if (results.isNotEmpty) {
+        print('\n📄 ANALISI PRIMI RECORD:');
+        for (int i = 0; i < math.min(5, results.length); i++) {
+          final row = results[i];
+          print('   ${i+1}. ID:${row['IdBra']} | Tipo:"${row['TipoDocu']}" | Volume:"${row['volume']}" | Titolo:"${row['titolo']}"');
+        }
+
+        // DEBUG: Conta per tipo documento
+        final tipiDocu = <String, int>{};
+        for (final row in results) {
+          final tipo = row['TipoDocu']?.toString() ?? 'unknown';
+          tipiDocu[tipo] = (tipiDocu[tipo] ?? 0) + 1;
+        }
+        print('\n📊 DISTRIBUZIONE PER TIPO DOCU:');
+        tipiDocu.forEach((tipo, count) {
+          print('   - $tipo: $count record');
+        });
+      }
 
       int count = 0;
+      print('\n📝 Scrittura record nel CSV...');
       for (final row in results) {
         final csvRow = headers.map((header) {
           final value = row[header]?.toString() ?? '';
@@ -1610,27 +1679,64 @@ FROM spartiti
         _writeCsvRow(sink, csvRow);
         count++;
 
-        if (count % 100 == 0) {
-          print('📊 Esportati $count record...');
+        if (count == 1) {
+          print('🧪 Primo record scritto:');
+          for (int i = 0; i < headers.length; i++) {
+            print('   ${headers[i]}: "${csvRow[i]}"');
+          }
+        }
+
+        if (count % 500 == 0) {
+          print('📊 Scritti $count record...');
         }
       }
 
       await sink.flush();
       await sink.close();
 
-      print('✅ CSV esportato: $count record in $filePath');
+      final file = File(filePath);
+      final stats = file.statSync();
+
+      print('\n✅ ESPORTAZIONE COMPLETA TERMINATA');
+      print('📊 Statistiche finali:');
+      print('   - Record esportati: $count');
+      print('   - Record totali nel DB: $totalCount');
+      print('   - Dimensione file: ${stats.size} bytes');
+      print('   - Percorso file: $filePath');
+      print('   - File esiste: ${await file.exists()}');
+
+      if (count != totalCount) {
+        print('⚠️ ATTENZIONE: Record esportati ($count) ≠ Record totali ($totalCount)');
+      }
+
       return filePath;
-    } catch (e) {
-      print('❌ Errore esportazione catalogo completo: $e');
+    } catch (e, stackTrace) {
+      print('\n❌❌❌ ERRORE ESPORTAZIONE COMPLETA ❌❌❌');
+      print('Errore: $e');
+      print('Stack trace: $stackTrace');
       return null;
     }
   }
 
   Future<String?> exportVolumeToCsv(String volume) async {
+    print('\n📚📚📚 exportVolumeToCsv() CHIAMATO 📚📚📚');
+    print('🎯 Parametro volume ricevuto: "$volume"');
+    print('🕐 Timestamp: ${DateTime.now()}');
+
     try {
       if (_dbCatalogoAttivo == null) {
         print('❌ Database catalogo non caricato');
         return null;
+      }
+
+      // DEBUG: Verifica che tipo di chiamata è
+      print('\n🔍 VERIFICA CHIAMATA:');
+      if (volume.contains('catalogo_completo')) {
+        print('⚠️ ATTENZIONE: Sembra una chiamata per catalogo completo!');
+      }
+
+      if (volume == '' || volume.isEmpty) {
+        print('⚠️ ATTENZIONE: Parametro volume vuoto!');
       }
 
       final tempDir = await getTemporaryDirectory();
@@ -1638,6 +1744,11 @@ FROM spartiti
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final fileName = 'volume_${safeName}_$timestamp.csv';
       final filePath = p.join(tempDir.path, fileName);
+
+      print('📄 Creazione file CSV per volume:');
+      print('   - Nome: $fileName');
+      print('   - Percorso: $filePath');
+      print('   - Volume sanitizzato: $safeName');
 
       final sink = _createCsvSink(filePath);
 
@@ -1648,9 +1759,10 @@ FROM spartiti
       ];
 
       _writeCsvRow(sink, headers);
+      print('✅ Intestazioni scritte: ${headers.length} colonne');
 
-      // ORDINAMENTO AGGIORNATO
-      final results = await _dbCatalogoAttivo!.rawQuery('''
+      // QUERY PER VOLUME SPECIFICO
+      final query = '''
       SELECT * FROM spartiti 
       WHERE volume LIKE ? 
       ORDER BY 
@@ -1662,9 +1774,58 @@ FROM spartiti
         END,
         NumPag ASC,
         titolo COLLATE NOCASE ASC
-    ''', ['%$volume%']);
+    ''';
+
+      final searchTerm = '%$volume%';
+
+      print('\n🔍 Query eseguita per volume:');
+      print('   SQL: $query');
+      print('   Parametro: "$searchTerm"');
+
+      final stopwatch = Stopwatch()..start();
+      final results = await _dbCatalogoAttivo!.rawQuery(query, [searchTerm]);
+      stopwatch.stop();
+
+      print('⏱️ Tempo esecuzione query: ${stopwatch.elapsedMilliseconds}ms');
+      print('📊 Risultati query: ${results.length} record');
+
+      // DEBUG: Conta record per tipo
+      if (results.isNotEmpty) {
+        print('\n📊 ANALISI RISULTATI:');
+        final tipiDocu = <String, int>{};
+        final volumiUnici = <String>{};
+
+        for (final row in results) {
+          final tipo = row['TipoDocu']?.toString() ?? 'unknown';
+          tipiDocu[tipo] = (tipiDocu[tipo] ?? 0) + 1;
+
+          final vol = row['volume']?.toString() ?? '';
+          if (vol.isNotEmpty) volumiUnici.add(vol);
+        }
+
+        print('   - Record totali: ${results.length}');
+        print('   - Volumi diversi trovati: ${volumiUnici.length}');
+        if (volumiUnici.length <= 5) {
+          for (final vol in volumiUnici) {
+            print('     • "$vol"');
+          }
+        }
+
+        print('   - Distribuzione per tipo:');
+        tipiDocu.forEach((tipo, count) {
+          print('     • $tipo: $count record');
+        });
+
+        // Stampa primi 3 record
+        print('\n📄 PRIMI 3 RECORD TROVATI:');
+        for (int i = 0; i < math.min(3, results.length); i++) {
+          final row = results[i];
+          print('   ${i+1}. ID:${row['IdBra']} | Tipo:"${row['TipoDocu']}" | Volume:"${row['volume']}"');
+        }
+      }
 
       int count = 0;
+      print('\n📝 Scrittura record nel CSV...');
       for (final row in results) {
         final csvRow = headers.map((header) {
           return row[header]?.toString() ?? '';
@@ -1672,15 +1833,54 @@ FROM spartiti
 
         _writeCsvRow(sink, csvRow);
         count++;
+
+        if (count == 1) {
+          print('🧪 Primo record scritto per volume "$volume":');
+          print('   - ID: ${row['IdBra']}');
+          print('   - Titolo: "${row['titolo']}"');
+          print('   - Volume: "${row['volume']}"');
+        }
+
+        if (count % 100 == 0) {
+          print('📊 Scritti $count record...');
+        }
       }
 
       await sink.flush();
       await sink.close();
 
-      print('✅ CSV volume "$volume" esportato: $count record');
+      final file = File(filePath);
+      final stats = file.statSync();
+
+      print('\n✅ ESPORTAZIONE VOLUME TERMINATA');
+      print('📊 Statistiche finali:');
+      print('   - Record esportati: $count');
+      print('   - Volume cercato: "$volume"');
+      print('   - Dimensione file: ${stats.size} bytes');
+      print('   - Percorso file: $filePath');
+
+      if (count == 0) {
+        print('⚠️ ATTENZIONE: Nessun record trovato per il volume "$volume"');
+
+        // DEBUG: Verifica se ci sono volumi simili
+        final volumiSimili = await _dbCatalogoAttivo!.rawQuery(
+            "SELECT DISTINCT volume FROM spartiti WHERE volume LIKE ? LIMIT 10",
+            ['%${volume.substring(0, math.min(10, volume.length))}%']
+        );
+        if (volumiSimili.isNotEmpty) {
+          print('🔍 Volumi simili nel database:');
+          for (final vol in volumiSimili) {
+            print('   - "${vol['volume']}"');
+          }
+        }
+      }
+
       return filePath;
-    } catch (e) {
-      print('❌ Errore esportazione volume "$volume": $e');
+    } catch (e, stackTrace) {
+      print('\n❌❌❌ ERRORE ESPORTAZIONE VOLUME ❌❌❌');
+      print('Volume: "$volume"');
+      print('Errore: $e');
+      print('Stack trace: $stackTrace');
       return null;
     }
   }
@@ -2060,6 +2260,87 @@ FROM spartiti
       print('âŒ Errore esportazione statistiche: $e');
       return null;
     }
+  }
+
+
+
+  Future<void> testAllExportMethods() async {
+    print('\n🧪🧪🧪 TEST TUTTI I METODI DI ESPORTAZIONE 🧪🧪🧪');
+    print('==============================================');
+
+    if (_dbCatalogoAttivo == null) {
+      print('❌ Database non caricato');
+      return;
+    }
+
+    // 1. Test catalogo completo
+    print('\n1. TEST ESPORTAZIONE COMPLETA:');
+    try {
+      final result = await exportFullCatalogToCsv();
+      print('   ✅ Completo: ${result != null ? "OK" : "FAILED"}');
+    } catch (e) {
+      print('   ❌ Completo: $e');
+    }
+
+    // 2. Test per volume (prendi primo volume disponibile)
+    print('\n2. TEST ESPORTAZIONE PER VOLUME:');
+    try {
+      final volumes = await getDistinctVolumes();
+      if (volumes.isNotEmpty) {
+        final firstVolume = volumes.first;
+        print('   🔍 Test con volume: "$firstVolume"');
+        final result = await exportVolumeToCsv(firstVolume);
+        print('   ✅ Volume: ${result != null ? "OK" : "FAILED"}');
+      } else {
+        print('   ⚠️ Nessun volume trovato');
+      }
+    } catch (e) {
+      print('   ❌ Volume: $e');
+    }
+
+    // 3. Test per archivio
+    print('\n3. TEST ESPORTAZIONE PER ARCHIVIO:');
+    try {
+      final archivi = await getDistinctArchivi();
+      if (archivi.isNotEmpty) {
+        final firstArchivio = archivi.first;
+        print('   🔍 Test con archivio: "$firstArchivio"');
+        final result = await exportArchiveToCsv(firstArchivio);
+        print('   ✅ Archivio: ${result != null ? "OK" : "FAILED"}');
+      } else {
+        print('   ⚠️ Nessun archivio trovato');
+      }
+    } catch (e) {
+      print('   ❌ Archivio: $e');
+    }
+
+    // 4. Statistiche database
+    print('\n4. STATISTICHE DATABASE:');
+    try {
+      final countQuery = await _dbCatalogoAttivo!.rawQuery('SELECT COUNT(*) as count FROM spartiti');
+      final total = countQuery.first['count'] as int? ?? 0;
+      print('   📊 Record totali: $total');
+
+      final volumeCountQuery = await _dbCatalogoAttivo!.rawQuery(
+          "SELECT COUNT(*) as count FROM spartiti WHERE tipodocu = 'V'"
+      );
+      final volumeCount = volumeCountQuery.first['count'] as int? ?? 0;
+      print('   📚 Record volume (V): $volumeCount');
+
+      final braniCountQuery = await _dbCatalogoAttivo!.rawQuery(
+          "SELECT COUNT(*) as count FROM spartiti WHERE tipodocu = 'brano'"
+      );
+      final braniCount = braniCountQuery.first['count'] as int? ?? 0;
+      print('   🎵 Record brani: $braniCount');
+
+      if (volumeCount + braniCount != total) {
+        print('   ⚠️ ATTENZIONE: Somma non corrisponde! ($volumeCount + $braniCount ≠ $total)');
+      }
+    } catch (e) {
+      print('   ❌ Statistiche: $e');
+    }
+
+    print('\n🧪 TEST COMPLETATO 🧪');
   }
 
   // ============================ METODI HELPER ============================
