@@ -308,24 +308,61 @@ class _FunzioniVariazioneDatiScreenState extends State<FunzioniVariazioneDatiScr
     );
   }
 
+
   void _showFiltersModal(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (_) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 16, right: 16, top: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      builder: (_) => DraggableScrollableSheet(
+        initialChildSize: 0.7,
+        minChildSize: 0.5,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (context, scrollController) => Column(
           children: [
-            const Text('Filtri Avanzati', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-            const SizedBox(height: 16),
-            TextField(controller: _autoreController, decoration: const InputDecoration(labelText: 'Autore')),
-            TextField(controller: _strumentoController, decoration: const InputDecoration(labelText: 'Strumento')),
-            TextField(controller: _volumeController, decoration: const InputDecoration(labelText: 'Volume')),
-            TextField(controller: _provenienzaController, decoration: const InputDecoration(labelText: 'Archivio')),
-            const SizedBox(height: 24),
-            ElevatedButton(onPressed: () { Navigator.pop(context); _executeQuery(); }, child: const Text('APPLICA FILTRI')),
-            const SizedBox(height: 16),
+            // Titolo fisso
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Text('Filtri Avanzati',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            ),
+            // Contenuto scrollabile
+            Expanded(
+              child: ListView(
+                controller: scrollController,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  TextField(
+                    controller: _autoreController,
+                    decoration: const InputDecoration(labelText: 'Autore'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _strumentoController,
+                    decoration: const InputDecoration(labelText: 'Strumento'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _volumeController,
+                    decoration: const InputDecoration(labelText: 'Volume'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _provenienzaController,
+                    decoration: const InputDecoration(labelText: 'Archivio'),
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _executeQuery();
+                    },
+                    child: const Text('APPLICA FILTRI'),
+                  ),
+                  const SizedBox(height: 32),
+                ],
+              ),
+            ),
           ],
         ),
       ),

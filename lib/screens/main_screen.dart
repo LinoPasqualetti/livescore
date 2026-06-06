@@ -237,7 +237,8 @@ class _HomePageState extends State<HomePage> {
       body: Stack(
         children: <Widget>[
           Positioned.fill(
-            child: Image.asset('assets/images/SfondoLibriRBeAebCubista.jpg', fit: BoxFit.cover),
+            //child: Image.asset('assets/images/SfondoLibriRBeAebCubista.jpg', fit: BoxFit.cover),
+            child: Image.asset('assets/images/JazzSessionCubistaOrizzontale.jpg', fit: BoxFit.cover),
           ),
           Container(color: Colors.black.withOpacity(0.4)),
           Center(
@@ -245,7 +246,7 @@ class _HomePageState extends State<HomePage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  const Text('Benvenuto!', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white)),
+                  const Text('Benvenuto! VerificaVersione 6 Giugno 2026', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white)),
                   const SizedBox(height: 40),
 //                  _buildMenuButton(context, 'Ricerca CSV', Icons.search, 1, Colors.white, Colors.black87),
 //                  const SizedBox(height: 16),

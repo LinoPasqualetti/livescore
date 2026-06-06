@@ -2733,17 +2733,33 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
   Future<void> _esportaSezioni() async {
     try {
-      final braniConDati = _braniVolume.where((brano) => brano.numPag.isNotEmpty || brano.titolo.isNotEmpty).toList();
+      final braniConDati = _braniVolume.where((brano) =>
+      brano.numPag.isNotEmpty || brano.titolo.isNotEmpty).toList();
 
       if (braniConDati.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Nessun dato da esportare'), backgroundColor: Colors.orange, duration: Duration(seconds: 2)),
+          const SnackBar(
+            content: Text('Nessun dato da esportare'),
+            backgroundColor: Colors.orange,
+            duration: Duration(seconds: 2),
+          ),
         );
         return;
       }
 
+      // Prepara i dati CSV
       final csvData = <List<String>>[];
-      csvData.add(['numPag', 'numOrig', 'TitoloBrano', 'Autore', 'Strumento', 'Archivio', 'Volume', 'DataCreazione', 'tipoDocu']);
+      csvData.add([
+        'numPag',
+        'numOrig',
+        'TitoloBrano',
+        'Autore',
+        'Strumento',
+        'Archivio',
+        'Volume',
+        'DataCreazione',
+        'tipoDocu'
+      ]);
 
       for (final brano in braniConDati) {
         csvData.add([
@@ -2760,21 +2776,70 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       }
 
       final csvString = const ListToCsvConverter().convert(csvData);
-      final dir = await getApplicationDocumentsDirectory();
+
+      // 👇 CHIEDE PRIMA LA DIRECTORY
+      String? selectedDirectory = await FilePicker.platform.getDirectoryPath(
+        dialogTitle: 'Seleziona cartella dove salvare il CSV',
+      );
+
+      if (selectedDirectory == null) {
+        setState(() {
+          _status = 'Esportazione annullata';
+        });
+        return;
+      }
+
+      // Genera nome file
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final csvPath = p.join(dir.path, 'brani_volume_$timestamp.csv');
-      final csvFile = File(csvPath);
+      final fileName = 'brani_volume_$timestamp.csv';
+
+      // Costruisci percorso completo
+      final outputPath = '$selectedDirectory/$fileName';
+
+      // Crea il file
+      final csvFile = File(outputPath);
       await csvFile.writeAsString(csvString, flush: true);
 
       setState(() {
-        _status = 'Esportati ${braniConDati.length} brani in CSV';
+        _status = '✅ Esportati ${braniConDati.length} brani in CSV';
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('CSV esportato con ${braniConDati.length} brani'), backgroundColor: Colors.green, duration: const Duration(seconds: 2)),
+        SnackBar(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('✅ Esportati ${braniConDati.length} brani'),
+              Text(
+                '📁 $fileName',
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+              ),
+              Text(
+                '📂 ${outputPath.substring(0, outputPath.lastIndexOf('/'))}',
+                style: const TextStyle(fontSize: 8),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 5),
+        ),
       );
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Errore durante l\'esportazione: $e'), backgroundColor: Colors.red));
+
+      debugPrint('💾 CSV esportato in: $outputPath');
+
+    } catch (e, stack) {
+      debugPrint('❌ Errore esportazione CSV: $e');
+      debugPrint('📚 Stack trace: $stack');
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Errore: $e'),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
+        ),
+      );
     }
   }
 
@@ -2925,8 +2990,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
   }
 
   Widget _buildRigaBranoCompact(int index, bool isMobile, double rowHeight) {
-    final campoHeight = rowHeight * 0.65;
-
     return Container(
       height: rowHeight,
       decoration: BoxDecoration(
@@ -2937,9 +3000,10 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          // TIPO DOCUMENTO - stessa altezza di tutti gli altri
           SizedBox(
             width: 26,
-            height: campoHeight,
+            height: rowHeight, // Usa rowHeight invece di campoHeight
             child: Container(
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -2957,7 +3021,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
               child: Text(
                 _braniVolume[index].tipoDocu,
                 style: TextStyle(
-                  fontSize: 9,
+                  fontSize: 10,
                   fontWeight: FontWeight.bold,
                   color: _braniVolume[index].tipoDocu == 'V'
                       ? Colors.blue.shade800
@@ -2969,9 +3033,10 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
           const SizedBox(width: 1),
 
+          // PAGINA
           SizedBox(
             width: 32,
-            height: campoHeight,
+            height: rowHeight, // Usa rowHeight
             child: TextField(
               controller: _paginaControllers[index],
               focusNode: _paginaFocusNodes[index],
@@ -2980,7 +3045,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                 fontSize: 9,
                 fontWeight: FontWeight.bold,
                 color: Colors.teal,
-                height: 1.0,
               ),
               decoration: InputDecoration(
                 hintText: 'pag',
@@ -2989,7 +3053,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   borderRadius: BorderRadius.circular(1),
                   borderSide: const BorderSide(color: Colors.grey, width: 0.15),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 1),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0), // Rimosso vertical padding
                 isDense: true,
                 isCollapsed: true,
               ),
@@ -3000,9 +3064,10 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
           const SizedBox(width: 1),
 
+          // ORIG
           SizedBox(
             width: 28,
-            height: campoHeight,
+            height: rowHeight, // Usa rowHeight
             child: TextField(
               controller: _pagDocControllers[index],
               focusNode: _pagDocFocusNodes[index],
@@ -3010,7 +3075,6 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
               style: const TextStyle(
                 fontSize: 8,
                 color: Colors.purple,
-                height: 1.0,
               ),
               decoration: InputDecoration(
                 hintText: 'orig',
@@ -3019,7 +3083,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                   borderRadius: BorderRadius.circular(1),
                   borderSide: const BorderSide(color: Colors.grey, width: 0.15),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 1),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0), // Rimosso vertical padding
                 isDense: true,
                 isCollapsed: true,
               ),
@@ -3029,14 +3093,15 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
           const SizedBox(width: 2),
 
+          // TITOLO
           Expanded(
             flex: 3,
             child: SizedBox(
-              height: campoHeight,
+              height: rowHeight, // Usa rowHeight
               child: TextField(
                 controller: _titoloControllers[index],
                 focusNode: _titoloFocusNodes[index],
-                style: const TextStyle(fontSize: 9, height: 1.0),
+                style: const TextStyle(fontSize: 9),
                 decoration: InputDecoration(
                   hintText: _braniVolume[index].tipoDocu == 'V' ? 'Volume...' : 'Brano...',
                   hintStyle: const TextStyle(fontSize: 7),
@@ -3044,7 +3109,7 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
                     borderRadius: BorderRadius.circular(1),
                     borderSide: const BorderSide(color: Colors.grey, width: 0.15),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 0), // Rimosso vertical padding
                   isDense: true,
                   isCollapsed: true,
                 ),
@@ -3055,9 +3120,10 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
           const SizedBox(width: 2),
 
+          // AUTORE
           SizedBox(
             width: 95,
-            height: campoHeight,
+            height: rowHeight, // Usa rowHeight
             child: _buildAutoreDropdownCompact(
               value: _braniVolume[index].autore,
               isMobile: isMobile,
@@ -3072,9 +3138,10 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
           const SizedBox(width: 2),
 
+          // STRUMENTO
           SizedBox(
             width: 65,
-            height: campoHeight,
+            height: rowHeight, // Usa rowHeight
             child: _buildStrumentoAutocompleteCompact(
               value: _braniVolume[index].strumento,
               isMobile: isMobile,
@@ -3089,9 +3156,10 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
           const SizedBox(width: 2),
 
+          // PROVENIENZA
           SizedBox(
             width: 80,
-            height: campoHeight,
+            height: rowHeight, // Usa rowHeight
             child: _buildDropdownResponsive(
               value: _braniVolume[index].archivio,
               items: _archiviList,
@@ -3108,93 +3176,81 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
 
           const SizedBox(width: 2),
 
+          // AZIONI
           SizedBox(
             width: 80,
-            height: campoHeight,
+            height: rowHeight, // Usa rowHeight
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 if (index > 0)
-                  IconButton(
-                    icon: Icon(
-                      Icons.picture_as_pdf,
-                      size: 9,
-                      color: _braniVolume[index].numPag.trim().isNotEmpty
-                          ? Colors.blue.shade700
-                          : Colors.grey.shade400,
-                    ),
+                  _buildActionButton(
+                    icon: Icons.picture_as_pdf,
+                    color: _braniVolume[index].numPag.trim().isNotEmpty
+                        ? Colors.blue.shade700
+                        : Colors.grey.shade400,
                     onPressed: _braniVolume[index].numPag.trim().isNotEmpty
                         ? () => _openInPdf(index)
                         : null,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 7,
-                      minHeight: 7,
-                      maxWidth: 10,
-                      maxHeight: 10,
-                    ),
                     tooltip: 'Vai a pagina PDF',
-                    splashRadius: 5,
                   ),
 
-                IconButton(
-                  icon: Icon(
-                    Icons.format_align_left,
-                    size: 9,
-                    color: Colors.orange.shade700,
-                  ),
+                _buildActionButton(
+                  icon: Icons.format_align_left,
+                  color: Colors.orange.shade700,
                   onPressed: () => _allineaNumeriPagina(index),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 7,
-                    minHeight: 7,
-                    maxWidth: 10,
-                    maxHeight: 10,
-                  ),
                   tooltip: 'Allinea numeri pagina',
-                  splashRadius: 5,
                 ),
 
-                IconButton(
-                  icon: Icon(
-                    Icons.delete_outline,
-                    size: 9,
-                    color: index == 0 ? Colors.grey.shade400 : Colors.red.shade600,
-                  ),
+                _buildActionButton(
+                  icon: Icons.delete_outline,
+                  color: index == 0 ? Colors.grey.shade400 : Colors.red.shade600,
                   onPressed: index == 0 ? null : () => _rimuoviRiga(index),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 7,
-                    minHeight: 7,
-                    maxWidth: 10,
-                    maxHeight: 10,
-                  ),
                   tooltip: index == 0 ? 'Non cancellabile (Volume)' : 'Cancella riga',
-                  splashRadius: 5,
                 ),
 
-                IconButton(
-                  icon: Icon(
-                    Icons.add_circle_outline,
-                    size: 9,
-                    color: Colors.green.shade600,
-                  ),
+                _buildActionButton(
+                  icon: Icons.add_circle_outline,
+                  color: Colors.green.shade600,
                   onPressed: () => _inserisciRigaDopo(index),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 7,
-                    minHeight: 7,
-                    maxWidth: 10,
-                    maxHeight: 10,
-                  ),
                   tooltip: 'Inserisci riga dopo',
-                  splashRadius: 5,
                 ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+// NUOVA FUNZIONE DI SUPPORTO PER I PULSANTI DI AZIONE
+  Widget _buildActionButton({
+    required IconData icon,
+    required Color color,
+    required VoidCallback? onPressed,
+    required String tooltip,
+  }) {
+    return Container(
+      width: 16,
+      height: 16,
+      alignment: Alignment.center,
+      child: IconButton(
+        icon: Icon(
+          icon,
+          size: 9,
+          color: color,
+        ),
+        onPressed: onPressed,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(
+          minWidth: 14,
+          minHeight: 14,
+          maxWidth: 14,
+          maxHeight: 14,
+        ),
+        tooltip: tooltip,
+        splashRadius: 7,
       ),
     );
   }
@@ -3366,23 +3422,26 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
               textEditingController.text = value;
             }
 
-            return TextField(
-              controller: textEditingController,
-              focusNode: focusNode,
-              style: TextStyle(
-                fontSize: ultraCompact ? 8 : 9,
-                height: 1.0,
-              ),
-              decoration: InputDecoration(
-                hintText: 'Autore...',
-                hintStyle: TextStyle(fontSize: ultraCompact ? 6 : 7),
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: ultraCompact ? 1 : 2,
-                  vertical: 0,
+            return Container(
+              height: double.infinity, // Occupa tutta l'altezza disponibile
+              alignment: Alignment.centerLeft,
+              child: TextField(
+                controller: textEditingController,
+                focusNode: focusNode,
+                style: TextStyle(
+                  fontSize: ultraCompact ? 8 : 9,
                 ),
-                isDense: true,
-                isCollapsed: true,
+                decoration: InputDecoration(
+                  hintText: 'Autore...',
+                  hintStyle: TextStyle(fontSize: ultraCompact ? 6 : 7),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 0,
+                  ),
+                  isDense: true,
+                  isCollapsed: true,
+                ),
               ),
             );
           },
@@ -3462,26 +3521,29 @@ class _ProduciSommarioPdfScreenState extends State<ProduciSommarioPdfScreen> {
               textEditingController.text = value;
             }
 
-            return TextField(
-              controller: textEditingController,
-              focusNode: focusNode,
-              style: TextStyle(
-                fontSize: ultraCompact ? 8 : 9,
-                height: 1.0,
-              ),
-              decoration: InputDecoration(
-                hintText: '🎵',
-                hintStyle: TextStyle(
-                  fontSize: ultraCompact ? 6 : 7,
-                  color: Colors.grey,
+            return Container(
+              height: double.infinity, // Occupa tutta l'altezza disponibile
+              alignment: Alignment.centerLeft,
+              child: TextField(
+                controller: textEditingController,
+                focusNode: focusNode,
+                style: TextStyle(
+                  fontSize: ultraCompact ? 8 : 9,
                 ),
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: ultraCompact ? 1 : 2,
-                  vertical: 0,
+                decoration: InputDecoration(
+                  hintText: '🎵',
+                  hintStyle: TextStyle(
+                    fontSize: ultraCompact ? 6 : 7,
+                    color: Colors.grey,
+                  ),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 0,
+                  ),
+                  isDense: true,
+                  isCollapsed: true,
                 ),
-                isDense: true,
-                isCollapsed: true,
               ),
             );
           },
