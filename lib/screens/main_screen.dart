@@ -237,8 +237,8 @@ class _HomePageState extends State<HomePage> {
       body: Stack(
         children: <Widget>[
           Positioned.fill(
-            //child: Image.asset('assets/images/SfondoLibriRBeAebCubista.jpg', fit: BoxFit.cover),
-            child: Image.asset('assets/images/JazzSessionCubistaOrizzontale.jpg', fit: BoxFit.cover),
+            child: Image.asset('assets/images/SfondoLibriRBeAebCubista.jpg', fit: BoxFit.cover),
+            //child: Image.asset('assets/images/JazzSessionCubistaOrizzontale.jpg', fit: BoxFit.cover),
           ),
           Container(color: Colors.black.withOpacity(0.4)),
           Center(
