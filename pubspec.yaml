@@ -1,7 +1,7 @@
 name: livescore
 description: LiveScore - Ottieni rapidamente lo spartito del pezzo eseguito in jam session
 publish_to: 'none'
-version: 1.0.1+2026060707501
+version: 1.0.2+3
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -10,9 +10,9 @@ dependencies:
   flutter:
     sdk: flutter
   share_plus: ^7.2.2
-  package_info_plus: ^8.0.0   # <-- AGGIUNGI QUESTA RIGA
+  package_info_plus: ^8.0.0
   # Aggiungi questa linea:
-  pdfx: ^2.0.0  # Aggiungi questa linea
+  pdfx: ^2.0.0
   # State Management
   provider: ^6.1.1
 
@@ -30,7 +30,7 @@ dependencies:
   # File Operations
   file_picker: ^10.3.7
   open_file: ^3.4.3
-  excel: ^4.0.0  # Per leggere file Excel
+  excel: ^4.0.0
   # CSV Processing
   csv: ^6.0.0
 
@@ -61,13 +61,13 @@ dependencies:
 
   # UI Components aggiuntive
   syncfusion_flutter_pdfviewer: ^32.1.23
-  pdfrx: ^1.0.11  # Assicurati di usare l'ultima versione
-  flutter_typeahead: 4.3.2  # RIMUOVI ^ (versione esatta)
+  pdfrx: ^1.0.11
+  flutter_typeahead: 4.3.2
   dropdown_button2: ^2.3.9
   dropdown_search: ^6.0.1
 
   # AGGIUNGI QUESTA (MANCANTE):
-  flutter_keyboard_visibility: 6.0.0  # RIMUOVI ^ (versione esatta)
+  flutter_keyboard_visibility: 6.0.0
 
 dev_dependencies:
   flutter_test:
@@ -75,10 +75,9 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   lints: 6.0.0
 
-# MODIFICA QUESTO BLOCO:
 dependency_overrides:
-  flutter_keyboard_visibility: 6.0.0  # RIMUOVI ^
-  flutter_typeahead: 4.3.2  # AGGIUNGI QUESTA LINEA
+  flutter_keyboard_visibility: 6.0.0
+  flutter_typeahead: 4.3.2
 
 flutter:
   uses-material-design: true
@@ -86,4 +85,4 @@ flutter:
   assets:
     - assets/images/
     - assets/databases/VecchioDb.db
-    - pubspec.yaml   # <-- AGGIUNGI QUESTA RIGA
+    - pubspec.yaml
