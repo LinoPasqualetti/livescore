@@ -10,7 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   share_plus: ^7.2.2
-
+  package_info_plus: ^8.0.0   # <-- AGGIUNGI QUESTA RIGA
   # Aggiungi questa linea:
   pdfx: ^2.0.0  # Aggiungi questa linea
   # State Management
@@ -86,3 +86,4 @@ flutter:
   assets:
     - assets/images/
     - assets/databases/VecchioDb.db
+    - pubspec.yaml   # <-- AGGIUNGI QUESTA RIGA

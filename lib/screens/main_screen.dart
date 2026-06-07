@@ -1,10 +1,12 @@
 // lib/screens/main_screen.dart
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:livescore/screens/csv_viewer_screen.dart';
 import 'package:livescore/screens/funzioni_variazione_dati_screen.dart';
 import 'package:livescore/screens/gestione_variazioni_screen.dart';
 import 'package:livescore/services/database_service.dart';
-import 'package:livescore/main.dart'; // Per accedere a databaseService globale
+import 'package:livescore/main.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -108,7 +110,97 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   bool _isReindexing = false;
-  double _reindexProgress = 0.0; // Valore da 0.0 a 1.0
+  double _reindexProgress = 0.0;
+  String _appVersion = '';
+  String _displayDate = '';
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersionInfo();
+  }
+
+  Future<void> _loadVersionInfo() async {
+    String version = '';
+    String displayDate = '';
+
+    try {
+      // LEGGE LA VERSIONE DIRETTAMENTE DA pubspec.yaml
+      final String pubspecYaml = await rootBundle.loadString('pubspec.yaml');
+      final List<String> lines = pubspecYaml.split('\n');
+
+      for (String line in lines) {
+        if (line.trim().startsWith('version:')) {
+          final versionFull = line.replaceAll('version:', '').trim();
+          final parts = versionFull.split('+');
+          version = parts[0];  // es. "1.0.1"
+          final buildNumber = parts.length > 1 ? parts[1] : '';
+
+          if (buildNumber.isNotEmpty) {
+            displayDate = _formatDateFromBuildNumber(buildNumber);
+          } else {
+            displayDate = _formatDate(DateTime.now());
+          }
+          break;
+        }
+      }
+
+      if (version.isEmpty) {
+        version = '1.0.0';
+        displayDate = _formatDate(DateTime.now());
+      }
+
+      if (mounted) {
+        setState(() {
+          _appVersion = version;
+          _displayDate = displayDate;
+          _isLoading = false;
+        });
+      }
+
+      debugPrint('Versione letta: $version, Data: $displayDate');
+
+    } catch (e) {
+      debugPrint('Errore caricamento versione: $e');
+      if (mounted) {
+        setState(() {
+          _appVersion = '1.0.0';
+          _displayDate = _formatDate(DateTime.now());
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  // Converte build number (es. 202606061236) in data "6 Giugno 2026"
+  String _formatDateFromBuildNumber(String buildNumber) {
+    if (buildNumber.length >= 8) {
+      final year = buildNumber.substring(0, 4);
+      final month = buildNumber.substring(4, 6);
+      final day = buildNumber.substring(6, 8);
+
+      final yearInt = int.tryParse(year);
+      final monthInt = int.tryParse(month);
+      final dayInt = int.tryParse(day);
+
+      if (yearInt != null && monthInt != null && dayInt != null &&
+          monthInt >= 1 && monthInt <= 12 && dayInt >= 1 && dayInt <= 31) {
+        final date = DateTime(yearInt, monthInt, dayInt);
+        return _formatDate(date);
+      }
+    }
+    return _formatDate(DateTime.now());
+  }
+
+  // Formatta una data in "6 Giugno 2026"
+  String _formatDate(DateTime date) {
+    final monthNames = [
+      'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+      'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'
+    ];
+    return '${date.day} ${monthNames[date.month - 1]} ${date.year}';
+  }
 
   Future<void> _reindexFTS() async {
     final confirmed = await showDialog<bool>(
@@ -121,7 +213,7 @@ class _HomePageState extends State<HomePage> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ANNULLA')),
           ElevatedButton(
-            onPressed: () => Navigator.pop(context, true), 
+            onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white),
             child: const Text('REINDICIZZA'),
           ),
@@ -136,65 +228,59 @@ class _HomePageState extends State<HomePage> {
       _reindexProgress = 0.0;
     });
 
-    // Mostriamo il dialog di progresso
     showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return StatefulBuilder( // Importante per aggiornare il dialog internamente
-          builder: (context, setModalState) {
-            // Definiamo un timer per aggiornare la UI del modal quando cambia lo stato del genitore
-            return AlertDialog(
-              title: const Text('Reindicizzazione in corso...'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Attendi il completamento dell\'operazione.', style: TextStyle(fontSize: 13)),
-                  const SizedBox(height: 20),
-                  LinearProgressIndicator(
-                    value: _reindexProgress,
-                    backgroundColor: Colors.grey.shade200,
-                    color: Colors.orange,
+        context: context,
+        barrierDismissible: false,
+        builder: (context) {
+          return StatefulBuilder(
+              builder: (context, setModalState) {
+                return AlertDialog(
+                  title: const Text('Reindicizzazione in corso...'),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Attendi il completamento dell\'operazione.', style: TextStyle(fontSize: 13)),
+                      const SizedBox(height: 20),
+                      LinearProgressIndicator(
+                        value: _reindexProgress,
+                        backgroundColor: Colors.grey.shade200,
+                        color: Colors.orange,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        '${(_reindexProgress * 100).toInt()}%',
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.orange),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    '${(_reindexProgress * 100).toInt()}%',
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.orange),
-                  ),
-                ],
-              ),
-            );
-          }
-        );
-      }
+                );
+              }
+          );
+        }
     );
 
     try {
       await databaseService.risincronizzaFTSCompleta(
-        onProgress: (progress) {
-          if (mounted) {
-            setState(() {
-              _reindexProgress = progress;
-            });
-            // NOTA: Per aggiornare il dialog aperto con StatefulBuilder dovremmo usare setModalState, 
-            // ma siccome il progresso cambia molto velocemente, chiuderemo e riapriremo il dialog 
-            // o useremo un approccio più pulito con ValueNotifier se necessario. 
-            // In questo caso, Flutter dovrebbe ridisegnare se il context è lo stesso.
+          onProgress: (progress) {
+            if (mounted) {
+              setState(() {
+                _reindexProgress = progress;
+              });
+            }
           }
-        }
       );
 
       if (mounted) {
-        Navigator.of(context, rootNavigator: true).pop(); // Chiude il dialog di progresso
+        Navigator.of(context, rootNavigator: true).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Reindicizzazione completata con successo!'), backgroundColor: Colors.green)
+            const SnackBar(content: Text('Reindicizzazione completata con successo!'), backgroundColor: Colors.green)
         );
       }
     } catch (e) {
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Errore: $e'), backgroundColor: Colors.red)
+            SnackBar(content: Text('Errore: $e'), backgroundColor: Colors.red)
         );
       }
     } finally {
@@ -213,9 +299,9 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: Colors.blueGrey[700],
         actions: [
           IconButton(
-            icon: _isReindexing 
-              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.yellowAccent))
-              : const Icon(Icons.refresh, color: Colors.yellowAccent),
+            icon: _isReindexing
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.yellowAccent))
+                : const Icon(Icons.refresh, color: Colors.yellowAccent),
             onPressed: _isReindexing ? null : _reindexFTS,
             tooltip: 'Reindicizza FTS',
           ),
@@ -237,8 +323,8 @@ class _HomePageState extends State<HomePage> {
       body: Stack(
         children: <Widget>[
           Positioned.fill(
-            child: Image.asset('assets/images/SfondoLibriRBeAebCubista.jpg', fit: BoxFit.cover),
-            //child: Image.asset('assets/images/JazzSessionCubistaOrizzontale.jpg', fit: BoxFit.cover),
+            child: Image.asset('assets/images/JazzSessionCubistaOrizzontale.jpg', fit: BoxFit.cover),
+            //child: Image.asset('assets/images/SfondoLibriRBeAebCubista.jpg', fit: BoxFit.cover),
           ),
           Container(color: Colors.black.withOpacity(0.4)),
           Center(
@@ -246,10 +332,23 @@ class _HomePageState extends State<HomePage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  const Text('Benvenuto! Versione Distribuzione 6 Giugno 2026', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white)),
+                  if (_isLoading)
+                    const SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: CircularProgressIndicator(color: Colors.white),
+                    )
+                  else
+                    Text(
+                      'Benvenuto! Versione $_appVersion - Distribuzione del $_displayDate',
+                      style: const TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                   const SizedBox(height: 40),
-//                  _buildMenuButton(context, 'Ricerca CSV', Icons.search, 1, Colors.white, Colors.black87),
-//                  const SizedBox(height: 16),
                   _buildMenuButton(context, 'Ricerca Database', Icons.storage_outlined, 2, Colors.indigo, Colors.white),
                   const SizedBox(height: 16),
                   _buildMenuButton(context, 'Gestione e Dati', Icons.edit_document, 3, Colors.teal, Colors.white),
